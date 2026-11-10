@@ -12,6 +12,7 @@ import app.awn.quran.core.data.ScriptId
 import app.awn.quran.core.data.TranslationId
 import app.awn.quran.core.data.TranslationInfo
 import app.awn.quran.core.data.WordKey
+import app.awn.quran.core.data.WordRoot
 import app.awn.quran.core.data.bookmarks.firstAyahStartingOn
 import app.awn.quran.core.data.bookmarks.savedPageIn
 import app.awn.quran.core.data.downloads.CatalogueModel
@@ -86,6 +87,8 @@ data class WordPopup(
     val canPlay: Boolean = false,
     /** Shown instead of Play while the reciter's word audio is not on the phone yet. */
     val audioOffer: WordAudioOffer? = null,
+    /** The root of the word, when the Word roots pack is on the phone and the word has a root. */
+    val root: WordRoot? = null,
 )
 
 data class QuranUiState(
@@ -127,6 +130,8 @@ data class QuranUiState(
     val isPlaybackPaused: Boolean = false,
     /** The translations on the phone, for the layers menu of the line-by-line view. */
     val installedTranslations: List<TranslationInfo> = emptyList(),
+    /** The tafsirs on the phone, for the layers menu of the line-by-line view. */
+    val installedTafsirs: List<TranslationInfo> = emptyList(),
     /** The language of the word-by-word meanings the page shows, named by the layers menu. */
     val wordLanguageShown: String = ENGLISH_WORD_LANGUAGE,
     /** The page the playing ayah starts on; null while nothing plays. */
@@ -250,6 +255,8 @@ class QuranViewModel(
 
     private var bookmarkedPages: Set<Int> = emptySet()
     private var openedTarget: QuranTarget? = null
+    // The print this visit opens in, when the target asks for one; the saved print stays as it is.
+    private var visitScript: ScriptId? = null
     private var hasOpened = false
     private var readTimerJob: Job? = null
     private var barsRevealJob: Job? = null
@@ -275,7 +282,7 @@ class QuranViewModel(
 
     init {
         viewModelScope.launch { loadChapters() }
-        viewModelScope.launch { loadInstalledTranslations() }
+        viewModelScope.launch { loadInstalledTexts() }
         viewModelScope.launch { followSettings() }
         viewModelScope.launch { followBookmarks() }
         viewModelScope.launch { followSavedAyahs() }
@@ -297,11 +304,12 @@ class QuranViewModel(
         openedTarget = target
         viewModelScope.launch {
             // The saved settings come first, so every entry opens in the saved view and print.
-            val saved = readSavedSettings()
+            visitScript = visitScriptOf(target)
+            val settings = readSavedSettings().withVisitScript()
             mutableState.update {
                 it.copy(
-                    settings = saved,
-                    pageCount = dependencies.quranText.pageCount(saved.script),
+                    settings = settings,
+                    pageCount = dependencies.quranText.pageCount(settings.script),
                     printStatuses = fontPacks.statuses.value,
                 )
             }
@@ -450,6 +458,16 @@ class QuranViewModel(
         }
     }
 
+    /**
+     * A layers-menu tickbox for one tafsir; ticking one shows it instead of the one shown before.
+     */
+    fun toggleTafsir(id: TranslationId) {
+        updateSettings { settings ->
+            val changed = settings.copy(tafsir = if (settings.tafsir == id) null else id)
+            keepingOneLayer(settings, changed)
+        }
+    }
+
     /** A layers-menu tickbox for one translation. */
     fun toggleTranslation(id: TranslationId) {
         updateSettings { settings ->
@@ -478,9 +496,12 @@ class QuranViewModel(
         updateSettings { it.copy(quranOrientation = next) }
     }
 
-    /** An empty page helps nobody, so a tick that would hide the last layer is ignored. */
+    /**
+     * An empty page helps nobody, so a tick that would hide the last layer is ignored. A tafsir
+     * counts as a layer here, though the text-size popup does not list it.
+     */
     private fun keepingOneLayer(before: ReadSettings, after: ReadSettings): ReadSettings =
-        if (after.visibleLayers.isEmpty()) before else after
+        if (after.visibleLayers.isEmpty() && after.tafsir == null) before else after
 
     private fun updateSettings(transform: (ReadSettings) -> ReadSettings) {
         viewModelScope.launch { dependencies.settingsStore.update(transform) }
@@ -724,6 +745,7 @@ class QuranViewModel(
             )
         }
         viewModelScope.launch { showWordAudio(ayah, word.key, wordAudio.currentPack()) }
+        viewModelScope.launch { showWordRoot(word.key) }
     }
 
     /**
@@ -748,6 +770,27 @@ class QuranViewModel(
     fun stopPopupWord() {
         mutableState.update { it.copy(isPopupWordPlaying = false) }
         dependencies.audioPlayer.stop()
+    }
+
+    // The card may have closed, or moved to another word, while the root was read.
+    private suspend fun showWordRoot(key: WordKey) {
+        val root = dependencies.roots?.rootOf(key)
+        mutableState.update { state ->
+            val popup = state.wordPopup
+            if (popup != null && popup.word.key == key) {
+                state.copy(wordPopup = popup.copy(root = root))
+            } else {
+                state
+            }
+        }
+    }
+
+    /**
+     * The card's root row: opens the root page in Learn, and Back returns to the page shown now.
+     */
+    fun openWordRoot() {
+        val root = mutableState.value.wordPopup?.root ?: return
+        dependencies.onOpenRootPage(root, mutableState.value.currentPage)
     }
 
     /** The card's download button: fetches the timings of the chosen reciter's word audio. */
@@ -958,7 +1001,7 @@ class QuranViewModel(
                 contentLoader.load(
                     page = page,
                     script = current.settings.script,
-                    enabledTranslations = current.settings.translations,
+                    texts = current.settings.shownTexts,
                     chapters = current.chapters,
                 )
             // A reload started meanwhile read the text with the new settings; this one is stale.
@@ -979,7 +1022,7 @@ class QuranViewModel(
 
     private fun loadPanelBlock(ayah: AyahRef) {
         viewModelScope.launch {
-            val block = contentLoader.loadBlock(ayah, mutableState.value.settings.translations)
+            val block = contentLoader.loadBlock(ayah, mutableState.value.settings.shownTexts)
             mutableState.update {
                 // The reader may have moved to another ayah while this one loaded.
                 if (it.selection == ayah && it.isPanelOpen) it.copy(panelBlock = block) else it
@@ -997,9 +1040,15 @@ class QuranViewModel(
         }
     }
 
-    private suspend fun loadInstalledTranslations() {
+    private suspend fun loadInstalledTexts() {
         val installed = dependencies.translations.available().filter { it.installed }
-        mutableState.update { it.copy(installedTranslations = layerTranslations(installed)) }
+        val installedTafsirs = dependencies.translations.tafsirs().filter { it.installed }
+        mutableState.update {
+            it.copy(
+                installedTranslations = layerTranslations(installed),
+                installedTafsirs = installedTafsirs,
+            )
+        }
     }
 
     /**
@@ -1020,10 +1069,11 @@ class QuranViewModel(
     }
 
     private suspend fun followSettings() {
-        dependencies.settingsStore.settings.distinctUntilChanged().collect { settings ->
+        dependencies.settingsStore.settings.distinctUntilChanged().collect { saved ->
+            val settings = saved.withVisitScript()
             val previous = mutableState.value.settings
             val scriptChanged = settings.script != previous.script
-            val translationsChanged = settings.translations != previous.translations
+            val textsChanged = settings.shownTexts != previous.shownTexts
             val viewChanged = settings.pageView != previous.pageView
             val wordLanguageChanged = settings.wordByWordLanguage != previous.wordByWordLanguage
             mutableState.update {
@@ -1032,15 +1082,14 @@ class QuranViewModel(
                     pageCount = dependencies.quranText.pageCount(settings.script),
                     layouts = if (scriptChanged) emptyMap() else it.layouts,
                     contents =
-                        if (scriptChanged || translationsChanged || wordLanguageChanged) {
+                        if (scriptChanged || textsChanged || wordLanguageChanged) {
                             emptyMap()
                         } else {
                             it.contents
                         },
                 )
             }
-            val needsReload =
-                scriptChanged || translationsChanged || wordLanguageChanged || viewChanged
+            val needsReload = scriptChanged || textsChanged || wordLanguageChanged || viewChanged
             if (mutableState.value.hasStarted && needsReload) {
                 val currentPage = mutableState.value.currentPage
                 val pageNow =
@@ -1074,6 +1123,23 @@ class QuranViewModel(
         if (readablePrint == stored.script) return stored
         dependencies.settingsStore.update { it.copy(script = readablePrint) }
         return stored.copy(script = readablePrint)
+    }
+
+    /**
+     * The print a target asks for, when its pack is on the phone; otherwise null, so the saved
+     * print stands. Without the pack the pages would be laid out by another print, so the plan's
+     * page numbers would not match.
+     */
+    private suspend fun visitScriptOf(target: QuranTarget?): ScriptId? {
+        val script = target?.script ?: return null
+        val installedPackIds = dependencies.packs.installed().first().map { it.id }.toSet()
+        return script.takeIf { it.packId in installedPackIds }
+    }
+
+    /** The settings of this visit: the saved ones, in the visit's print when it has one. */
+    private fun ReadSettings.withVisitScript(): ReadSettings {
+        val script = visitScript ?: return this
+        return copy(script = script)
     }
 
     /** Opens the welcome card once, on a new installation that has no print yet. */
@@ -1235,7 +1301,7 @@ class QuranViewModel(
             // installing them must not redraw the pages.
             if (before == null || changedTimingsOnly(before, installed)) return@collect
             RecentLayouts.clear()
-            loadInstalledTranslations()
+            loadInstalledTexts()
             mutableState.update {
                 // The page lists hold translation text, so a new or removed translation redoes
                 // them.

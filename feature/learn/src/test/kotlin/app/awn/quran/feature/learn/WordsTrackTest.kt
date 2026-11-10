@@ -16,6 +16,7 @@ import app.awn.quran.core.data.downloads.PackWorkScheduler
 import app.awn.quran.core.data.downloads.WantedPackStore
 import app.awn.quran.core.data.fakes.FakePackRepository
 import app.awn.quran.core.data.fakes.FakeQuranTextRepository
+import app.awn.quran.core.data.fakes.FakeRootRepository
 import app.awn.quran.core.data.fakes.FakeTranslationRepository
 import app.awn.quran.core.quranfont.LocalQuranPrint
 import app.awn.quran.core.quranfont.QuranPrint
@@ -35,7 +36,8 @@ import org.robolectric.annotation.Config
 
 /**
  * The Quran words page opened from the hub: it lists word sets, today's ten words and the pages the
- * user reads, and none of the Reading or Basics lessons that the path used to put first.
+ * user reads, and none of the start lessons the path puts first: the Reading units and the first
+ * grammar lesson.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -98,6 +100,7 @@ class WordsTrackTest {
                         translations = FakeTranslationRepository(),
                         packs = FakePackRepository(),
                         downloads = PackDownloads(noWantedPacks, noScheduler),
+                        roots = FakeRootRepository(installed = false),
                         pageLinks = links,
                     )
                 }
@@ -108,15 +111,19 @@ class WordsTrackTest {
     }
 
     @Test
-    fun theWordsPageShowsTodaysSetAndNoReadingOrBasicsLessons() {
+    fun theWordsPageShowsTodaysSetAndNoStartLessons() {
         showWordsPage()
 
         waitForText("Sets")
         waitForText("word1")
         waitForText("word10")
         val content = CourseContentReader.read(context.assets)
+        // A grammar lesson with trigger words shows here as "after set N"; one without is a start
+        // lesson and belongs on the Learn tab only.
+        val startGrammarLessons =
+            content.inCourse(LessonCourse.Grammar).filter { it.introducedBy.isEmpty() }
         val startLessonTitles =
-            (content.inCourse(LessonCourse.Basics) + content.inCourse(LessonCourse.Letters)).map {
+            (content.inCourse(LessonCourse.Letters) + startGrammarLessons).map {
                 it.text("en").title
             }
         startLessonTitles.forEach { title ->

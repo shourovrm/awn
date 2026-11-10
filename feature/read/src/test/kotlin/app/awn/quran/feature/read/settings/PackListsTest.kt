@@ -74,10 +74,12 @@ class PackListsTest {
         assertEquals(
             setOf(
                 CatalogueGroup.Translation,
+                CatalogueGroup.Tafsir,
                 CatalogueGroup.Transliteration,
                 CatalogueGroup.WordByWord,
                 CatalogueGroup.WordAudio,
                 CatalogueGroup.LearnAudio,
+                CatalogueGroup.WordRoots,
             ),
             PackListKind.entries.map { it.group }.toSet(),
         )

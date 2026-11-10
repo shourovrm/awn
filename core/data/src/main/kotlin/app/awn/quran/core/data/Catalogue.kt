@@ -10,6 +10,9 @@ enum class CatalogueGroup {
     /** One translator's text of the whole Quran. */
     Translation,
 
+    /** A commentary on the Quran, one ayah or group of ayahs at a time; one at a time is shown. */
+    Tafsir,
+
     /** The meaning of each Arabic word, in one language. */
     WordByWord,
 
@@ -21,6 +24,9 @@ enum class CatalogueGroup {
 
     /** The recorded letter and syllable sounds of the Learn units. */
     LearnAudio,
+
+    /** The Arabic word roots and the dictionary words that carry them; shown on the root pages. */
+    WordRoots,
 }
 
 /**

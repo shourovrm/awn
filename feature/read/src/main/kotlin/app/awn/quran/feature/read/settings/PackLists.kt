@@ -8,10 +8,12 @@ import app.awn.quran.feature.read.R
 /** The lists of downloadable entries that Settings opens from the Quran page and Storage. */
 enum class PackListKind(val group: CatalogueGroup, @StringRes val title: Int) {
     Translations(CatalogueGroup.Translation, R.string.pack_list_translations),
+    Tafsir(CatalogueGroup.Tafsir, R.string.pack_list_tafsir),
     Transliteration(CatalogueGroup.Transliteration, R.string.pack_list_transliteration),
     WordByWord(CatalogueGroup.WordByWord, R.string.pack_list_word_by_word),
     WordAudio(CatalogueGroup.WordAudio, R.string.pack_list_word_audio),
     LessonSounds(CatalogueGroup.LearnAudio, R.string.pack_list_lesson_sounds),
+    WordRoots(CatalogueGroup.WordRoots, R.string.pack_list_word_roots),
 }
 
 /** The rows of one language in a list; [language] is null when the manifest does not say. */

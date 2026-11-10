@@ -14,7 +14,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -124,11 +128,15 @@ private fun QuestionItem(item: LessonCheck, pick: Int?, onPick: (Int) -> Unit) {
 private fun ListenButton(item: LessonCheck) {
     val sounds = LocalUnitSounds.current
     val scope = rememberCoroutineScope()
-    AwnButton(
-        label = stringResource(R.string.practice_listen),
-        onClick = { scope.launch { sounds.playClips(item.clipIds) } },
-        modifier = Modifier.fillMaxWidth().testTag(PRACTICE_LISTEN_TAG),
-    )
+    var cannotPlay by remember { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(AwnSpacing.small)) {
+        AwnButton(
+            label = stringResource(R.string.practice_listen),
+            onClick = { scope.launch { cannotPlay = !sounds.playClips(item.clipIds) } },
+            modifier = Modifier.fillMaxWidth().testTag(PRACTICE_LISTEN_TAG),
+        )
+        if (cannotPlay) CannotPlayLine()
+    }
 }
 
 /**
@@ -139,6 +147,7 @@ private fun ListenButton(item: LessonCheck) {
 private fun ReadAloudItem(item: PracticeItem.ReadAloud) {
     val sounds = LocalUnitSounds.current
     val scope = rememberCoroutineScope()
+    var cannotPlay by remember { mutableStateOf(false) }
     DisposableEffect(item) { onDispose { sounds.stop() } }
     Column(verticalArrangement = Arrangement.spacedBy(AwnSpacing.medium)) {
         RichText(stringResource(R.string.practice_read_aloud), style = AwnTypography.lead)
@@ -151,15 +160,18 @@ private fun ReadAloudItem(item: PracticeItem.ReadAloud) {
         Row(horizontalArrangement = Arrangement.spacedBy(AwnSpacing.small)) {
             AwnButton(
                 label = stringResource(R.string.practice_listen),
-                onClick = { scope.launch { sounds.playClips(item.clipIds) } },
+                onClick = { scope.launch { cannotPlay = !sounds.playClips(item.clipIds) } },
                 modifier = Modifier.weight(1f).testTag(PRACTICE_LISTEN_TAG),
             )
             AwnButton(
                 label = stringResource(R.string.practice_listen_slowly),
-                onClick = { scope.launch { sounds.playClips(item.clipIds, SLOW_SPEED) } },
+                onClick = {
+                    scope.launch { cannotPlay = !sounds.playClips(item.clipIds, SLOW_SPEED) }
+                },
                 modifier = Modifier.weight(1f).testTag(PRACTICE_SLOW_TAG),
             )
         }
+        if (cannotPlay) CannotPlayLine()
     }
 }
 
@@ -246,7 +258,6 @@ internal fun optionState(item: LessonCheck, pick: Int?, index: Int): AnswerRowSt
 internal fun isTileOption(markup: String): Boolean = TILE_OPTION.matches(markup.trim())
 
 private val TILE_OPTION = Regex("""^\[\[[^\]]+]]$""")
-private const val TILES_PER_ROW = 2
 private const val SLOW_SPEED = 0.75f
 
 internal const val PRACTICE_PROGRESS_TAG = "practice-progress"

@@ -108,6 +108,11 @@ private fun PackListLinkRows(catalogue: CatalogueState, onOpenList: (PackListKin
                 SettingRowKeys.STORAGE_TRANSLATIONS,
             ),
             Triple(
+                R.string.storage_tafsir,
+                PackListKind.Tafsir,
+                SettingRowKeys.STORAGE_TAFSIR,
+            ),
+            Triple(
                 R.string.storage_transliteration,
                 PackListKind.Transliteration,
                 SettingRowKeys.STORAGE_TRANSLITERATION,
@@ -126,6 +131,11 @@ private fun PackListLinkRows(catalogue: CatalogueState, onOpenList: (PackListKin
                 R.string.storage_lesson_sounds,
                 PackListKind.LessonSounds,
                 SettingRowKeys.STORAGE_LESSON_SOUNDS,
+            ),
+            Triple(
+                R.string.storage_word_roots,
+                PackListKind.WordRoots,
+                SettingRowKeys.STORAGE_WORD_ROOTS,
             ),
         )
     listRows.forEach { (label, kind, rowKey) ->

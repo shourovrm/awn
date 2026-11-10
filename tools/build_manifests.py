@@ -14,7 +14,7 @@ the first catalogue ignores:
   layouts            (scripts) page counts and lines per page of a text pack with several layouts
   installed_bytes    (font zips) unpacked size, for the free-space check; a single file or SQLite pack installs at `bytes`
   language_name      (translations) the language in English, for grouping in the install list
-  content            (translations) "translation", "transliteration", "word_translation" or "word_transliteration"
+  content            (translations) "translation", "transliteration", "word_translation", "word_transliteration" or "tafsir"
   rights_holder, terms_known, publishable
                      (translations) what is known about the copyright; docs/packs.md has the table
   style, riwaya      (reciters) "murattal", "mujawwad" or "muallim"; always "hafs"
@@ -40,6 +40,9 @@ lists fewer packs than the workspace) and does nothing else.
 scripts.json at PATH, from the zip that tools/build_learn_audio_pack.py wrote to awn-data/next/learn/. The
 entry has member_count (clips) and installed_bytes (unpacked size). It does nothing else.
 
+--add-roots=PATH only puts the Word roots entry (id word-roots, kind word-roots, from awn-data/next/roots.sqlite
+written by tools/build_roots_pack.py) into the scripts.json at PATH. The full build adds it when the file exists.
+
 Usage: python3 tools/build_manifests.py [--publishable=yes,conditional] [--exclude=indopak-15,indopak-16,indopak-layouts]
 """
 
@@ -51,6 +54,7 @@ import sys
 import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import build_tafsir_pack
 import data_paths
 import pack_catalogue
 import quran_com
@@ -184,6 +188,32 @@ def add_indopak_to_manifest(path):
     print("wrote", path, f"({len(manifest['packs'])} entries)")
 
 
+ROOTS_ID = "word-roots"
+ROOTS_CREDIT = "Tarteel QUL (qul.tarteel.ai), Arabic word roots and dictionary words"
+ROOTS_SOURCE_URL = "https://qul.tarteel.ai"
+
+
+def roots_entry(path=None):
+    """The manifest entry of the Word roots pack (tools/build_roots_pack.py)."""
+    path = path or os.path.join(DATA_ROOT, "roots.sqlite")
+    return pack_entry(path, id=ROOTS_ID, kind="word-roots", name="Word roots",
+                      credit=ROOTS_CREDIT, source_url=ROOTS_SOURCE_URL)
+
+
+def add_roots_to_manifest(path):
+    """Puts the Word roots entry into an existing scripts.json, replacing an older one."""
+    with open(path, encoding="utf-8") as handle:
+        manifest = json.load(handle)
+    kept = [entry for entry in manifest["packs"] if entry["id"] != ROOTS_ID]
+    manifest["packs"] = kept + [roots_entry()]
+    temporary_path = path + ".part"
+    with open(temporary_path, "w", encoding="utf-8") as handle:
+        json.dump(manifest, handle, indent=2, ensure_ascii=False)
+        handle.write("\n")
+    os.replace(temporary_path, path)
+    print("wrote", path, f"({len(manifest['packs'])} entries)")
+
+
 LEARN_AUDIO_ID = "learn-qaida-audio"
 LEARN_AUDIO_CREDIT = ("Islamic Home Schooling Academy of New Zealand, Noorani Qaida lessons (CC BY); "
                       "recordings are screen captures of the Al-Furqan Noorani Qaida program")
@@ -245,6 +275,8 @@ def build_scripts_manifest():
         name="Tajweed-coloured Uthmani text (inline rule markup)",
         credit=f"{QURAN_COM_ATTRIBUTION}, words[].text_uthmani_tajweed", source_url=QURAN_COM_URL,
         requires=["quran-text"]))
+    if os.path.exists(os.path.join(DATA_ROOT, "roots.sqlite")):
+        entries.append(roots_entry())
     write_manifest("scripts.json", "packs", entries)
 
 
@@ -304,7 +336,31 @@ def build_translations_manifest(allowed_publishable):
             credit="Muhammad Asad, via Al Quran Cloud (Islamic Network), edition en.asad; "
                    "rights holder The Book Foundation",
             source_url="https://api.alquran.cloud/v1/quran/en.asad", terms_file=None))
+    for entry in tafsir_entries():
+        if allowed_publishable is None or entry["publishable"] in allowed_publishable:
+            entries.append(entry)
     write_manifest("translations.json", "packs", entries)
+
+
+def tafsir_entries():
+    """The Al-Mukhtasar tafsir packs (build_tafsir_pack.py), kind "tafsir", in translations.json.
+
+    The licence is not confirmed, so the entries say publishable "no" and a release leaves them out.
+    """
+    entries = []
+    for pack in build_tafsir_pack.PACKS:
+        path = os.path.join(DATA_ROOT, build_tafsir_pack.TAFSIR_FOLDER, pack["id"] + ".sqlite")
+        if os.path.exists(path):
+            entries.append(pack_entry(
+                path, id=pack["id"], kind="tafsir", language=pack["language"],
+                language_name=pack["language_name"], content="tafsir", name=pack["name"],
+                quran_com_resource_id=None,
+                credit=f"Tafsir Center for Quranic Studies, Riyadh (Al-Mukhtasar), via {build_tafsir_pack.source_label(pack)}",
+                source_url=build_tafsir_pack.SOURCE_URLS[pack["source"]],
+                terms_file=relative_path(path[: -len(".sqlite")] + ".TERMS.md"),
+                rights_holder="Tafsir Center for Quranic Studies, Riyadh",
+                terms_known="no", publishable="no"))
+    return entries
 
 
 def read_timing_info(path):
@@ -384,6 +440,9 @@ def main():
             return
         elif argument.startswith("--add-learn-audio="):
             add_learn_audio_to_manifest(argument.split("=", 1)[1])
+            return
+        elif argument.startswith("--add-roots="):
+            add_roots_to_manifest(argument.split("=", 1)[1])
             return
         else:
             raise SystemExit(f"unknown argument {argument}")

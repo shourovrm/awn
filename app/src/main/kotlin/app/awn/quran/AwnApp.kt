@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,28 +14,23 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
-import androidx.navigation.NavGraphBuilder
-import androidx.navigation.NavType
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
 import app.awn.quran.core.data.AyahRef
+import app.awn.quran.core.data.ScriptId
+import app.awn.quran.core.data.WordRoot
 import app.awn.quran.core.ui.theme.AwnTheme
 import app.awn.quran.core.ui.theme.ColourSettings
 import app.awn.quran.core.ui.theme.LocalColourMode
-import app.awn.quran.feature.learn.LearnScreen
 import app.awn.quran.feature.listen.AudioBar
 import app.awn.quran.feature.listen.PlayRangePanel
 import app.awn.quran.feature.read.ReadField
 import app.awn.quran.feature.read.quran.QuranScreen
 import app.awn.quran.feature.read.quran.QuranScreenSlots
 import app.awn.quran.feature.read.quran.QuranTarget
+import app.awn.quran.feature.read.settings.PackListKind
 import app.awn.quran.feature.recite.MicrophoneAccess
 import app.awn.quran.feature.recite.rememberMicrophonePermission
 import app.awn.quran.feature.recite.rememberReciteCurrentAyah
@@ -45,30 +39,16 @@ import app.awn.quran.feature.recite.rememberReciteFocusedWord
 import app.awn.quran.feature.recite.rememberReciteHintLetters
 import app.awn.quran.feature.recite.rememberReciteWordProblems
 import app.awn.quran.feature.recite.rememberReciteWordStates
-import app.awn.quran.index.BookmarksScreen
-import app.awn.quran.index.IndexViewModel
-import app.awn.quran.index.QuranTabScreen
 import app.awn.quran.language.AppCompatLanguageApplier
 import app.awn.quran.language.AppLanguage
 import app.awn.quran.language.AppLanguageApplier
 import app.awn.quran.language.FirstLaunchStep
 import app.awn.quran.language.firstLaunchStep
-import app.awn.quran.notice.LearnNoticeGate
 import app.awn.quran.onboarding.LanguageScreen
-import app.awn.quran.search.SearchScreen
-import app.awn.quran.search.SearchViewModel
-import app.awn.quran.search.SpeechModelOffer
-import app.awn.quran.search.VoiceSearchActions
-import app.awn.quran.search.VoiceSearchSlot
-import app.awn.quran.search.VoiceSearchViewModel
 import app.awn.quran.services.AwnServices
 import app.awn.quran.tabs.AwnTab
-import app.awn.quran.tabs.TabActions
 import app.awn.quran.tabs.TabSlots
-import app.awn.quran.tabs.TabsHost
-import app.awn.quran.tabs.TodayNavigation
 import app.awn.quran.tabs.defaultTabSlots
-import app.awn.quran.tabs.rememberTodayTiles
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -142,8 +122,8 @@ private fun LanguageRoute(onContinue: (AppLanguage) -> Unit) {
 /**
  * Screens slide for [ScreenTransitions.SLIDE_MILLIS] ms. Navigation Compose's default is a 700 ms
  * cross-fade on every navigate and pop, which made Back feel slow; the four transitions below
- * replace it (NavTransitionsTest checks this file). The manifest opts out of the system's
- * predictive back, whose back-to-home animation shrank the whole app.
+ * replace it (NavTransitionsTest checks the NavHost in AwnNavHost.kt). The manifest opts out of the
+ * system's predictive back, whose back-to-home animation shrank the whole app.
  */
 @Composable
 private fun AwnNavigation(
@@ -152,192 +132,45 @@ private fun AwnNavigation(
     tabSlots: TabSlots,
 ) {
     val navController = rememberNavController()
-    // Revision moves to the next due ayah through this; it needs the navigation host.
-    DisposableEffect(navController) {
-        services.openQuranAt = { ayah -> navController.openQuran(page = null, ayah = ayah) }
-        onDispose { services.openQuranAt = {} }
-    }
     ApplyAppOrientation(services.readDependencies.settingsStore, navController)
     val viewModelFactory = remember(services) { AwnViewModelFactory(services) }
     // A fresh start opens the Quran tab; the choice survives rotation but nothing else.
     var selectedTabName by rememberSaveable { mutableStateOf(AwnTab.Quran.name) }
     // A page whose words the Learn tab should open; cleared once the tab has shown it.
     var learnPageWordsRequest by rememberSaveable { mutableStateOf<Int?>(null) }
+    // A root whose page the Learn tab should open, from the Quran word card; cleared once shown.
+    var learnRootRequest by remember { mutableStateOf<WordRoot?>(null) }
     // Where Back from those page words goes: the Quran page they were opened from.
     val pageWordsReturn = rememberPageWordsReturn()
     val tabNavigation =
-        TabNavigation(
-            navController = navController,
-            selectTab = { selectedTabName = it.name },
-            requestPageWords = { page -> learnPageWordsRequest = page },
+        TabNavigation(navController = navController, selectTab = { selectedTabName = it.name })
+    val pageWords =
+        PageWordsNavigation(
+            tabs = tabNavigation,
             currentTab = AwnTab.valueOf(selectedTabName),
-            pageWordsReturn = pageWordsReturn.value,
-            rememberPageWordsReturn = { destination -> pageWordsReturn.value = destination },
+            requestPageWords = { page -> learnPageWordsRequest = page },
+            requestRootPage = { root -> learnRootRequest = root },
+            returnSlot =
+                PageWordsReturnSlot(
+                    current = pageWordsReturn.value,
+                    save = { destination -> pageWordsReturn.value = destination },
+                ),
         )
-    NavHost(
+    BindServiceNavigation(services, navController, pageWords)
+    AwnNavHost(
+        services = services,
         navController = navController,
-        startDestination = Routes.TABS,
-        enterTransition = ScreenTransitions.enter,
-        exitTransition = ScreenTransitions.exit,
-        popEnterTransition = ScreenTransitions.popEnter,
-        popExitTransition = ScreenTransitions.popExit,
-    ) {
-        composable(
-            route = Routes.QURAN,
-            arguments =
-                listOf(
-                    optionalIntArgument(Routes.PAGE_ARGUMENT),
-                    optionalIntArgument(Routes.SURAH_ARGUMENT),
-                    optionalIntArgument(Routes.AYAH_ARGUMENT),
-                ),
-        ) { entry ->
-            QuranRoute(services, entry, tabNavigation, navController)
-        }
-        indexDestinations(navController, viewModelFactory, services)
-        settingsDestinations(services, navController, viewModelFactory, colourSettings)
-        composable(Routes.TABS) {
-            TabsRoute(
-                services = services,
-                viewModelFactory = viewModelFactory,
-                navigation = tabNavigation,
-                selected = AwnTab.valueOf(selectedTabName),
-                tabSlots = tabSlots,
-                learnPageWordsRequest = learnPageWordsRequest,
-                onLearnPageWordsShown = { learnPageWordsRequest = null },
-            )
-        }
-    }
-}
-
-@Composable
-private fun TabsRoute(
-    services: AwnServices,
-    viewModelFactory: ViewModelProvider.Factory,
-    navigation: TabNavigation,
-    selected: AwnTab,
-    tabSlots: TabSlots,
-    learnPageWordsRequest: Int?,
-    onLearnPageWordsShown: () -> Unit,
-) {
-    val tabActions = TabActions(navigation::openSettings, navigation::openQuran)
-    val todayNavigation =
-        TodayNavigation(
-            openLearnTab = { navigation.selectTab(AwnTab.Learn) },
-            openHifzTab = { navigation.selectTab(AwnTab.Hifz) },
-            reviseAt = { ayah, limit ->
-                navigation.openQuran(page = null, ayah = ayah)
-                services.recite.reviseAt(ayah, limit = limit)
-            },
-        )
-    TabsHost(
-        selected = selected,
-        onSelect = navigation.selectTab,
-        quranTab = {
-            val viewModel: IndexViewModel = viewModel(factory = viewModelFactory)
-            val state by viewModel.state.collectAsStateWithLifecycle()
-            QuranTabScreen(
-                state = state,
-                todayTiles =
-                    rememberTodayTiles(tabSlots.hifzToday, tabSlots.learnToday, todayNavigation),
-                actions = navigation.quranTabActions(),
-                duaCount = rememberDuaCount(services),
-                topicCount = rememberTopicCount(services),
-            )
-        },
-        learnTab = {
-            LearnNoticeGate(services.preferences) {
-                LearnScreen(
-                    quranText = services.coreData.quranText,
-                    translations = services.coreData.translations,
-                    packs = services.coreData.packs,
-                    downloads = services.coreData.packDownloads,
-                    wordSound = services.learnWordSound,
-                    pageLinks = rememberLearnPageLinks(services, navigation),
-                    pageWordsRequest = learnPageWordsRequest,
-                    onPageWordsRequestHandled = onLearnPageWordsShown,
-                    onPageWordsBack = navigation::leavePageWords,
-                    onReviseAt = { ayah ->
-                        navigation.openQuran(page = null, ayah = ayah)
-                        services.recite.reviseAt(ayah)
-                    },
-                    onOpenAyah = { ayah -> navigation.openQuran(page = null, ayah = ayah) },
-                    barActions = { LearnBarActions(navigation) },
-                )
-            }
-        },
-        hifzTab = { tabSlots.hifzTab(tabActions) },
+        viewModelFactory = viewModelFactory,
+        colourSettings = colourSettings,
+        tabSlots = tabSlots,
+        tabNavigation = tabNavigation,
+        pageWords = pageWords,
+        selected = AwnTab.valueOf(selectedTabName),
+        learnPageWordsRequest = learnPageWordsRequest,
+        onLearnPageWordsShown = { learnPageWordsRequest = null },
+        learnRootRequest = learnRootRequest,
+        onLearnRootRequestShown = { learnRootRequest = null },
     )
-}
-
-private fun optionalIntArgument(name: String) =
-    navArgument(name) {
-        type = NavType.IntType
-        defaultValue = Routes.NOT_GIVEN
-    }
-
-/**
- * Opens the Quran screen directly above the tabs and drops the screens between, so Back always
- * returns to the tab.
- */
-internal fun NavController.openQuran(page: Int?, ayah: AyahRef?) {
-    navigate(Routes.quran(page, ayah)) {
-        popUpTo(Routes.TABS) { inclusive = false }
-        launchSingleTop = true
-    }
-}
-
-private fun NavGraphBuilder.indexDestinations(
-    navController: NavController,
-    viewModelFactory: ViewModelProvider.Factory,
-    services: AwnServices,
-) {
-    composable(Routes.BOOKMARKS) {
-        val viewModel: IndexViewModel = viewModel(factory = viewModelFactory)
-        val state by viewModel.state.collectAsStateWithLifecycle()
-        BookmarksScreen(
-            state = state,
-            onSortChange = viewModel::setSort,
-            onBack = { navController.popBackStack() },
-            onOpen = navController::openQuran,
-        )
-    }
-    collectionDestinations(services, navController)
-    composable(Routes.SEARCH) {
-        val viewModel: SearchViewModel = viewModel(factory = viewModelFactory)
-        val voiceViewModel: VoiceSearchViewModel = viewModel(factory = viewModelFactory)
-        val state by viewModel.state.collectAsStateWithLifecycle()
-        val voiceState by voiceViewModel.state.collectAsStateWithLifecycle()
-        val speechModelState by services.speechModel.state.collectAsStateWithLifecycle()
-        val typedQuery by viewModel.typedQuery.collectAsStateWithLifecycle()
-        val coroutineScope = rememberCoroutineScope()
-        SearchScreen(
-            typedQuery = typedQuery,
-            state = state,
-            onQueryChange = viewModel::setQuery,
-            onBack = { navController.popBackStack() },
-            onOpen = navController::openQuran,
-            onOpenSurah = { surah ->
-                coroutineScope.launch {
-                    navController.openQuran(page = viewModel.firstPageOf(surah), ayah = null)
-                }
-            },
-            voice =
-                VoiceSearchSlot(
-                    state = voiceState,
-                    speechModel =
-                        SpeechModelOffer(speechModelState, services.speechModel.totalBytes),
-                    actions =
-                        VoiceSearchActions(
-                            onStart = voiceViewModel::startListening,
-                            onStop = voiceViewModel::stopListening,
-                            onClose = voiceViewModel::close,
-                            onDownloadModel = { services.speechModel.download() },
-                            onCancelDownload = services.speechModel::cancel,
-                        ),
-                    onOpen = voiceViewModel::open,
-                ),
-        )
-    }
 }
 
 /**
@@ -347,10 +180,11 @@ private fun NavGraphBuilder.indexDestinations(
  * opens a page, else the page read last opens.
  */
 @Composable
-private fun QuranRoute(
+internal fun QuranRoute(
     services: AwnServices,
     entry: NavBackStackEntry,
     navigation: TabNavigation,
+    pageWords: PageWordsNavigation,
     navController: NavController,
 ) {
     val target = quranTargetOf(entry)
@@ -385,8 +219,11 @@ private fun QuranRoute(
             onOpenIndex = { navigation.showTab(AwnTab.Quran) },
             onBackWhenIdle = { navController.leaveQuran() },
             onOpenSearch = navigation::openSearch,
-            onOpenPageWords = navigation::showPageWords,
+            onOpenPageWords = pageWords::showPageWords,
             onOpenSettings = navigation::openSettings,
+            onOpenTafsirDownloads = {
+                navController.navigate(packListRoute(PackListKind.Tafsir))
+            },
             onPlayRange = { first, last -> services.audio.controller.playRange(first, last) },
             isReciteActive = isReciting,
             reciteCurrentAyah = { rememberReciteCurrentAyah(services.recite) },
@@ -397,7 +234,7 @@ private fun QuranRoute(
                 hifzBarSlot(
                     services,
                     isPracticing = practice != null,
-                    onOpenPageWords = navigation::showPageWords,
+                    onOpenPageWords = pageWords::showPageWords,
                 ),
             isAudioActive = isAudioActive,
             busyState = { busyState },
@@ -416,9 +253,16 @@ private fun quranTargetOf(entry: NavBackStackEntry): QuranTarget? {
     val page = arguments?.getInt(Routes.PAGE_ARGUMENT)?.takeIf { it != Routes.NOT_GIVEN }
     val surah = arguments?.getInt(Routes.SURAH_ARGUMENT)?.takeIf { it != Routes.NOT_GIVEN }
     val ayah = arguments?.getInt(Routes.AYAH_ARGUMENT)?.takeIf { it != Routes.NOT_GIVEN }
+    val script =
+        arguments
+            ?.getString(Routes.SCRIPT_ARGUMENT)
+            ?.takeIf { it != Routes.NO_SCRIPT }
+            ?.let {
+                ScriptId.valueOf(it)
+            }
     return when {
-        surah != null && ayah != null -> QuranTarget.Ayah(AyahRef(surah, ayah))
-        page != null -> QuranTarget.Page(page)
+        surah != null && ayah != null -> QuranTarget.Ayah(AyahRef(surah, ayah), script)
+        page != null -> QuranTarget.Page(page, script)
         else -> null
     }
 }

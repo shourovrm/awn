@@ -17,7 +17,7 @@ import data_paths
 BASMALA_WORD = "بِسْمِ"
 
 ENGLISH_LESSON = """---
-id: basics-01-first
+id: letters-01-first
 title: First
 order: 1
 appears_after: start
@@ -62,8 +62,11 @@ def quran_database(directory):
         "CREATE TABLE word (surah INTEGER, ayah INTEGER, position INTEGER, text_uthmani TEXT)"
     )
     database.execute("CREATE TABLE ayah (surah INTEGER, ayah INTEGER, text_uthmani TEXT)")
-    database.execute("INSERT INTO word VALUES (1, 1, 1, ?)", (BASMALA_WORD,))
+    for position in (1, 2, 3):
+        database.execute("INSERT INTO word VALUES (1, 1, ?, ?)", (position, BASMALA_WORD))
     database.execute("INSERT INTO ayah VALUES (1, 1, ?)", (BASMALA_WORD,))
+    for position in range(1, 7):
+        database.execute("INSERT INTO word VALUES (1, 2, ?, ?)", (position, BASMALA_WORD))
     database.commit()
     database.close()
     return path
@@ -91,7 +94,7 @@ class LessonFixture:
 class ParsingTest(unittest.TestCase):
     def test_a_lesson_becomes_screens_with_typed_blocks(self):
         fixture = LessonFixture(self)
-        fixture.write("en", "basics", "01-first.md", ENGLISH_LESSON)
+        fixture.write("en", "letters", "01-first.md", ENGLISH_LESSON)
 
         lesson = fixture.build()["lessons"][0]
 
@@ -106,7 +109,7 @@ class ParsingTest(unittest.TestCase):
 
     def test_the_check_keeps_its_options_and_a_zero_based_answer(self):
         fixture = LessonFixture(self)
-        fixture.write("en", "basics", "01-first.md", ENGLISH_LESSON)
+        fixture.write("en", "letters", "01-first.md", ENGLISH_LESSON)
 
         check = fixture.build()["lessons"][0]["languages"]["en"]["screens"][1]["check"]
 
@@ -117,7 +120,7 @@ class ParsingTest(unittest.TestCase):
     def test_a_lesson_may_end_with_several_checks(self):
         fixture = LessonFixture(self)
         second = "\n## Check: Again\n\nquestion: Which letter?\n- [[ا]]\n- [[ب]]\nanswer: 2\n\n## Answer: Baa\n\nIt is baa.\n"
-        fixture.write("en", "basics", "01-first.md", ENGLISH_LESSON + second)
+        fixture.write("en", "letters", "01-first.md", ENGLISH_LESSON + second)
 
         screens = fixture.build()["lessons"][0]["languages"]["en"]["screens"]
 
@@ -131,7 +134,7 @@ class ParsingTest(unittest.TestCase):
         text = ENGLISH_LESSON.replace(
             "- first {{1:1:1}}", "letters: [[ا]] alif; [[ب]] baa\n\n- first {{1:1:1}}"
         )
-        fixture.write("en", "basics", "01-first.md", text)
+        fixture.write("en", "letters", "01-first.md", text)
 
         blocks = fixture.build()["lessons"][0]["languages"]["en"]["screens"][0]["blocks"]
 
@@ -146,7 +149,7 @@ class ParsingTest(unittest.TestCase):
             "- first {{1:1:1}}",
             "[[ب]] (in) + [[سم]] (name) = {{1:1:1}} (in the name)\n\n- first {{1:1:1}}",
         )
-        fixture.write("en", "basics", "01-first.md", text)
+        fixture.write("en", "letters", "01-first.md", text)
 
         blocks = fixture.build()["lessons"][0]["languages"]["en"]["screens"][0]["blocks"]
 
@@ -159,7 +162,7 @@ class ParsingTest(unittest.TestCase):
         text = ENGLISH_LESSON.replace(
             "- first {{1:1:1}}", "One + one = two, said once.\n\n- first {{1:1:1}}"
         )
-        fixture.write("en", "basics", "01-first.md", text)
+        fixture.write("en", "letters", "01-first.md", text)
 
         blocks = fixture.build()["lessons"][0]["languages"]["en"]["screens"][0]["blocks"]
 
@@ -167,7 +170,7 @@ class ParsingTest(unittest.TestCase):
 
     def test_references_with_a_link_are_listed_once(self):
         fixture = LessonFixture(self)
-        fixture.write("en", "basics", "01-first.md", ENGLISH_LESSON)
+        fixture.write("en", "letters", "01-first.md", ENGLISH_LESSON)
 
         references = fixture.build()["references"]
 
@@ -186,7 +189,7 @@ WORDS_LESSON = ENGLISH_LESSON.replace(
 class WordsBlockTest(unittest.TestCase):
     def build_screen(self, text):
         fixture = LessonFixture(self)
-        fixture.write("en", "basics", "01-first.md", text)
+        fixture.write("en", "letters", "01-first.md", text)
         return fixture.build()["lessons"][0]["languages"]["en"]["screens"][0]
 
     def test_a_words_block_lists_keys_captions_and_marked_letters(self):
@@ -215,27 +218,27 @@ class WordsBlockTest(unittest.TestCase):
 
     def test_letters_past_the_end_of_the_word_are_refused(self):
         fixture = LessonFixture(self)
-        fixture.write("en", "basics", "01-first.md", WORDS_LESSON.replace("2-3", "3-4"))
+        fixture.write("en", "letters", "01-first.md", WORDS_LESSON.replace("2-3", "3-4"))
         with self.assertRaises(build_learn_content.LessonError) as raised:
             fixture.build()
         self.assertIn("has 3 letters", str(raised.exception))
 
     def test_an_unknown_mark_is_refused(self):
         fixture = LessonFixture(self)
-        fixture.write("en", "basics", "01-first.md", WORDS_LESSON.replace("ghunnah", "glow"))
+        fixture.write("en", "letters", "01-first.md", WORDS_LESSON.replace("ghunnah", "glow"))
         with self.assertRaises(build_learn_content.LessonError) as raised:
             fixture.build()
         self.assertIn("glow", str(raised.exception))
 
     def test_a_caption_may_not_hold_arabic(self):
         fixture = LessonFixture(self)
-        fixture.write("en", "basics", "01-first.md", WORDS_LESSON.replace("| bismi", "| بسم"))
+        fixture.write("en", "letters", "01-first.md", WORDS_LESSON.replace("| bismi", "| بسم"))
         with self.assertRaises(build_learn_content.LessonError):
             fixture.build()
 
     def test_a_words_line_must_start_with_a_word_key(self):
         fixture = LessonFixture(self)
-        fixture.write("en", "basics", "01-first.md", WORDS_LESSON.replace("- {{1:1:1}} | bismi", "- bismi"))
+        fixture.write("en", "letters", "01-first.md", WORDS_LESSON.replace("- {{1:1:1}} | bismi", "- bismi"))
         with self.assertRaises(build_learn_content.LessonError) as raised:
             fixture.build()
         self.assertIn("word key", str(raised.exception))
@@ -250,7 +253,7 @@ class WordsBlockTest(unittest.TestCase):
 
     def test_letters_past_the_end_of_two_words_are_refused(self):
         fixture = LessonFixture(self)
-        fixture.write("en", "basics", "01-first.md", WORDS_LESSON.replace("- {{1:1:1}} | bismi | 2-3", "- {{1:1:1}} {{1:1:1}} | bismi | 7"))
+        fixture.write("en", "letters", "01-first.md", WORDS_LESSON.replace("- {{1:1:1}} | bismi | 2-3", "- {{1:1:1}} {{1:1:1}} | bismi | 7"))
         with self.assertRaises(build_learn_content.LessonError) as raised:
             fixture.build()
         self.assertIn("has 6 letters", str(raised.exception))
@@ -261,13 +264,73 @@ class WordsBlockTest(unittest.TestCase):
         self.assertEqual(5, build_learn_content.letter_count("ٱلنَّاسِ"))
 
 
+class PhraseTileTest(unittest.TestCase):
+    """A tile of three to six words is a phrase: its words must be neighbours of one ayah, in order."""
+
+    def build_tile(self, keys, letters="2"):
+        line = "- " + " ".join("{{" + key + "}}" for key in keys) + f" | phrase | {letters}"
+        examples = ", ".join(["1:1:1", "1:1"] + keys)
+        text = WORDS_LESSON.replace("- {{1:1:1}} | bismi | 2-3", line).replace(
+            "examples: [1:1:1, 1:1]", f"examples: [{examples}]"
+        )
+        fixture = LessonFixture(self)
+        fixture.write("en", "letters", "01-first.md", text)
+        screen = fixture.build()["lessons"][0]["languages"]["en"]["screens"][0]
+        return screen["blocks"][4]["items"][0]
+
+    def assert_phrase_refused(self, keys):
+        with self.assertRaises(build_learn_content.LessonError) as raised:
+            self.build_tile(keys)
+        self.assertIn("neighbouring words of one ayah", str(raised.exception))
+
+    def test_three_words_make_one_tile_in_their_order(self):
+        item = self.build_tile(["1:2:1", "1:2:2", "1:2:3"])
+
+        self.assertEqual(["1:2:1", "1:2:2", "1:2:3"], item["keys"])
+
+    def test_six_words_make_one_tile(self):
+        keys = [f"1:2:{position}" for position in range(1, 7)]
+
+        self.assertEqual(keys, self.build_tile(keys)["keys"])
+
+    def test_seven_words_are_refused(self):
+        keys = [f"1:2:{position}" for position in range(1, 8)]
+        with self.assertRaises(build_learn_content.LessonError) as raised:
+            self.build_tile(keys)
+        self.assertIn("one to six word keys", str(raised.exception))
+
+    def test_a_phrase_across_two_ayahs_is_refused(self):
+        self.assert_phrase_refused(["1:1:1", "1:2:1", "1:2:2"])
+
+    def test_a_phrase_out_of_reading_order_is_refused(self):
+        self.assert_phrase_refused(["1:2:2", "1:2:1", "1:2:3"])
+
+    def test_a_phrase_with_a_gap_is_refused(self):
+        self.assert_phrase_refused(["1:2:1", "1:2:2", "1:2:4"])
+
+    def test_two_words_are_not_checked_for_order_or_ayah(self):
+        item = self.build_tile(["1:2:3", "1:1:1"])
+
+        self.assertEqual(["1:2:3", "1:1:1"], item["keys"])
+
+    def test_letters_are_counted_across_all_three_words(self):
+        item = self.build_tile(["1:2:1", "1:2:2", "1:2:3"], letters="4, 9")
+
+        self.assertEqual([4, 9], item["letters"])
+
+    def test_a_letter_past_the_end_of_three_words_is_refused(self):
+        with self.assertRaises(build_learn_content.LessonError) as raised:
+            self.build_tile(["1:2:1", "1:2:2", "1:2:3"], letters="10")
+        self.assertIn("has 9 letters", str(raised.exception))
+
+
 MOUTH_LESSON = ENGLISH_LESSON.replace("{{1:1}}\n\n## Check", "{{1:1}}\n\nmouth: throat lips\n\n## Check")
 
 
 class MouthBlockTest(unittest.TestCase):
     def build_blocks(self, text):
         fixture = LessonFixture(self)
-        fixture.write("en", "basics", "01-first.md", text)
+        fixture.write("en", "letters", "01-first.md", text)
         return fixture.build()["lessons"][0]["languages"]["en"]["screens"][0]["blocks"]
 
     def test_a_mouth_line_names_the_areas_to_fill_in(self):
@@ -280,20 +343,20 @@ class MouthBlockTest(unittest.TestCase):
 
     def test_an_unknown_area_is_refused(self):
         fixture = LessonFixture(self)
-        fixture.write("en", "basics", "01-first.md", MOUTH_LESSON.replace("lips", "teeth"))
+        fixture.write("en", "letters", "01-first.md", MOUTH_LESSON.replace("lips", "teeth"))
         with self.assertRaises(build_learn_content.LessonError) as raised:
             fixture.build()
         self.assertIn("teeth", str(raised.exception))
 
     def test_a_mouth_line_without_areas_is_refused(self):
         fixture = LessonFixture(self)
-        fixture.write("en", "basics", "01-first.md", MOUTH_LESSON.replace("mouth: throat lips", "mouth:"))
+        fixture.write("en", "letters", "01-first.md", MOUTH_LESSON.replace("mouth: throat lips", "mouth:"))
         with self.assertRaises(build_learn_content.LessonError):
             fixture.build()
 
 
 class ValidationTest(unittest.TestCase):
-    def assert_build_fails(self, text, message_part, language="en", course="basics"):
+    def assert_build_fails(self, text, message_part, language="en", course="letters"):
         fixture = LessonFixture(self)
         fixture.write(language, course, "01-first.md", text)
         with self.assertRaises(build_learn_content.LessonError) as raised:
@@ -312,7 +375,7 @@ class ValidationTest(unittest.TestCase):
         )
 
     def test_the_id_must_name_the_course_and_the_file(self):
-        self.assert_build_fails(ENGLISH_LESSON.replace("id: basics-01-first", "id: first"), "must be")
+        self.assert_build_fails(ENGLISH_LESSON.replace("id: letters-01-first", "id: first"), "must be")
 
     def test_front_matter_is_required(self):
         self.assert_build_fails("## Screen 1: A\n\ntext\n", "must start with a ---")
@@ -352,8 +415,8 @@ class TranslationTest(unittest.TestCase):
 
     def test_a_translation_joins_the_lesson_of_the_same_id(self):
         fixture = LessonFixture(self)
-        fixture.write("en", "basics", "01-first.md", ENGLISH_LESSON)
-        fixture.write("bn", "basics", "01-first.md", self.translation(ENGLISH_LESSON))
+        fixture.write("en", "letters", "01-first.md", ENGLISH_LESSON)
+        fixture.write("bn", "letters", "01-first.md", self.translation(ENGLISH_LESSON))
 
         lesson = fixture.build()["lessons"][0]
 
@@ -361,24 +424,24 @@ class TranslationTest(unittest.TestCase):
 
     def test_a_translation_with_other_screens_is_refused(self):
         fixture = LessonFixture(self)
-        fixture.write("en", "basics", "01-first.md", ENGLISH_LESSON)
+        fixture.write("en", "letters", "01-first.md", ENGLISH_LESSON)
         shorter = self.translation(ENGLISH_LESSON).replace("{{1:1}}\n\n", "", 1)
-        fixture.write("bn", "basics", "01-first.md", shorter)
+        fixture.write("bn", "letters", "01-first.md", shorter)
         with self.assertRaises(build_learn_content.LessonError) as raised:
             fixture.build()
         self.assertIn("differ from English", str(raised.exception))
 
     def test_a_translation_needs_its_source_fields(self):
         fixture = LessonFixture(self)
-        fixture.write("en", "basics", "01-first.md", ENGLISH_LESSON)
-        fixture.write("bn", "basics", "01-first.md", ENGLISH_LESSON)
+        fixture.write("en", "letters", "01-first.md", ENGLISH_LESSON)
+        fixture.write("bn", "letters", "01-first.md", ENGLISH_LESSON)
         with self.assertRaises(build_learn_content.LessonError) as raised:
             fixture.build()
         self.assertIn("translated_from", str(raised.exception))
 
     def test_a_lesson_without_an_english_file_is_refused(self):
         fixture = LessonFixture(self)
-        fixture.write("bn", "basics", "01-first.md", self.translation(ENGLISH_LESSON))
+        fixture.write("bn", "letters", "01-first.md", self.translation(ENGLISH_LESSON))
         with self.assertRaises(build_learn_content.LessonError) as raised:
             fixture.build()
         self.assertIn("no English file", str(raised.exception))
@@ -406,13 +469,13 @@ explain: The heavy s is said with the back of the tongue raised.
 class GridAndPracticeTest(unittest.TestCase):
     def build_screens(self, extra, course="tajweed", name="11-first.md", lesson=None):
         fixture = LessonFixture(self)
-        text = (lesson or ENGLISH_LESSON).replace("basics-01-first", f"{course}-{name[:-3]}")
+        text = (lesson or ENGLISH_LESSON).replace("letters-01-first", f"{course}-{name[:-3]}")
         fixture.write("en", course, name, text + extra)
         return fixture.build()["lessons"][0]["languages"]["en"]["screens"]
 
     def assert_build_fails(self, extra, message_part):
         fixture = LessonFixture(self)
-        text = ENGLISH_LESSON.replace("basics-01-first", "tajweed-11-first") + extra
+        text = ENGLISH_LESSON.replace("letters-01-first", "tajweed-11-first") + extra
         fixture.write("en", "tajweed", "11-first.md", text)
         with self.assertRaises(build_learn_content.LessonError) as raised:
             fixture.build()
@@ -455,14 +518,14 @@ class GridAndPracticeTest(unittest.TestCase):
     def test_a_grid_between_a_check_and_its_answer_is_refused(self):
         text = ENGLISH_LESSON.replace("## Answer: Answered", GRID_BLOCK.strip() + "\n\n## Answer: Answered")
         fixture = LessonFixture(self)
-        fixture.write("en", "tajweed", "11-first.md", text.replace("basics-01-first", "tajweed-11-first"))
+        fixture.write("en", "tajweed", "11-first.md", text.replace("letters-01-first", "tajweed-11-first"))
         with self.assertRaises(build_learn_content.LessonError) as raised:
             fixture.build()
         self.assertIn("each followed by its Answer", str(raised.exception))
 
     def test_the_tajweed_folder_is_a_course(self):
         fixture = LessonFixture(self)
-        text = ENGLISH_LESSON.replace("basics-01-first", "tajweed-11-first")
+        text = ENGLISH_LESSON.replace("letters-01-first", "tajweed-11-first")
         fixture.write("en", "tajweed", "11-first.md", text)
 
         self.assertEqual("tajweed", fixture.build()["lessons"][0]["course"])
@@ -510,7 +573,7 @@ class GridAndPracticeTest(unittest.TestCase):
 
     def build_with_clips(self, extra, clip_names):
         fixture = LessonFixture(self)
-        text = ENGLISH_LESSON.replace("basics-01-first", "tajweed-11-first") + extra
+        text = ENGLISH_LESSON.replace("letters-01-first", "tajweed-11-first") + extra
         fixture.write("en", "tajweed", "11-first.md", text)
         clips = fixture.root / "clips"
         for name in clip_names:
@@ -543,6 +606,13 @@ class GridAndPracticeTest(unittest.TestCase):
     def test_a_grid_without_cells_is_refused(self):
         self.assert_build_fails("\n## Grid: Empty\n\ntext only\n", "a grid line looks like")
 
+    def test_a_word_clip_in_a_grid_cell_is_refused(self):
+        self.assert_build_fails("\n## Grid: Bad\n\n- بَ | ba | 1:1:1\n", "clip id")
+
+    def test_a_word_clip_in_a_pair_is_refused(self):
+        extra = "\n## Screen 2: Pairs\n\npairs:\n- [[ت]] [[ط]] | caption | 1:1:1\n"
+        self.assert_build_fails(extra, "clip id")
+
     def test_a_practice_item_needs_an_explanation(self):
         self.assert_build_fails(PRACTICE_BLOCK.replace("explain:", "note:"), "unknown")
 
@@ -556,14 +626,14 @@ class GridAndPracticeTest(unittest.TestCase):
     def test_a_check_may_not_carry_a_clip_or_an_explanation(self):
         text = ENGLISH_LESSON.replace("answer: 2", "answer: 2\nexplain: No.")
         fixture = LessonFixture(self)
-        fixture.write("en", "basics", "01-first.md", text)
+        fixture.write("en", "letters", "01-first.md", text)
         with self.assertRaises(build_learn_content.LessonError) as raised:
             fixture.build()
         self.assertIn("unknown check line", str(raised.exception))
 
     def test_an_error_names_the_file_and_the_line(self):
         fixture = LessonFixture(self)
-        text = ENGLISH_LESSON.replace("basics-01-first", "tajweed-11-first") + "\n## Grid: Bad\n\n- بَ | ba\n"
+        text = ENGLISH_LESSON.replace("letters-01-first", "tajweed-11-first") + "\n## Grid: Bad\n\n- بَ | ba\n"
         path = fixture.write("en", "tajweed", "11-first.md", text)
         with self.assertRaises(build_learn_content.LessonError) as raised:
             fixture.build()
@@ -571,7 +641,7 @@ class GridAndPracticeTest(unittest.TestCase):
 
     def test_a_translation_must_keep_the_clips_of_the_english_grid(self):
         fixture = LessonFixture(self)
-        english = ENGLISH_LESSON.replace("basics-01-first", "tajweed-11-first") + GRID_BLOCK
+        english = ENGLISH_LESSON.replace("letters-01-first", "tajweed-11-first") + GRID_BLOCK
         fixture.write("en", "tajweed", "11-first.md", english)
         front = "order: 1\ntranslated_from: en\nsource_version: 2026-10-21\ntranslation_reviewed_by: \"\"\n"
         other = english.replace("order: 1\n", front).replace("qaida-04/013", "qaida-04/099")
@@ -579,6 +649,69 @@ class GridAndPracticeTest(unittest.TestCase):
         with self.assertRaises(build_learn_content.LessonError) as raised:
             fixture.build()
         self.assertIn("differ from English", str(raised.exception))
+
+
+PRACTICE_WORD_CLIP = PRACTICE_BLOCK.replace("qaida-01/014", "1:1:1")
+PRACTICE_STRETCH_CLIP = PRACTICE_BLOCK.replace("qaida-01/014", "1:1:2-3")
+LISTEN_WORD_CLIP = """
+## Quiz: Listen
+
+### Listen
+
+clip: 1:1:1
+- one
+- two
+answer: 2
+explain: It is the first word of the ayah.
+"""
+
+
+class QuranClipTest(unittest.TestCase):
+    """A clip may name a Quran word, S:A:P, or words P to Q of one ayah, S:A:P-Q."""
+
+    def build_screens(self, extra, examples="1:1:1, 1:1"):
+        fixture = LessonFixture(self)
+        text = (
+            ENGLISH_LESSON.replace("letters-01-first", "tajweed-11-first")
+            .replace("examples: [1:1:1, 1:1]", f"examples: [{examples}]")
+        )
+        fixture.write("en", "tajweed", "11-first.md", text + extra)
+        content = build_learn_content.build(fixture.root / "lessons", fixture.quran, fixture.root / "clips")
+        return content["lessons"][0]["languages"]["en"]["screens"]
+
+    def assert_build_fails(self, extra, message_part, examples="1:1:1, 1:1"):
+        with self.assertRaises(build_learn_content.LessonError) as raised:
+            self.build_screens(extra, examples)
+        self.assertIn(message_part, str(raised.exception))
+
+    def test_a_word_clip_is_kept_and_needs_no_sound_file(self):
+        check = self.build_screens(PRACTICE_WORD_CLIP)[-1]["check"]
+
+        self.assertEqual("1:1:1", check["clip"])
+
+    def test_a_stretch_of_words_is_kept(self):
+        examples = "1:1:1, 1:1, 1:1:2, 1:1:3"
+
+        check = self.build_screens(PRACTICE_STRETCH_CLIP, examples)[-1]["check"]
+
+        self.assertEqual("1:1:2-3", check["clip"])
+
+    def test_the_words_of_a_stretch_must_be_listed_in_examples(self):
+        self.assert_build_fails(PRACTICE_STRETCH_CLIP, "examples differs", examples="1:1:1, 1:1")
+
+    def test_a_listen_question_may_play_a_quran_word(self):
+        question = self.build_screens(LISTEN_WORD_CLIP)[-1]["questions"][0]
+
+        self.assertEqual("1:1:1", question["clip"])
+
+    def test_a_stretch_running_past_the_last_word_of_the_ayah_is_refused(self):
+        extra = PRACTICE_BLOCK.replace("qaida-01/014", "1:1:2-4")
+
+        self.assert_build_fails(extra, "1:1:4 is not in the Quran text", "1:1:1, 1:1, 1:1:2, 1:1:3, 1:1:4")
+
+    def test_a_stretch_needs_its_first_word_below_its_last(self):
+        self.assert_build_fails(PRACTICE_BLOCK.replace("qaida-01/014", "1:1:3-2"), "P < Q")
+        self.assert_build_fails(PRACTICE_BLOCK.replace("qaida-01/014", "1:1:2-2"), "P < Q")
 
 
 class RepositoryContentTest(unittest.TestCase):

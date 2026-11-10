@@ -93,6 +93,10 @@
   <string name="value_off">Off</string>
   <string name="value_none">None</string>
   <string name="pack_list_translations">Translations</string>
+  <string name="pack_list_tafsir">Tafsir</string>
+  <string name="layer_tafsir">Tafsir</string>
+  <string name="setting_tafsir">Tafsir</string>
+  <string name="tafsir_less">Less</string>
   <string name="pack_list_transliteration">Transliteration</string>
   <string name="pack_list_word_by_word">Word by word</string>
   <string name="pack_list_word_audio">Single-word audio</string>
@@ -100,4 +104,10 @@
   <string name="pack_list_lesson_sounds">Lesson sounds</string>
   <string name="reading_group_mushaf">Mushaf</string>
   <string name="setting_surah_name_meaning">Surah name meaning</string>
+  <string name="pack_list_word_roots">Word roots</string>
+  <string name="word_card_root">Root</string>
+  <plurals name="word_card_root_words">
+    <item quantity="one">%1$d word from this root</item>
+    <item quantity="other">%1$d words from this root</item>
+  </plurals>
 </resources>

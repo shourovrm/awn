@@ -8,13 +8,18 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import app.awn.quran.core.data.AyahRef
+import app.awn.quran.feature.learn.course.CheckWithAnswer
 import app.awn.quran.feature.learn.course.CourseLesson
 import app.awn.quran.feature.learn.course.LearnTrack
 import app.awn.quran.feature.learn.course.LearnTracks
+import app.awn.quran.feature.learn.course.LessonCourse
+import app.awn.quran.feature.learn.course.UnitAnswers
+import app.awn.quran.feature.learn.course.firstCheckRecord
 import app.awn.quran.feature.learn.data.StepItemKind
 import app.awn.quran.feature.learn.data.StepOutcome
 import app.awn.quran.feature.learn.session.StepKind
 import app.awn.quran.feature.learn.words.FinishedStep
+import app.awn.quran.feature.learn.words.WordCourseRepository
 import java.time.Instant
 import kotlinx.coroutines.launch
 
@@ -107,8 +112,8 @@ private fun unitActions(
     val backRoute = learnBackFrom(route) ?: LearnRoute.Hub
     return UnitActions(
         onBack = { context.onRouteChange(backRoute) },
-        onFinished = { rightCount ->
-            context.scope.launch { finishUnit(context, lesson, rightCount, openedAtMillis) }
+        onFinished = { answers ->
+            context.scope.launch { finishUnit(context, lesson, answers, openedAtMillis) }
         },
         onNextUnit = { next ->
             context.onRouteChange(
@@ -129,24 +134,41 @@ private fun unitActions(
 private suspend fun finishUnit(
     context: CourseScreenContext,
     lesson: CourseLesson,
-    rightCount: Int,
+    answers: UnitAnswers,
     openedAtMillis: Long,
 ) {
-    val checkCount = lesson.text(context.dependencies.languageCode).checks.size
+    val checks = lesson.text(context.dependencies.languageCode).checks
+    val rightCount = answers.rightCount(checks)
     val outcome =
         when {
-            checkCount == 0 -> StepOutcome.SEEN
-            rightCount == checkCount -> StepOutcome.CORRECT
+            checks.isEmpty() -> StepOutcome.SEEN
+            rightCount == checks.size -> StepOutcome.CORRECT
             else -> StepOutcome.WRONG
         }
-    val step =
-        FinishedStep(
-            StepKind.Lesson,
-            StepItemKind.LESSON,
-            lesson.id,
-            null,
-            outcome,
-            Instant.now().toEpochMilli() - openedAtMillis,
-        )
-    context.services.courseRepository.finishLesson(lesson.id, step)
+    val millis = Instant.now().toEpochMilli() - openedAtMillis
+    val repository = context.services.courseRepository
+    repository.finishLesson(lesson.id, finishedStep(lesson, outcome, millis))
+    if (lesson.isGrammar) rateFirstCheck(repository, lesson, answers, checks, millis)
 }
+
+/**
+ * Rates a grammar unit's first check as the daily plan rates a lesson check. Without it the unit
+ * would be done but its grammar point would never come back for review.
+ */
+private suspend fun rateFirstCheck(
+    repository: WordCourseRepository,
+    lesson: CourseLesson,
+    answers: UnitAnswers,
+    checks: List<CheckWithAnswer>,
+    millis: Long,
+) {
+    val record = firstCheckRecord(answers, checks) ?: return
+    repository.rateGrammar(lesson.id, record.rating, finishedStep(lesson, record.outcome, millis))
+}
+
+private fun finishedStep(lesson: CourseLesson, outcome: String, millis: Long) =
+    FinishedStep(StepKind.Lesson, StepItemKind.LESSON, lesson.id, null, outcome, millis)
+
+/** The Grammar lessons: the Grammar track, whose lessons have grammar cards. */
+private val CourseLesson.isGrammar: Boolean
+    get() = course == LessonCourse.Grammar

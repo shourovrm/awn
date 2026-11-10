@@ -56,6 +56,11 @@
     <item quantity="one">%d ফলাফল</item>
     <item quantity="other">%d ফলাফল</item>
   </plurals>
+  <string name="search_root_label">শব্দমূল</string>
+  <plurals name="search_root_words">
+    <item quantity="one">কুরআনে %1$d টি শব্দ</item>
+    <item quantity="other">কুরআনে %1$d টি শব্দ</item>
+  </plurals>
   <string name="search_result_reference">%1$s %2$d:%3$d · পৃষ্ঠা %4$d</string>
   <string name="search_voice_start">তিলাওয়াত করে খুঁজুন</string>
   <string name="search_voice_getting_ready">প্রস্তুত হচ্ছে</string>
@@ -157,6 +162,8 @@
   <string name="storage_on_phone_count">%2$d-এর মধ্যে %1$d</string>
   <string name="storage_mushaf">মুসহাফ</string>
   <string name="storage_translations">অনুবাদ</string>
+  <string name="storage_tafsir">তাফসীর</string>
+  <string name="storage_word_roots">শব্দের মূল</string>
   <string name="storage_transliteration">উচ্চারণ</string>
   <string name="storage_word_by_word">শব্দে শব্দে</string>
   <string name="storage_word_audio">একক শব্দের অডিও</string>

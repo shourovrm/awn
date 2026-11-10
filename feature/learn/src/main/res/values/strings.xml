@@ -136,7 +136,6 @@
   </plurals>
   <string name="course_lesson_title">Lesson · %s</string>
   <string name="course_lesson_reason">Set %1$s brought %2$s, %3$s</string>
-  <string name="course_basics">Basics</string>
   <string name="course_later">Later</string>
   <string name="course_later_from">From set %d</string>
   <plurals name="course_words_known">
@@ -183,7 +182,10 @@
 
   <!-- Daily steps -->
   <string name="session_close">Close</string>
-  <string name="session_left">%d left</string>
+  <plurals name="session_left">
+    <item quantity="one">%d left</item>
+    <item quantity="other">%d left</item>
+  </plurals>
   <string name="session_label_new_word">New word %1$d of %2$d</string>
   <string name="session_label_lesson">Lesson, %1$d of %2$d</string>
   <string name="question_meaning">Meaning of the marked word</string>
@@ -223,13 +225,13 @@
   <string name="end_quiz_title">Quiz finished</string>
   <string name="figure_to_review">to review</string>
   <string name="figure_new">new</string>
-  <plurals name="figure_minutes">
-    <item quantity="one">minute</item>
-    <item quantity="other">minutes</item>
-  </plurals>
+  <string name="figure_minutes">min</string>
   <string name="figure_reviewed">reviewed</string>
   <string name="figure_came_back">came back</string>
-  <string name="end_learn_more">Learn %d more</string>
+  <plurals name="end_learn_more">
+    <item quantity="one">Learn %d more</item>
+    <item quantity="other">Learn %d more</item>
+  </plurals>
   <plurals name="end_quiz_summary">
     <item quantity="one">%1$d of %2$d right.</item>
     <item quantity="other">%1$d of %2$d right.</item>
@@ -340,6 +342,9 @@
   <string name="unit_done">Done</string>
   <string name="unit_done_numbered">Finished unit %d</string>
   <string name="unit_checks_right">Right: %1$d of %2$d</string>
+  <string name="unit_checks_left_title">Not finished yet</string>
+  <string name="unit_checks_left">Checks not answered: %1$s</string>
+  <string name="unit_back_to_check">Back to check %1$d</string>
   <string name="unit_next_in">Next in %s</string>
   <string name="unit_numbered_title">%1$d · %2$s</string>
   <string name="unit_next">Next unit</string>
@@ -419,6 +424,7 @@
   <string name="progress_chart_you_label">You</string>
   <string name="progress_chart_percent">%1$.1f%%</string>
   <string name="practice_tap_to_hear">Tap to hear again</string>
+  <string name="lesson_cannot_play">Can\'t play this now</string>
   <string name="level_complete_badge">Level</string>
   <string name="level_complete_title">Completed level %1$d</string>
   <string name="level_complete_text">Alhamdulillah. You have learnt the %1$s words used most in the Quran.</string>
@@ -436,4 +442,17 @@
     <item quantity="one">%1$d of %2$d ayah</item>
     <item quantity="other">%1$d of %2$d ayahs</item>
   </plurals>
+  <string name="root_title">Root</string>
+  <string name="root_label">Root</string>
+  <plurals name="root_quran_words">
+    <item quantity="one">%1$d word in the Quran</item>
+    <item quantity="other">%1$d words in the Quran</item>
+  </plurals>
+  <string name="root_known_count">You know %1$d of %2$d</string>
+  <plurals name="root_learn_new">
+    <item quantity="one">Learn the %1$d new one</item>
+    <item quantity="other">Learn the %1$d new ones</item>
+  </plurals>
+  <string name="root_chip_new">New</string>
+  <string name="new_word_same_root">Same root as words you know</string>
 </resources>

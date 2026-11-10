@@ -20,6 +20,7 @@ object CatalogueGrouping {
     private const val AYAH_KIND = "ayah"
     private const val WORD_KIND = "word"
     private const val TRANSLITERATION = "transliteration"
+    private const val TAFSIR_KIND = "tafsir"
     private const val WORD_TIMING_GRANULARITY = "word"
 
     /**
@@ -34,6 +35,7 @@ object CatalogueGrouping {
         when (record.kindLabel) {
             "font" -> if (isBundled) null else CatalogueGroup.PageType
             ManifestCatalog.LEARN_AUDIO_KIND -> CatalogueGroup.LearnAudio
+            ManifestCatalog.WORD_ROOTS_KIND -> CatalogueGroup.WordRoots
             "translation" -> translationGroupOf(record)
             // An ayah-level timing pack (Basfar) cannot play a word, so it is not offered.
             "timing" ->
@@ -52,6 +54,7 @@ object CatalogueGrouping {
                 record.entry.id.contains(TRANSLITERATION, ignoreCase = true) ->
                 CatalogueGroup.Transliteration
             record.translationKind == AYAH_KIND -> CatalogueGroup.Translation
+            record.translationKind == TAFSIR_KIND -> CatalogueGroup.Tafsir
             else -> null
         }
 }

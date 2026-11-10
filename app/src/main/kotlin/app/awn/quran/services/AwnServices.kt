@@ -7,7 +7,9 @@ import app.awn.quran.core.data.AyahRef
 import app.awn.quran.core.data.CoreData
 import app.awn.quran.core.data.MyWords
 import app.awn.quran.core.data.ProgressEvents
+import app.awn.quran.core.data.ScriptId
 import app.awn.quran.core.data.WordKey
+import app.awn.quran.core.data.WordRoot
 import app.awn.quran.core.data.downloads.CatalogueModel
 import app.awn.quran.core.data.downloads.DownloadNetworkRule
 import app.awn.quran.core.data.downloads.PackTransfer
@@ -21,6 +23,7 @@ import app.awn.quran.feature.duas.data.DataStoreDuaProgressStore
 import app.awn.quran.feature.duas.recite.ControllerDuaRecitation
 import app.awn.quran.feature.hifz.HifzServices
 import app.awn.quran.feature.hifz.PracticeRequest
+import app.awn.quran.feature.hifz.method.PageLayoutFamily
 import app.awn.quran.feature.hifz.method.PartKind
 import app.awn.quran.feature.learn.LearnServices
 import app.awn.quran.feature.learn.learnAddWord
@@ -111,17 +114,18 @@ class AwnServices(private val application: Application) {
     private val wifiOnlyPolicy =
         UnmeteredOnlyPolicy(application) { listenSettings.wifiOnly.first() }
 
+    /** Free space where audio is stored; checked before every audio download. */
+    val audioFreeSpace = DirectoryFreeSpace(application, audioRoot)
+
     val audioDownloads: AudioDownloads =
         OkHttpAudioDownloads(
             audioRoot = audioRoot,
             reciters = coreData.reciters,
             quranText = coreData.quranText,
+            freeSpace = audioFreeSpace,
             client = okHttpClient,
             networkPolicy = wifiOnlyPolicy,
         )
-
-    /** Free space where audio is stored; checked before every audio download. */
-    val audioFreeSpace = DirectoryFreeSpace(application, audioRoot)
 
     /** Audio downloads run in WorkManager, so they finish after the app closes. */
     private val audioDownloadRunner =
@@ -187,6 +191,8 @@ class AwnServices(private val application: Application) {
                     override fun marks(words: Collection<WordKey>) =
                         learnWordMarks(application, words)
                 },
+            roots = coreData.roots,
+            onOpenRootPage = { root, quranPage -> openRootPage(root, quranPage) },
         )
 
     /** The speech model is downloaded after install; recite offers the download first. */
@@ -220,7 +226,7 @@ class AwnServices(private val application: Application) {
             scope = applicationScope,
             gradeSink = { ayah, grade -> learn.progress.gradeAyah(ayah, grade.toFsrsRating()) },
             revisionQueue = RevisionQueue { learn.progress.dueAyahs() },
-            onOpenAyah = { ayah -> openQuranAt(ayah) },
+            onOpenAyah = { ayah -> openQuranAt(ayah, null) },
             hasWordTimings = { reciterId, ayah ->
                 coreData.reciters.ayahAudio(reciterId, ayah)?.words.orEmpty().isNotEmpty()
             },
@@ -305,15 +311,21 @@ class AwnServices(private val application: Application) {
      * alone. The Hifz tab calls it after the practice is stored in `hifz.controller`.
      */
     fun startHifzPractice(request: PracticeRequest) {
-        openQuranAt(request.firstAyah)
+        openQuranAt(request.firstAyah, PageLayoutFamily.scriptFor(request.printLayout))
         recite.practiceFrom(request.firstAyah, hideWords = request.kind != PartKind.NewLesson)
     }
 
     /**
-     * Opens the Quran screen at an ayah. The navigation host sets it once it exists; revision uses
-     * it to move to the next due ayah.
+     * Opens the Quran screen at an ayah, in [script] for that visit when it is given. The
+     * navigation host sets it once it exists; revision uses it to move to the next due ayah.
      */
-    var openQuranAt: (AyahRef) -> Unit = {}
+    var openQuranAt: (AyahRef, ScriptId?) -> Unit = { _, _ -> }
+
+    /**
+     * Opens the root page of [root] in Learn from the Quran word card; [quranPage] is where Back
+     * returns. The navigation host sets it once it exists.
+     */
+    var openRootPage: (WordRoot, Int) -> Unit = { _, _ -> }
 
     private fun AyahGrade.toFsrsRating(): FsrsRating =
         when (this) {

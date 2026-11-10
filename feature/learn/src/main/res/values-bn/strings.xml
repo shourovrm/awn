@@ -136,7 +136,6 @@
   </plurals>
   <string name="course_lesson_title">পাঠ · %s</string>
   <string name="course_lesson_reason">সেট %1$s-এ এসেছে %2$s, %3$s</string>
-  <string name="course_basics">প্রাথমিক</string>
   <string name="course_later">পরে</string>
   <string name="course_later_from">সেট %d থেকে</string>
   <plurals name="course_words_known">
@@ -183,7 +182,10 @@
 
   <!-- Daily steps -->
   <string name="session_close">বন্ধ করুন</string>
-  <string name="session_left">%dটি বাকি</string>
+  <plurals name="session_left">
+    <item quantity="one">%dটি বাকি</item>
+    <item quantity="other">%dটি বাকি</item>
+  </plurals>
   <string name="session_label_new_word">নতুন শব্দ %2$d-এর মধ্যে %1$d</string>
   <string name="session_label_lesson">পাঠ, %2$d-এর মধ্যে %1$d</string>
   <string name="question_meaning">চিহ্নিত শব্দের অর্থ</string>
@@ -223,13 +225,13 @@
   <string name="end_quiz_title">কুইজ শেষ</string>
   <string name="figure_to_review">ঝালাই বাকি</string>
   <string name="figure_new">নতুন</string>
-  <plurals name="figure_minutes">
-    <item quantity="one">মিনিট</item>
-    <item quantity="other">মিনিট</item>
-  </plurals>
+  <string name="figure_minutes">মিনিট</string>
   <string name="figure_reviewed">ঝালাই করা</string>
   <string name="figure_came_back">ফিরেছে</string>
-  <string name="end_learn_more">আরও %dটি শিখুন</string>
+  <plurals name="end_learn_more">
+    <item quantity="one">আরও %dটি শিখুন</item>
+    <item quantity="other">আরও %dটি শিখুন</item>
+  </plurals>
   <plurals name="end_quiz_summary">
     <item quantity="one">%2$dটির মধ্যে %1$dটি সঠিক।</item>
     <item quantity="other">%2$dটির মধ্যে %1$dটি সঠিক।</item>
@@ -340,6 +342,9 @@
   <string name="unit_done">শেষ</string>
   <string name="unit_done_numbered">শেষ হলো পাঠ %d</string>
   <string name="unit_checks_right">ঠিক: %2$dটির মধ্যে %1$dটি</string>
+  <string name="unit_checks_left_title">এখনও শেষ হয়নি</string>
+  <string name="unit_checks_left">উত্তর দেওয়া হয়নি: %1$s</string>
+  <string name="unit_back_to_check">প্রশ্ন %1$d-এ ফিরুন</string>
   <string name="unit_next_in">%s-এ এরপর</string>
   <string name="unit_numbered_title">%1$d · %2$s</string>
   <string name="unit_next">পরের পাঠ</string>
@@ -419,6 +424,7 @@
   <string name="progress_chart_you_label">আপনি</string>
   <string name="progress_chart_percent">%1$.1f%%</string>
   <string name="practice_tap_to_hear">আবার শুনতে ট্যাপ করুন</string>
+  <string name="lesson_cannot_play">এখন চালানো যাচ্ছে না</string>
   <string name="level_complete_badge">লেভেল</string>
   <string name="level_complete_title">লেভেল %1$d শেষ</string>
   <string name="level_complete_text">আলহামদুলিল্লাহ। কুরআনে সবচেয়ে বেশি আসা %1$sটি শব্দ আপনি শিখেছেন।</string>
@@ -436,4 +442,17 @@
     <item quantity="one">%2$dটির মধ্যে %1$dটি আয়াত</item>
     <item quantity="other">%2$dটির মধ্যে %1$dটি আয়াত</item>
   </plurals>
+  <string name="root_title">মূল</string>
+  <string name="root_label">মূল</string>
+  <plurals name="root_quran_words">
+    <item quantity="one">কুরআনে %1$d টি শব্দ</item>
+    <item quantity="other">কুরআনে %1$d টি শব্দ</item>
+  </plurals>
+  <string name="root_known_count">আপনি %2$d টির মধ্যে %1$d টি জানেন</string>
+  <plurals name="root_learn_new">
+    <item quantity="one">নতুন %1$d টি শিখুন</item>
+    <item quantity="other">নতুন %1$d টি শিখুন</item>
+  </plurals>
+  <string name="root_chip_new">নতুন</string>
+  <string name="new_word_same_root">যে শব্দগুলো আপনি জানেন, তাদের একই মূল</string>
 </resources>

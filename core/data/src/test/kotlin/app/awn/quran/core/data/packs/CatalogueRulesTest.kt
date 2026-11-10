@@ -1,7 +1,10 @@
 package app.awn.quran.core.data.packs
 
 import app.awn.quran.core.data.CatalogueGroup
+import app.awn.quran.core.data.MapBundledAssets
+import app.awn.quran.core.data.manifestEntry
 import app.awn.quran.core.data.realManifestCatalog
+import java.io.File
 import java.io.IOException
 import java.net.ConnectException
 import java.net.SocketException
@@ -111,5 +114,42 @@ class CatalogueRulesTest {
         }
         // Basfar's timings mark where each ayah starts; they cannot play a single word.
         assertEquals(null, groups.getValue("basfar"))
+    }
+
+    @Test
+    fun aTafsirIsItsOwnSectionAndNotATranslation() {
+        val file = File.createTempFile("tafsir", ".sqlite").apply { writeBytes(ByteArray(3)) }
+        val entry = manifestEntry("en_mukhtasar", "tafsir", file, "tafsir/en_mukhtasar.sqlite")
+        val assets =
+            MapBundledAssets(
+                mapOf(
+                    "translations.json" to
+                        """{"format_version":1,"packs":[$entry]}""".toByteArray(),
+                    "scripts.json" to """{"format_version":1,"packs":[]}""".toByteArray(),
+                    "reciters.json" to """{"format_version":1,"reciters":[]}""".toByteArray(),
+                ),
+            )
+        val record = ManifestCatalog(assets).translationPacks.single()
+
+        assertEquals(CatalogueGroup.Tafsir, CatalogueGrouping.groupOf(record, isBundled = false))
+    }
+
+    @Test
+    fun theWordRootsPackIsItsOwnSectionAndNotAScript() {
+        val file = File.createTempFile("roots", ".sqlite").apply { writeBytes(ByteArray(3)) }
+        val entry = manifestEntry("word-roots", "word-roots", file, "roots.sqlite")
+        val assets =
+            MapBundledAssets(
+                mapOf(
+                    "scripts.json" to """{"format_version":1,"packs":[$entry]}""".toByteArray(),
+                    "translations.json" to """{"format_version":1,"packs":[]}""".toByteArray(),
+                    "reciters.json" to """{"format_version":1,"reciters":[]}""".toByteArray(),
+                ),
+            )
+        val catalog = ManifestCatalog(assets)
+
+        val record = catalog.wordRootsPacks.single()
+        assertEquals(CatalogueGroup.WordRoots, CatalogueGrouping.groupOf(record, isBundled = false))
+        assertEquals(emptyList<PackRecord>(), catalog.scriptPacks)
     }
 }

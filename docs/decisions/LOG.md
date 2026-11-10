@@ -248,3 +248,7 @@
 2026-11-10 | Word forms keep their vowels (مِن / مَن split); progress stored by word key; learn.db v4 clears word progress (learn.md) | homographs were one card
 2026-11-10 | Hifz: 04:00 day, pages a day alone sets old revision, plan keeps its print, a redo records nothing (hifz.md) | settings contradicted each other
 2026-11-10 | Recite: a failure names its part, grade prompts queue, "Listening" line, strictness naming (recite.md) | silent stops and a lost grade
+2026-11-10 | Tafsir is Al-Mukhtasar en and bn as a list-view layer | one text per ayah group, drawn under its last ayah; licence unconfirmed (read.md)
+2026-11-10 | Word roots come from QUL as their own download | not in the APK, so withdrawing them leaves word progress alone (data.md)
+2026-11-10 | Grammar is one 18-lesson course in fixed order; old basics and grammar archived (learn.md) | each lesson waits for the one before and a met word
+2026-11-10 | Bangla tafsir built from QuranEnc, repaired by build_tafsir_pack rules | QUL text kept old-font symbols; the build stops if one survives (data.md)

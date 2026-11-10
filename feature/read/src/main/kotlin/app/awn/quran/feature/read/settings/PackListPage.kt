@@ -51,6 +51,8 @@ fun PackListPage(
                 when (kind) {
                     PackListKind.Translations ->
                         TranslationEntry(row, settings, settingsViewModel, baseActions)
+                    PackListKind.Tafsir ->
+                        TafsirEntry(row, settings, settingsViewModel, baseActions)
                     PackListKind.Transliteration ->
                         CatalogueEntryRow(
                             row = row,
@@ -69,7 +71,8 @@ fun PackListPage(
                             baseActions = baseActions,
                         )
                     PackListKind.WordAudio,
-                    PackListKind.LessonSounds -> EntryWithoutTick(row, baseActions)
+                    PackListKind.LessonSounds,
+                    PackListKind.WordRoots -> EntryWithoutTick(row, baseActions)
                 }
             }
         }
@@ -142,6 +145,41 @@ private fun LanguageHeading(languageCode: String, isFirst: Boolean) {
         text = ownName,
         isFirst = isFirst,
         trailingText = appName.takeIf { it != ownName },
+    )
+}
+
+/**
+ * One tafsir pack. The line view shows one tafsir at a time, so the ticks work like the page types:
+ * ticking a tafsir shows it in place of the one shown before.
+ */
+@Composable
+private fun TafsirEntry(
+    row: CatalogueRow,
+    settings: ReadSettings,
+    settingsViewModel: ReadSettingsViewModel,
+    baseActions: CatalogueRowActions,
+) {
+    val id = TranslationId(row.item.id)
+    CatalogueEntryRow(
+        row = row,
+        tick = tickOf(settings.tafsir == id),
+        onTickChange = { wantsToShow ->
+            settingsViewModel.setTafsir(if (wantsToShow) id else null)
+        },
+        actions =
+            CatalogueRowActions(
+                // Downloading a tafsir also shows it: the user asked to read it.
+                onInstall = {
+                    settingsViewModel.setTafsir(id)
+                    baseActions.onInstall()
+                },
+                onCancel = baseActions.onCancel,
+                // A removed tafsir must not stay shown and ask to be downloaded again.
+                onRemove = {
+                    if (settings.tafsir == id) settingsViewModel.setTafsir(null)
+                    baseActions.onRemove()
+                },
+            ),
     )
 }
 

@@ -2,20 +2,25 @@ package app.awn.quran.feature.learn.course
 
 /**
  * Carries the progress made in lessons that were replaced over to the units that cover them, so
- * nobody who finished a lesson sees its subject as new. The twelve older tajweed lessons were
- * replaced by tajweed units 11 to 19.
+ * nobody who finished a lesson sees its subject as new. The older tajweed lessons became the nine
+ * older tajweed units (11 to 19), and those became tajweed units 12 to 18.
  *
  * Reading progress is not carried over: the Averroes Reading units 1 to 11 (2026-11-08) teach the
  * letters in a new order with new material, so their earlier Wikibooks and Noorani units (now in
  * content/lessons/archive) count as different lessons.
  *
  * A unit counts as done when every older lesson of one of its sets is done: unit 11 covers both
- * makharij and sifat, so a user who read only makharij still has unit 11 to read.
+ * makharij and sifat, so a user who read only makharij still has unit 11 to read. A new unit counts
+ * as done when every older unit it replaces is done.
+ *
+ * The four basics lessons and the thirteen older grammar lessons were replaced by the eighteen
+ * grammar lessons of 2026-11-10 (content/lessons/archive/README.md). Grammar lessons 10, 11 and 12
+ * replace none of them, so they are not in the list below and no older progress marks them done.
  */
 object LegacyLessonProgress {
 
-    /** A unit and the sets of older lessons of which any one set, finished, finishes the unit. */
-    private class Coverage(val unit: String, vararg val olderLessonSets: Set<String>)
+    /** An older unit, and the sets of older lessons of which one finished set finishes it. */
+    private class Coverage(val olderUnit: String, vararg val olderLessonSets: Set<String>)
 
     private val COVERAGES =
         listOf(
@@ -33,15 +38,71 @@ object LegacyLessonProgress {
             Coverage("tajweed-19-stop-signs", setOf("waqf-signs")),
         )
 
-    /** [doneIds] with the units that the finished older lessons cover added. */
+    /** A unit of the course now, and the older units it replaces; done when all of them are. */
+    private class Replacement(val unit: String, val olderUnits: List<String>)
+
+    // Old units 15 and 16 (nasal sound, echo letters) have no unit of the new course.
+    private val REPLACEMENTS =
+        listOf(
+            Replacement("tajweed-12-makharij-review", listOf("tajweed-11-where-letters-are-made")),
+            Replacement(
+                "tajweed-13-the-word-allah",
+                listOf("tajweed-12-heavy-and-light-letters"),
+            ),
+            Replacement("tajweed-14-kinds-of-madd", listOf("tajweed-17-long-vowels-held-longer")),
+            Replacement(
+                "tajweed-15-nun-and-mim-with-sukun",
+                listOf("tajweed-13-noon-saakin-and-tanween", "tajweed-14-meem-saakin"),
+            ),
+            Replacement(
+                "tajweed-16-heavy-and-light-ra",
+                listOf("tajweed-12-heavy-and-light-letters"),
+            ),
+            Replacement(
+                "tajweed-17-stopping-and-starting",
+                listOf("tajweed-18-stopping-and-starting"),
+            ),
+            Replacement("tajweed-18-stop-signs", listOf("tajweed-19-stop-signs")),
+            Replacement("grammar-01-three-kinds-of-words", listOf("grammar-04-noun-verb-particle")),
+            Replacement("grammar-02-the-word-al-and-tanween", listOf("basics-03-definite-article")),
+            Replacement(
+                "grammar-03-small-words-joined-to-the-front",
+                listOf("basics-04-attached-words"),
+            ),
+            Replacement(
+                "grammar-04-masculine-and-feminine",
+                listOf("grammar-14-masculine-feminine"),
+            ),
+            Replacement("grammar-05-one-two-and-many", listOf("grammar-13-one-two-many")),
+            Replacement("grammar-06-he-she-they-you-i-we", listOf("grammar-05-pronouns")),
+            Replacement(
+                "grammar-07-his-their-your-our-endings",
+                listOf("grammar-03-pronoun-endings"),
+            ),
+            Replacement(
+                "grammar-08-this-that-and-the-one-who",
+                listOf("grammar-06-this-and-that", "grammar-07-who-and-what"),
+            ),
+            Replacement("grammar-09-in-on-from-to", listOf("grammar-08-in-on-from")),
+            Replacement("grammar-13-three-letter-roots", listOf("basics-02-three-letter-roots")),
+            Replacement("grammar-14-the-past-tense", listOf("grammar-09-past-tense")),
+            Replacement("grammar-15-the-present-tense", listOf("grammar-10-present-tense")),
+            Replacement("grammar-16-commands-and-do-not", listOf("grammar-11-commands")),
+            Replacement("grammar-17-not-and-never", listOf("grammar-12-not-and-never")),
+            Replacement("grammar-18-questions", listOf("grammar-15-questions")),
+        )
+
+    /** [doneIds] with the older units they cover, and then the new units those replace. */
     fun withCarriedOver(doneIds: Set<String>): Set<String> {
-        val coveredUnits =
-            COVERAGES.filter { coverage ->
-                    coverage.olderLessonSets.any { olderLessons ->
-                        doneIds.containsAll(olderLessons)
-                    }
-                }
-                .map { it.unit }
-        return doneIds + coveredUnits
+        val olderUnits = doneIds + coveredOlderUnits(doneIds)
+        val replacingUnits =
+            REPLACEMENTS.filter { olderUnits.containsAll(it.olderUnits) }.map { it.unit }
+        return olderUnits + replacingUnits
     }
+
+    private fun coveredOlderUnits(doneIds: Set<String>): List<String> =
+        COVERAGES.filter { coverage ->
+                coverage.olderLessonSets.any { olderLessons -> doneIds.containsAll(olderLessons) }
+            }
+            .map { it.olderUnit }
 }

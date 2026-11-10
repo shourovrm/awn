@@ -123,6 +123,8 @@ data class QuranScreenSlots(
     val onOpenIndex: () -> Unit,
     val onOpenSearch: () -> Unit,
     val onOpenSettings: () -> Unit,
+    /** Opens the tafsir downloads: the Tafsir row of the layers menu, when none is on the phone. */
+    val onOpenTafsirDownloads: () -> Unit,
     /**
      * Optional. Plays the ayahs from the first to the last as one range ("Play from here" after a
      * long press and drag). When null, the bar calls [onPlayFrom] with the first ayah.
@@ -195,6 +197,7 @@ data class QuranScreenSlots(
                 onOpenIndex = {},
                 onOpenSearch = {},
                 onOpenSettings = {},
+                onOpenTafsirDownloads = {},
             )
     }
 }
@@ -640,6 +643,7 @@ private fun QuranContent(
                         scope.launch { removedWord = myWords.remove(popup.word.key) }
                     }
                 },
+                onOpenRoot = viewModel::openWordRoot,
                 modifier = Modifier.fillMaxSize(),
             )
         }

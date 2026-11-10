@@ -1,5 +1,8 @@
 package app.awn.quran.feature.learn.course
 
+import app.awn.quran.core.data.fsrs.FsrsRating
+import app.awn.quran.feature.learn.data.StepOutcome
+
 /** One page of a unit opened from a track: teaching, a check, the practice or the closing page. */
 sealed interface UnitPage {
     /**
@@ -72,4 +75,23 @@ data class UnitAnswers(val chosen: Map<Int, Int> = emptyMap()) {
 
     fun rightCount(checks: List<CheckWithAnswer>): Int =
         checks.indices.count { index -> chosen[index] == checks[index].check.correctIndex }
+
+    /** The indexes of the checks that have no answer yet, in order. */
+    fun unanswered(checkCount: Int): List<Int> = (0 until checkCount).filter { it !in chosen }
+}
+
+/** What a finished track unit records for its first check: the rating and the step's outcome. */
+data class CheckRecord(val rating: FsrsRating, val outcome: String)
+
+/**
+ * The record of a unit's first check, rated as the daily plan rates a lesson check: a right answer
+ * as Good, a wrong one as Again. Null when the unit has no check.
+ */
+fun firstCheckRecord(answers: UnitAnswers, checks: List<CheckWithAnswer>): CheckRecord? {
+    val first = checks.firstOrNull() ?: return null
+    return if (answers.chosen[0] == first.check.correctIndex) {
+        CheckRecord(FsrsRating.Good, StepOutcome.CORRECT)
+    } else {
+        CheckRecord(FsrsRating.Again, StepOutcome.WRONG)
+    }
 }

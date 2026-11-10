@@ -60,6 +60,11 @@
     <item quantity="one">%d result</item>
     <item quantity="other">%d results</item>
   </plurals>
+  <string name="search_root_label">Root</string>
+  <plurals name="search_root_words">
+    <item quantity="one">%1$d word in the Quran</item>
+    <item quantity="other">%1$d words in the Quran</item>
+  </plurals>
   <string name="search_surah_title" translatable="false">%1$d. %2$s</string>
   <string name="search_result_reference">%1$s %2$d:%3$d · page %4$d</string>
   <string name="search_voice_start">Search by reciting</string>
@@ -174,6 +179,8 @@
   <string name="storage_on_phone_count">%1$d of %2$d</string>
   <string name="storage_mushaf">Mushaf</string>
   <string name="storage_translations">Translations</string>
+  <string name="storage_tafsir">Tafsir</string>
+  <string name="storage_word_roots">Word roots</string>
   <string name="storage_transliteration">Transliteration</string>
   <string name="storage_word_by_word">Word by word</string>
   <string name="storage_word_audio">Single-word audio</string>

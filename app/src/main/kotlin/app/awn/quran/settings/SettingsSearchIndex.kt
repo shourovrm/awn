@@ -58,6 +58,11 @@ private val QURAN_PAGE_SETTINGS =
         ),
         onPage(
             SettingsSection.QuranPage,
+            SettingRowKeys.QURAN_TAFSIR,
+            ReadR.string.setting_tafsir,
+        ),
+        onPage(
+            SettingsSection.QuranPage,
             SettingRowKeys.QURAN_TRANSLITERATION,
             ReadR.string.setting_transliteration,
         ),
@@ -176,6 +181,11 @@ private val STORAGE_SETTINGS =
         ),
         onPage(
             SettingsSection.Storage,
+            SettingRowKeys.STORAGE_TAFSIR,
+            R.string.storage_tafsir,
+        ),
+        onPage(
+            SettingsSection.Storage,
             SettingRowKeys.STORAGE_TRANSLITERATION,
             R.string.storage_transliteration,
         ),
@@ -193,6 +203,11 @@ private val STORAGE_SETTINGS =
             SettingsSection.Storage,
             SettingRowKeys.STORAGE_LESSON_SOUNDS,
             R.string.storage_lesson_sounds,
+        ),
+        onPage(
+            SettingsSection.Storage,
+            SettingRowKeys.STORAGE_WORD_ROOTS,
+            R.string.storage_word_roots,
         ),
         onPage(SettingsSection.Storage, SettingRowKeys.STORAGE_RECITERS, R.string.storage_reciters),
         onPage(

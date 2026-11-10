@@ -86,6 +86,8 @@ internal fun topBarActions(
         onOpenLayers = { viewModel.openPopup(Popup.Layers) },
         onToggleLayer = viewModel::toggleLayer,
         onToggleTranslation = viewModel::toggleTranslation,
+        onToggleTafsir = viewModel::toggleTafsir,
+        onOpenTafsirDownloads = slots.onOpenTafsirDownloads,
         onToggleNight = slots.onToggleNight,
         onOpenTextSize = { viewModel.openPopup(Popup.TextSize) },
         onOpenOverflow = { viewModel.openPopup(Popup.Overflow) },
@@ -141,6 +143,7 @@ fun WordPopupCard(
     myWordState: MyWordState? = null,
     onAddToMyWords: () -> Unit = {},
     onRemoveFromMyWords: () -> Unit = {},
+    onOpenRoot: () -> Unit = {},
 ) {
     val field = Awn.field
     Box(
@@ -203,6 +206,7 @@ fun WordPopupCard(
                 onAddToMyWords = onAddToMyWords,
                 onRemoveFromMyWords = onRemoveFromMyWords,
             )
+            popup.root?.let { root -> WordRootRows(root, onOpenRoot) }
             popup.audioOffer?.let { offer -> WordAudioOfferLine(offer, onDownloadAudio) }
             popup.problem?.let { problem ->
                 Text(

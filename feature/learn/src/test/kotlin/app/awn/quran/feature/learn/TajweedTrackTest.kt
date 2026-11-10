@@ -14,6 +14,7 @@ import app.awn.quran.core.data.downloads.PackWorkScheduler
 import app.awn.quran.core.data.downloads.WantedPackStore
 import app.awn.quran.core.data.fakes.FakePackRepository
 import app.awn.quran.core.data.fakes.FakeQuranTextRepository
+import app.awn.quran.core.data.fakes.FakeRootRepository
 import app.awn.quran.core.data.fakes.FakeTranslationRepository
 import app.awn.quran.core.ui.theme.AwnTheme
 import app.awn.quran.feature.learn.course.CourseContentReader
@@ -80,6 +81,7 @@ class TajweedTrackTest {
                     translations = FakeTranslationRepository(),
                     packs = FakePackRepository(),
                     downloads = PackDownloads(noWantedPacks, noScheduler),
+                    roots = FakeRootRepository(installed = false),
                 )
             }
         }
@@ -92,7 +94,7 @@ class TajweedTrackTest {
         composeRule.onNodeWithText("Tajweed").performScrollTo().performClick()
 
         val units = CourseContentReader.read(context.assets).inCourse(LessonCourse.Tajweed)
-        assertEquals(9, units.size)
+        assertEquals(7, units.size)
         units.forEachIndexed { index, unit ->
             val title = unit.text("en").title
             val rowText = "${index + 1} · $title"
@@ -107,7 +109,9 @@ class TajweedTrackTest {
                     composeRule.activity.onBackPressedDispatcher.onBackPressed()
                 }
             }
-            // The numbered row is on the track page only, so it shows once the unit is left.
+            // During the back animation the track row is already shown while the unit page is still
+            // leaving; touching the next row then hits a node being removed.
+            waitForTextGone("1 of $pageCount")
             waitForText(rowText)
         }
     }
@@ -131,6 +135,15 @@ class TajweedTrackTest {
         val snapshot = runBlocking { services.courseRepository.snapshot() }
 
         assertTrue("tajweed-15-nasal-sound" in snapshot.doneLessonIds)
+    }
+
+    private fun waitForTextGone(text: String) {
+        composeRule.waitUntil(
+            conditionDescription = "text '$text' gone",
+            timeoutMillis = WAIT_MILLIS,
+        ) {
+            composeRule.onAllNodes(hasText(text, substring = false)).fetchSemanticsNodes().isEmpty()
+        }
     }
 
     private fun waitForText(text: String) {

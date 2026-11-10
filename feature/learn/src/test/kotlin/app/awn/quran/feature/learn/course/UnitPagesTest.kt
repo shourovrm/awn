@@ -1,6 +1,9 @@
 package app.awn.quran.feature.learn.course
 
+import app.awn.quran.core.data.fsrs.FsrsRating
+import app.awn.quran.feature.learn.data.StepOutcome
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -147,6 +150,26 @@ class UnitPagesTest {
         assertEquals("[[حَ]] [[خَ]]", item.read)
         assertEquals(listOf("qaida-04/012", "qaida-04/013"), item.clipIds)
         assertTrue(text.hasClips)
+    }
+
+    @Test
+    fun `the checks without an answer are listed in order`() {
+        assertEquals(listOf(1), UnitAnswers().choose(0, 0).unanswered(text.checks.size))
+        assertEquals(listOf(0, 1), UnitAnswers().unanswered(text.checks.size))
+    }
+
+    @Test
+    fun `a right first answer is rated Good and a wrong one Again`() {
+        val right = firstCheckRecord(UnitAnswers().choose(0, 1), text.checks)
+        val wrong = firstCheckRecord(UnitAnswers().choose(0, 0), text.checks)
+
+        assertEquals(CheckRecord(FsrsRating.Good, StepOutcome.CORRECT), right)
+        assertEquals(CheckRecord(FsrsRating.Again, StepOutcome.WRONG), wrong)
+    }
+
+    @Test
+    fun `a unit without a check has no first check record`() {
+        assertNull(firstCheckRecord(UnitAnswers(), emptyList()))
     }
 
     @Test

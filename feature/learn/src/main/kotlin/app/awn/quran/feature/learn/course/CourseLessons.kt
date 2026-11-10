@@ -6,9 +6,8 @@ import app.awn.quran.core.data.WordKey
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** The four courses; [folder] is the folder name in `content/lessons/<language>/`. */
+/** The courses; [folder] is the folder name in `content/lessons/<language>/`. */
 enum class LessonCourse(val folder: String) {
-    Basics("basics"),
     Grammar("grammar"),
     Letters("letters"),
     Tajweed("tajweed");
@@ -82,13 +81,20 @@ enum class MouthArea(val stored: String) {
 }
 
 /**
- * A tile of a [LessonBlock.Words]: one Quran word, or two neighbouring words for a rule that joins
- * them. [letters] are 1-based letter positions to colour, counted across the words.
+ * A tile of a [LessonBlock.Words]: one Quran word, two neighbouring words for a rule that joins
+ * them, or a phrase of three to six neighbouring words. [letters] are 1-based letter positions to
+ * colour, counted across the words.
  */
 data class WordTile(val keys: List<WordKey>, val caption: String, val letters: List<Int>) {
     val ayah: AyahRef
         get() = keys.first().let { AyahRef(it.surah, it.ayah) }
+
+    /** A phrase is drawn as one wide tile that takes its row by itself. */
+    val isWide: Boolean
+        get() = keys.size >= PHRASE_MIN_WORDS
 }
+
+private const val PHRASE_MIN_WORDS = 3
 
 /** What the coloured letters of a word tile show: a tajweed rule, or a grammar ending. */
 enum class WordMark(val stored: String) {

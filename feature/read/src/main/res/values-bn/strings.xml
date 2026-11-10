@@ -92,6 +92,10 @@
   <string name="value_off">বন্ধ</string>
   <string name="value_none">নেই</string>
   <string name="pack_list_translations">অনুবাদ</string>
+  <string name="pack_list_tafsir">তাফসীর</string>
+  <string name="layer_tafsir">তাফসীর</string>
+  <string name="setting_tafsir">তাফসীর</string>
+  <string name="tafsir_less">কম</string>
   <string name="pack_list_transliteration">উচ্চারণ</string>
   <string name="pack_list_word_by_word">শব্দে শব্দে</string>
   <string name="pack_list_word_audio">একক শব্দের অডিও</string>
@@ -99,4 +103,10 @@
   <string name="pack_list_lesson_sounds">পাঠের শব্দ</string>
   <string name="reading_group_mushaf">মুসহাফ</string>
   <string name="setting_surah_name_meaning">সূরার নামের অর্থ</string>
+  <string name="pack_list_word_roots">শব্দের মূল</string>
+  <string name="word_card_root">মূল</string>
+  <plurals name="word_card_root_words">
+    <item quantity="one">এই মূল থেকে %1$d টি শব্দ</item>
+    <item quantity="other">এই মূল থেকে %1$d টি শব্দ</item>
+  </plurals>
 </resources>

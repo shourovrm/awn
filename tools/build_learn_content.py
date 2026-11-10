@@ -21,7 +21,7 @@ from pathlib import Path
 
 FORMAT_VERSION = 1
 SOURCE_LANGUAGE = "en"
-COURSES = ("basics", "grammar", "letters", "tajweed")
+COURSES = ("grammar", "letters", "tajweed")
 REQUIRED_KEYS = ("id", "title", "order", "appears_after", "reference", "licence", "examples")
 TRANSLATION_KEYS = ("translated_from", "source_version", "translation_reviewed_by")
 GRAMMAR_KEYS = ("introduced_by",)
@@ -32,6 +32,8 @@ FRAGMENT_PATTERN = re.compile(r"\[\[([^\]]*)\]\]")
 ARABIC_PATTERN = re.compile("[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]")
 HEADING_PATTERN = re.compile(r"^## (Screen \d+|Check|Answer|Grid|Practice|Quiz): (.+)$")
 CLIP_PATTERN = re.compile(r"^[a-z0-9-]+/[a-z0-9-]+$")
+# A Quran clip names one word `S:A:P`, or words P to Q of ayah S:A as `S:A:P-Q`.
+WORD_CLIP_PATTERN = re.compile(r"^(\d{1,3}:\d{1,3}):(\d{1,3})(?:-(\d{1,3}))?$")
 GRID_LINE_PREFIX = "- "
 # Grid, Practice and Quiz screens sit outside the Check and Answer pairing.
 FREE_KINDS = ("grid", "practice", "quiz")
@@ -47,7 +49,9 @@ TIP_PREFIX = "tip:"
 MOUTH_PREFIX = "mouth:"
 # The areas a mouth block can fill in; `none` fills nothing and shows the labels only.
 MOUTH_AREAS = ("throat", "tongue", "lips", "nose", "open_mouth")
-WORD_LINE_PATTERN = re.compile(r"^- \{\{(\d{1,3}:\d{1,3}:\d{1,3})\}\}(?:\s+\{\{(\d{1,3}:\d{1,3}:\d{1,3})\}\})?\s*\|\s*([^|]+?)\s*(?:\|\s*([\d,\s-]+))?$")
+# One to six word keys; from three keys on, the keys are a phrase drawn as one wide tile.
+WORD_LINE_PATTERN = re.compile(r"^- (\{\{\d{1,3}:\d{1,3}:\d{1,3}\}\}(?:\s+\{\{\d{1,3}:\d{1,3}:\d{1,3}\}\}){0,5})\s*\|\s*([^|]+?)\s*(?:\|\s*([\d,\s-]+))?$")
+PHRASE_MIN_WORDS = 3
 # The kinds of quiz question, and the lines each kind has; every line is required. Options, groups
 # and pairs may repeat.
 QUIZ_FIELDS = {
@@ -199,11 +203,27 @@ def parse_letter_positions(value, where):
     return positions
 
 
+def check_phrase_keys(keys, where):
+    """Fails when a tile of three or more words is not neighbouring words of one ayah, in order.
+
+    A phrase is drawn as one tile and read as one run of the ayah, so its words must follow each
+    other. A tile of one or two words is not checked here.
+    """
+    if len(keys) < PHRASE_MIN_WORDS:
+        return
+    parts = [key.rsplit(":", 1) for key in keys]
+    ayahs = {ayah for ayah, _ in parts}
+    positions = [int(position) for _, position in parts]
+    consecutive = positions == list(range(positions[0], positions[0] + len(positions)))
+    if len(ayahs) != 1 or not consecutive:
+        raise LessonError(f"{where}: {' '.join(keys)} is not three or more neighbouring words of one ayah, in reading order.")
+
+
 def parse_words(paragraph, where, used_keys):
     """Reads a `words: mark` line and its `- {{key}} | caption | letters` lines as word tiles.
 
-    A line may name two neighbouring words, for rules that join the end of one word to the next;
-    its letters are then counted across both.
+    A line may name one to six words. Two neighbouring words are for rules that join the end of
+    one word to the next; three or more are a phrase. The letters are counted across all of them.
     """
     mark = paragraph[0][len(WORDS_PREFIX) :].strip() or None
     if mark is not None and mark not in WORD_MARKS:
@@ -212,9 +232,10 @@ def parse_words(paragraph, where, used_keys):
     for line in paragraph[1:]:
         match = WORD_LINE_PATTERN.match(line.strip())
         if not match:
-            raise LessonError(f"{where}: a words line looks like '- {{{{2:6:1}}}} | caption | 2-3' and starts with a word key, not {line!r}.")
-        first_key, second_key, caption, letters = match.groups()
-        keys = [first_key] + ([second_key] if second_key else [])
+            raise LessonError(f"{where}: a words line looks like '- {{{{2:6:1}}}} | caption | 2-3' and starts with one to six word keys, not {line!r}.")
+        keys_text, caption, letters = match.groups()
+        keys = TOKEN_PATTERN.findall(keys_text)
+        check_phrase_keys(keys, where)
         scan_text(caption, where, used_keys)
         used_keys.extend(keys)
         positions = parse_letter_positions(letters, where) if letters else []
@@ -383,6 +404,24 @@ def parse_clip(value, where):
     return value
 
 
+def parse_playable_clip(value, where, used_keys):
+    """Reads the clip of a Practice item or a Listen question: a recorded clip id, or Quran words.
+
+    The words of a Quran clip count as used keys, so `examples:` must list them.
+    """
+    match = WORD_CLIP_PATTERN.match(value)
+    if match is None:
+        return parse_clip(value, where)
+    ayah, first, last = match.group(1), int(match.group(2)), match.group(3)
+    if last is None:
+        used_keys.append(f"{ayah}:{first}")
+        return value
+    if int(last) <= first:
+        raise LessonError(f"{where}: a stretch of words needs P < Q, not {value!r}.")
+    used_keys.extend(f"{ayah}:{number}" for number in range(first, int(last) + 1))
+    return value
+
+
 def parse_read_aloud(lines, where, used_keys):
     """Reads a read-aloud Practice item: a `read:` line with the Arabic and a `clip:` line, nothing else."""
     item = {}
@@ -397,7 +436,7 @@ def parse_read_aloud(lines, where, used_keys):
                 raise LessonError(f"{where}: read needs Arabic written as [[...]], not {value!r}.")
             item["read"] = scan_text(value, where, used_keys)
         elif name == "clip":
-            item["clip"] = parse_clip(value, where)
+            item["clip"] = parse_playable_clip(value, where, used_keys)
         else:
             raise LessonError(
                 f"{where}: a read-aloud item has only read and clip lines, not {line!r}; "
@@ -430,7 +469,7 @@ def parse_check(lines, where, used_keys, is_practice=False):
         elif name == "answer":
             check["answer"] = int(value) if value.isdigit() else -1
         elif is_practice and name == "clip":
-            check["clip"] = parse_clip(value, where)
+            check["clip"] = parse_playable_clip(value, where, used_keys)
         elif is_practice and name == "explain":
             check["explain"] = scan_text(value, where, used_keys)
         else:
@@ -530,7 +569,8 @@ def parse_question(kind, lines, where, used_keys):
         return {"type": kind, "question": question, "options": options, "answer": answer, "explain": explanation}
     if kind == "listen":
         options, answer = parse_options(fields, where, used_keys)
-        return {"type": kind, "clip": parse_clip(fields["clip"], where), "options": options, "answer": answer, "explain": explanation}
+        clip = parse_playable_clip(fields["clip"], where, used_keys)
+        return {"type": kind, "clip": clip, "options": options, "answer": answer, "explain": explanation}
     if kind == "name":
         options, answer = parse_options(fields, where, used_keys)
         shown = parse_single_fragment(fields["show"], where, used_keys)
@@ -736,9 +776,14 @@ def read_lesson_file(path, database):
 
 
 def check_clips_exist(lesson_file, clips_folder):
-    """Fails when a grid cell or practice item names a clip that is not in [clips_folder]."""
+    """Fails when a grid cell or practice item names a clip that is not in [clips_folder].
+
+    A Quran clip plays from the word text, so it has no file to find.
+    """
     for screen in lesson_file["screens"]:
         for clip_value in clips_of_screen(screen):
+            if WORD_CLIP_PATTERN.match(clip_value):
+                continue
             for clip_id in clip_value.split("+"):
                 if not (Path(clips_folder) / f"{clip_id}.opus").is_file():
                     raise LessonError(

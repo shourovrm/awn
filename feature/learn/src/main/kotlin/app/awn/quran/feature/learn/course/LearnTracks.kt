@@ -2,7 +2,7 @@ package app.awn.quran.feature.learn.course
 
 /**
  * The four parts of Learn. Reading takes a beginner from the letters to reading a whole ayah, as a
- * Qaida does; Tajweed teaches the recitation rules in nine units; Grammar teaches how words are
+ * Qaida does; Tajweed teaches the recitation rules in seven units; Grammar teaches how words are
  * built; Words is the frequency course of ten-word sets.
  */
 enum class LearnTrack {
@@ -37,10 +37,10 @@ data class TrackInput(
 object LearnTracks {
 
     /**
-     * Tajweed rules need the sukoon and the shaddah, which Reading teaches in units 8 and 9; a user
-     * who starts with the letters meets Tajweed after those.
+     * Tajweed rules need the shaddah and the ghunnah, which Reading teaches in unit 11; a user who
+     * starts with the letters meets Tajweed after it.
      */
-    const val TAJWEED_OPENS_AFTER_READING_UNIT = 9
+    const val TAJWEED_OPENS_AFTER_READING_UNIT = 11
 
     /** The units of [track] in order. Words has no units: its sets are the course path. */
     fun units(track: LearnTrack, input: TrackInput): List<TrackUnit> {
@@ -69,7 +69,6 @@ object LearnTracks {
         when (content.lesson(lessonId)?.course) {
             LessonCourse.Letters -> LearnTrack.Reading
             LessonCourse.Tajweed -> LearnTrack.Tajweed
-            LessonCourse.Basics,
             LessonCourse.Grammar -> LearnTrack.Grammar
             null -> null
         }
@@ -98,8 +97,7 @@ object LearnTracks {
     private fun orderedTitles(track: LearnTrack, input: TrackInput): List<Pair<String, String>> =
         when (track) {
             LearnTrack.Reading -> courseTitles(input, LessonCourse.Letters)
-            LearnTrack.Grammar ->
-                courseTitles(input, LessonCourse.Basics) + courseTitles(input, LessonCourse.Grammar)
+            LearnTrack.Grammar -> courseTitles(input, LessonCourse.Grammar)
             LearnTrack.Tajweed -> courseTitles(input, LessonCourse.Tajweed)
             LearnTrack.Words -> emptyList()
         }
