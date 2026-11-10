@@ -1,10 +1,15 @@
 package app.awn.quran.feature.hifz.method
 
+import app.awn.quran.core.data.fsrs.StudyDay
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** Picks the old pages to revise [today] under one [spacing]. */
+/**
+ * Picks the old pages to revise [today] under one [spacing]. [zone] turns due times into study
+ * days. The default only keeps ui/PageSheet.kt compiling; callers should pass the repository's
+ * zone.
+ */
 class DueRevision(
     val spacing: RevisionSpacing,
     val today: LocalDate,
@@ -13,14 +18,15 @@ class DueRevision(
 
     /**
      * At most [room] pages of [candidates], in page order. The Manzil cycle takes the pages that
-     * waited longest, as many as one cycle needs a day; the other spacings take the pages whose day
-     * has come, the most overdue first, so a pile of due pages is worked off at the daily limit.
+     * waited longest, [room] of them a day, so the pages a day is the only choice of the round; the
+     * other spacings take the pages whose day has come, the most overdue first, so a pile of due
+     * pages is worked off at the daily limit.
      */
-    fun pick(candidates: List<PageRecord>, settings: MethodSettings, room: Int): List<Int> {
+    fun pick(candidates: List<PageRecord>, room: Int): List<Int> {
         if (room <= 0 || candidates.isEmpty()) return emptyList()
         val chosen =
             when (spacing) {
-                RevisionSpacing.ManzilCycle -> cycle(candidates, settings.manzilCycleDays, room)
+                RevisionSpacing.ManzilCycle -> oldestRevised(candidates, room)
                 RevisionSpacing.Adaptive -> dueFirst(candidates.filter { it.card != null }, room)
                 is RevisionSpacing.FixedSteps -> dueFirst(candidates, room)
             }
@@ -38,15 +44,13 @@ class DueRevision(
             is RevisionSpacing.FixedSteps -> fixedDay(record, spacing)
         }
 
-    private fun cycle(candidates: List<PageRecord>, cycleDays: Int, room: Int): List<PageRecord> {
-        val perDay = (candidates.size + cycleDays - 1) / cycleDays
-        return candidates
+    private fun oldestRevised(candidates: List<PageRecord>, room: Int): List<PageRecord> =
+        candidates
             .sortedWith(
                 compareBy<PageRecord, LocalDate?>(nullsFirst()) { it.lastRevisedOn }
                     .thenBy { it.page },
             )
-            .take(minOf(perDay, room))
-    }
+            .take(room)
 
     private fun dueFirst(candidates: List<PageRecord>, room: Int): List<PageRecord> =
         candidates
@@ -57,7 +61,7 @@ class DueRevision(
             .map { it.first }
 
     private fun cardDay(dueMillis: Long): LocalDate =
-        Instant.ofEpochMilli(dueMillis).atZone(zone).toLocalDate()
+        StudyDay.of(Instant.ofEpochMilli(dueMillis), zone)
 
     // A page marked known by hand has no dates yet; it waits for the first revision day its
     // marking spread it to, or is due at once without one.

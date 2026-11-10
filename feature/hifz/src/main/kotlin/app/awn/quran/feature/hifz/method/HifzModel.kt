@@ -53,7 +53,10 @@ sealed interface LessonSize {
 /** The settings of the chosen method. Each method reads only the ones that apply to it. */
 data class MethodSettings(
     val lessonSize: LessonSize = LessonSize.OnePage,
-    /** Sabaq, Sabqi, Manzil: every older page comes back once in this many days. */
+    /**
+     * No rule reads this any more: old revision takes [revisionPageLimit] pages a day, and
+     * [RevisionRound] states the round it makes. Kept so stored plans still read.
+     */
     val manzilCycleDays: Int = DEFAULT_MANZIL_CYCLE_DAYS,
     /** Sabaq, Sabqi, Manzil: lessons younger than this many days are the recent lessons. */
     val recentDays: Int = DEFAULT_RECENT_DAYS,

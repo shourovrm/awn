@@ -29,12 +29,20 @@ sealed interface EndPartAnswers {
         val answers: Map<AyahRef, AyahFirmness>,
         val notes: Map<AyahRef, RecitationNote>,
     ) : EndPartAnswers {
+        /** The ayahs memorised in a row from the first ayah; those after a Not yet do not count. */
         val memorisedCount: Int
-            get() = answers.values.count { it.isMemorised }
+            get() = ayahs.takeWhile { (answers[it] ?: AyahFirmness.NotYet).isMemorised }.size
 
         /** Where the next lesson starts: the first ayah not yet memorised, null when none is. */
         val nextStart: AyahRef?
             get() = ayahs.firstOrNull { !(answers[it] ?: AyahFirmness.NotYet).isMemorised }
+
+        /**
+         * The ayahs after the first Not yet. They are "next time" on the sheet: whatever firmness
+         * they are given, saving leaves them for the next lesson.
+         */
+        val nextTimeAyahs: List<AyahRef>
+            get() = ayahs.drop(memorisedCount + 1)
 
         fun with(ayah: AyahRef, firmness: AyahFirmness) =
             copy(answers = answers + (ayah to firmness))

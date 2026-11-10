@@ -39,6 +39,13 @@ interface HifzDao {
 
     @Insert suspend fun insertSessionPages(pages: List<SessionPageEntity>)
 
+    @Query("DELETE FROM session_page") suspend fun deleteAllSessionPages()
+
+    @Query("UPDATE session SET pages = :pages WHERE id = :sessionId")
+    suspend fun updateSessionPages(sessionId: Long, pages: String)
+
+    @Transaction @Query("SELECT * FROM session") suspend fun allSessions(): List<SessionWithResults>
+
     @Transaction
     @Query("SELECT * FROM session WHERE day = :day ORDER BY at ASC")
     fun observeSessionsOn(day: Long): Flow<List<SessionWithResults>>

@@ -157,7 +157,7 @@ class EndPartFlowTest {
 
         val lesson = saved as EndPartAnswers.Lesson
         assertEquals(AyahFirmness.NotYet, lesson.answers[ayah(3)])
-        assertEquals(3, lesson.memorisedCount)
+        assertEquals(2, lesson.memorisedCount)
         assertFalse(keptPractising)
     }
 

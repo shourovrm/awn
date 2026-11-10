@@ -12,6 +12,11 @@ data class LessonOutcome(
     val nextCursor: AyahRef?,
     /** True when every ayah of the lesson was memorised, so the lesson is done for today. */
     val isComplete: Boolean,
+    /**
+     * What is kept of each ayah of the lesson. An ayah after the first Not yet is Not yet here
+     * whatever the user said of it, because it waits for the next lesson.
+     */
+    val answers: Map<AyahRef, AyahFirmness>,
 )
 
 /** How finishing a lesson or a revision changes what the app knows of each page. */
@@ -73,9 +78,12 @@ object PageProgressRules {
                     startLearning(existing, today)
                 }
             }
+        val answers = lessonAyahs.associateWith { ayah ->
+            if (ayah in memorisedRun) firmness.getValue(ayah) else AyahFirmness.NotYet
+        }
         val firstNotYet = lessonAyahs.getOrNull(memorisedRun.size)
         val cursor = firstNotYet ?: table.ayahAfter(part.last)
-        return LessonOutcome(updated, cursor, isComplete = firstNotYet == null)
+        return LessonOutcome(updated, cursor, isComplete = firstNotYet == null, answers = answers)
     }
 
     private fun startLearning(existing: PageRecord, today: LocalDate): PageRecord =
@@ -116,7 +124,8 @@ object PageProgressRules {
     /**
      * Applies a graded revision of one page. Forgot sends the page back to Learning and makes it a
      * recent lesson again. A Learning page without a card is half a lesson, which revision does not
-     * finish, so only its revision date changes.
+     * finish, so only its revision date changes. The spacing step moves only under fixed steps: the
+     * other spacings have no step to keep.
      */
     // Guards come first: a half lesson changes only its date, a forgotten page restarts.
     @Suppress("ReturnCount")
@@ -125,32 +134,37 @@ object PageProgressRules {
         grade: PartGrade,
         today: LocalDate,
         nowMillis: Long,
-        scheduler: FsrsScheduler = dailyScheduler(),
+        spacing: RevisionSpacing,
     ): PageRecord {
         val isHalfLesson = record.status == PageStatus.Learning && record.card == null
         if (isHalfLesson) return record.copy(lastRevisedOn = today)
+        val scheduler = dailyScheduler()
         val card =
             scheduler.reviewCard(
                 record.card ?: scheduler.newCard(nowMillis),
                 ratingOf(grade),
                 nowMillis,
             )
+        val step = spacingStepAfter(record.spacingStep, grade, spacing)
         if (grade == PartGrade.Forgot) {
             return record.copy(
                 status = PageStatus.Learning,
                 learnedOn = today,
                 lastRevisedOn = today,
                 card = card,
-                spacingStep = 0,
+                spacingStep = step,
             )
         }
         return record.copy(
             status = statusFor(card, PageStatus.Memorised),
             lastRevisedOn = today,
             card = card,
-            spacingStep = nextSpacingStep(record.spacingStep, grade),
+            spacingStep = step,
         )
     }
+
+    private fun spacingStepAfter(current: Int, grade: PartGrade, spacing: RevisionSpacing): Int =
+        if (spacing is RevisionSpacing.FixedSteps) nextSpacingStep(current, grade) else current
 
     private fun statusFor(card: FsrsCard, current: PageStatus): PageStatus {
         val stability =

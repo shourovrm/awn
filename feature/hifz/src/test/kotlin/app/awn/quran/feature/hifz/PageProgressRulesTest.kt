@@ -10,6 +10,7 @@ import app.awn.quran.feature.hifz.method.PageProgressRules
 import app.awn.quran.feature.hifz.method.PageRecord
 import app.awn.quran.feature.hifz.method.PageStatus
 import app.awn.quran.feature.hifz.method.PartGrade
+import app.awn.quran.feature.hifz.method.RevisionSpacing
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -155,7 +156,14 @@ class PageProgressRulesTest {
     fun forgettingARevisedPageSendsItBackToLearningAsARecentLesson() {
         val record = PageMarking.markPage(5, PageStatus.Memorised, testDay, nowMillis)
 
-        val after = PageProgressRules.gradeRevision(record, PartGrade.Forgot, testDay, nowMillis)
+        val after =
+            PageProgressRules.gradeRevision(
+                record,
+                PartGrade.Forgot,
+                testDay,
+                nowMillis,
+                RevisionSpacing.Adaptive,
+            )
 
         assertEquals(PageStatus.Learning, after.status)
         assertEquals(testDay, after.learnedOn)
@@ -168,7 +176,14 @@ class PageProgressRulesTest {
             PageMarking.markPage(5, PageStatus.Memorised, testDay, nowMillis)
                 .copy(status = PageStatus.Learning)
 
-        val after = PageProgressRules.gradeRevision(record, PartGrade.Good, testDay, nowMillis)
+        val after =
+            PageProgressRules.gradeRevision(
+                record,
+                PartGrade.Good,
+                testDay,
+                nowMillis,
+                RevisionSpacing.Adaptive,
+            )
 
         assertEquals(PageStatus.Memorised, after.status)
     }
@@ -177,7 +192,14 @@ class PageProgressRulesTest {
     fun revisingHalfALessonOnlyChangesTheRevisionDate() {
         val half = PageRecord(1, PageStatus.Learning, learnedOn = testDay.minusDays(1))
 
-        val after = PageProgressRules.gradeRevision(half, PartGrade.Easy, testDay, nowMillis)
+        val after =
+            PageProgressRules.gradeRevision(
+                half,
+                PartGrade.Easy,
+                testDay,
+                nowMillis,
+                RevisionSpacing.Adaptive,
+            )
 
         assertEquals(PageStatus.Learning, after.status)
         assertNull(after.card)
@@ -192,7 +214,14 @@ class PageProgressRulesTest {
         while (record.status != PageStatus.Solid && reviews < 20) {
             // Review exactly when the page is due, the way a steady week-by-week routine does.
             moment = checkNotNull(record.card).dueMillis
-            record = PageProgressRules.gradeRevision(record, PartGrade.Good, testDay, moment)
+            record =
+                PageProgressRules.gradeRevision(
+                    record,
+                    PartGrade.Good,
+                    testDay,
+                    moment,
+                    RevisionSpacing.Adaptive,
+                )
             reviews++
         }
 
@@ -212,5 +241,52 @@ class PageProgressRulesTest {
         val record = PageMarking.markPage(7, PageStatus.NotStarted, testDay, nowMillis)
 
         assertEquals(PageRecord(7, PageStatus.NotStarted), record)
+    }
+
+    @Test
+    fun aRecentPageMarkedLearningKeepsItsMemoryAndIsRevisedFromTomorrow() {
+        val memorised =
+            PageMarking.markPage(5, PageStatus.Memorised, testDay.minusDays(40), nowMillis)
+        val revised =
+            PageProgressRules.gradeRevision(
+                memorised,
+                PartGrade.Good,
+                testDay.minusDays(20),
+                nowMillis,
+                RevisionSpacing.Adaptive,
+            )
+
+        val learning =
+            PageMarking.markPage(5, PageStatus.Learning, testDay, nowMillis, existing = revised)
+
+        assertEquals(PageStatus.Learning, learning.status)
+        assertEquals(testDay, learning.learnedOn)
+        assertEquals(revised.card, learning.card)
+        assertEquals(revised.lastRevisedOn, learning.lastRevisedOn)
+    }
+
+    @Test
+    fun theSpacingStepMovesOnlyUnderFixedSteps() {
+        val record = PageRecord(5, PageStatus.Memorised, card = null, spacingStep = 1)
+
+        val adaptive =
+            PageProgressRules.gradeRevision(
+                record,
+                PartGrade.Good,
+                testDay,
+                nowMillis,
+                RevisionSpacing.Adaptive,
+            )
+        val fixed =
+            PageProgressRules.gradeRevision(
+                record,
+                PartGrade.Good,
+                testDay,
+                nowMillis,
+                RevisionSpacing.FixedSteps(),
+            )
+
+        assertEquals(1, adaptive.spacingStep)
+        assertEquals(2, fixed.spacingStep)
     }
 }

@@ -15,7 +15,7 @@ class LessonPlannerTest {
 
     @Test
     fun aPageLessonIsTheAyahsThatStartOnThePage() {
-        val part = LessonPlanner.nextPart(table, LessonSize.OnePage, null, nothingKnown)!!
+        val part = LessonPlanner.nextPart(table, LessonSize.OnePage, ayah(1), nothingKnown)!!
 
         assertEquals(ayah(1), part.first)
         assertEquals(ayah(4), part.last)
@@ -39,7 +39,7 @@ class LessonPlannerTest {
 
     @Test
     fun aHalfPageLessonTakesHalfTheAyahsThenTheRest() {
-        val first = LessonPlanner.nextPart(table, LessonSize.HalfPage, null, nothingKnown)!!
+        val first = LessonPlanner.nextPart(table, LessonSize.HalfPage, ayah(1), nothingKnown)!!
         assertEquals(ayah(1)..ayah(2), first.first..first.last)
 
         val second = LessonPlanner.nextPart(table, LessonSize.HalfPage, ayah(3), nothingKnown)!!
@@ -50,7 +50,8 @@ class LessonPlannerTest {
     fun aHalfPageLessonOfAnOddPageRoundsTheFirstHalfUp() {
         val threeAyahPage = PageTable(listOf((1..3).map(::ayah)), listOf(1))
 
-        val part = LessonPlanner.nextPart(threeAyahPage, LessonSize.HalfPage, null, nothingKnown)!!
+        val part =
+            LessonPlanner.nextPart(threeAyahPage, LessonSize.HalfPage, ayah(1), nothingKnown)!!
 
         assertEquals(ayah(1)..ayah(2), part.first..part.last)
     }
@@ -70,7 +71,7 @@ class LessonPlannerTest {
         val knownPages = setOf(1, 2)
 
         val part =
-            LessonPlanner.nextPart(table, LessonSize.OnePage, null) {
+            LessonPlanner.nextPart(table, LessonSize.OnePage, ayah(1)) {
                 if (it in knownPages) PageStatus.Solid else PageStatus.NotStarted
             }!!
 
@@ -79,12 +80,24 @@ class LessonPlannerTest {
     }
 
     @Test
+    fun aPageStillBeingLearnedEarlyDoesNotPullTheLessonBack() {
+        val learningEarly: (Int) -> PageStatus = {
+            if (it == 1) PageStatus.Learning else PageStatus.NotStarted
+        }
+
+        val part = LessonPlanner.nextPart(table, LessonSize.OnePage, ayah(9), learningEarly)!!
+
+        assertEquals(ayah(9), part.first)
+        assertEquals(3, part.firstPage)
+    }
+
+    @Test
     fun nothingIsLeftAfterTheLastAyah() {
         val part = LessonPlanner.nextPart(table, LessonSize.OnePage, ayah(48), nothingKnown)!!
         assertEquals(ayah(48), part.last)
 
         val everythingKnown =
-            LessonPlanner.nextPart(table, LessonSize.OnePage, null) {
+            LessonPlanner.nextPart(table, LessonSize.OnePage, ayah(1)) {
                 PageStatus.Memorised
             }
         assertNull(everythingKnown)

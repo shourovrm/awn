@@ -10,6 +10,7 @@ import app.awn.quran.feature.hifz.method.PageProgressRules
 import app.awn.quran.feature.hifz.method.PageStatus
 import app.awn.quran.feature.hifz.method.PartGrade
 import app.awn.quran.feature.hifz.method.PartKind
+import app.awn.quran.feature.hifz.method.RevisionSpacing
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -87,6 +88,7 @@ class JournalAndMarkingTest {
                 PartGrade.Good,
                 testDay.minusDays(10),
                 nowMillis,
+                RevisionSpacing.Adaptive,
             )
 
         val again =
@@ -128,5 +130,22 @@ class JournalAndMarkingTest {
             )
 
         assertEquals(nowMillis + 12 * 86_400_000L, record.card!!.dueMillis)
+    }
+
+    @Test
+    fun aSavedLessonCountsOnlyTheRunFromItsFirstAyah() {
+        val entry =
+            lesson(0, 4, 10)
+                .copy(
+                    ayahAnswers =
+                        mapOf(
+                            ayah(1) to AyahFirmness.Firm,
+                            ayah(2) to AyahFirmness.NotYet,
+                            ayah(3) to AyahFirmness.Firm,
+                            ayah(4) to AyahFirmness.Firm,
+                        ),
+                )
+
+        assertEquals(1, entry.memorisedAyahs)
     }
 }

@@ -15,12 +15,12 @@ object PageMarking {
     const val SPREAD_DAYS = 30
 
     /**
-     * What the user says they know about a page. A page that already has a memory and stays known
-     * keeps its dates and memory, so marking it again loses nothing; only its status changes, and
-     * Solid lifts a weaker memory to [PageProgressRules.SOLID_STABILITY_DAYS]. A newly known page
-     * starts a memory (Memorised as one Good review, Solid at three weeks) and is first due in
-     * [firstRevisionInDays] when given. Learning and Not started keep no memory. A page marked this
-     * way is an old page, not a recent lesson, so it never floods the recent revision.
+     * The record a page has once the user marks it [status]. Marking never erases memory: a page
+     * with a card keeps its card, dates and spacing step, and only its status changes. Learning
+     * restarts the recent window from [today], so the page is revised from tomorrow and stays
+     * recent until graded. A page without a card starts one when it becomes known: Memorised as one
+     * Good review, Solid at three weeks, first due in [firstRevisionInDays] when given. Such a page
+     * has no learned day, so it is an old page and never floods the recent revision.
      */
     // The page, its new state, the day, the time, its old record and its first day belong together.
     @Suppress("LongParameterList")
@@ -33,17 +33,12 @@ object PageMarking {
         firstRevisionInDays: Int? = null,
         scheduler: FsrsScheduler = PageProgressRules.dailyScheduler(),
     ): PageRecord {
-        val keepsHistory =
-            existing != null && existing.status.isKnown && status.isKnown && existing.card != null
-        if (keepsHistory) return relabel(checkNotNull(existing), status, nowMillis)
-        val fresh = freshMark(page, status, today, nowMillis, scheduler)
-        val card = fresh.card
-        return if (firstRevisionInDays == null || card == null) {
-            fresh
-        } else {
-            fresh.copy(
-                card = card.copy(dueMillis = nowMillis + firstRevisionInDays * MILLIS_PER_DAY),
-            )
+        val base = existing ?: PageRecord(page, PageStatus.NotStarted)
+        return when {
+            status == PageStatus.NotStarted -> PageRecord(page, PageStatus.NotStarted)
+            status == PageStatus.Learning -> base.copy(status = status, learnedOn = today)
+            base.card != null -> relabel(base, status, nowMillis)
+            else -> remember(base, status, nowMillis, firstRevisionInDays, scheduler)
         }
     }
 
@@ -60,29 +55,24 @@ object PageMarking {
         else existing.copy(status = status)
     }
 
-    private fun freshMark(
-        page: Int,
+    private fun remember(
+        base: PageRecord,
         status: PageStatus,
-        today: LocalDate,
         nowMillis: Long,
+        firstRevisionInDays: Int?,
         scheduler: FsrsScheduler,
-    ): PageRecord =
-        when (status) {
-            PageStatus.NotStarted -> PageRecord(page, PageStatus.NotStarted)
-            PageStatus.Learning -> PageRecord(page, PageStatus.Learning, learnedOn = today)
-            PageStatus.Memorised ->
-                PageRecord(
-                    page,
-                    PageStatus.Memorised,
-                    card =
-                        scheduler.reviewCard(
-                            scheduler.newCard(nowMillis),
-                            FsrsRating.Good,
-                            nowMillis,
-                        ),
-                )
-            PageStatus.Solid -> PageRecord(page, PageStatus.Solid, card = solidCard(nowMillis))
-        }
+    ): PageRecord {
+        val card =
+            when (status) {
+                PageStatus.Solid -> solidCard(nowMillis)
+                else ->
+                    scheduler.reviewCard(scheduler.newCard(nowMillis), FsrsRating.Good, nowMillis)
+            }
+        val firstDue =
+            if (firstRevisionInDays == null) card
+            else card.copy(dueMillis = nowMillis + firstRevisionInDays * MILLIS_PER_DAY)
+        return base.copy(status = status, card = firstDue, learnedOn = null)
+    }
 
     private fun solidCard(nowMillis: Long): FsrsCard =
         FsrsCard(

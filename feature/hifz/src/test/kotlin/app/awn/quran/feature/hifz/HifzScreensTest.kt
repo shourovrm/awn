@@ -35,6 +35,7 @@ import app.awn.quran.feature.hifz.ui.HifzMainContent
 import app.awn.quran.feature.hifz.ui.MarkKnownScreen
 import app.awn.quran.feature.hifz.ui.MethodChooser
 import app.awn.quran.feature.hifz.ui.SPACING_STEP_TAG_PREFIX
+import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -77,6 +78,7 @@ class HifzScreensTest {
             finished,
             mistakes,
             testDay,
+            ZoneOffset.UTC,
         )
     }
 

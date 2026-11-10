@@ -37,7 +37,7 @@ val testDay: LocalDate = LocalDate.of(2026, 3, 10)
 fun planOf(
     method: HifzMethodId = HifzMethodId.SabaqSabqiManzil,
     settings: MethodSettings = MethodSettings(),
-    cursor: AyahRef? = null,
+    cursor: AyahRef? = ayah(1),
 ) = HifzPlan(method, settings, cursor, PageLayoutFamily.Madani1421, testDay.minusDays(30))
 
 fun known(page: Int, learnedDaysAgo: Long? = null, revisedDaysAgo: Long? = null) =

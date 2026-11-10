@@ -11,7 +11,8 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * Everything the Hifz tab and the practice bar need, created once per process by :app. [scripts] is
- * the print the reader shows, so the pages of the Hifz tab always follow it.
+ * the print the reader shows: a new plan takes it, and an existing plan keeps its own print until
+ * the user changes the Hifz print.
  */
 class HifzServices(
     context: Context,

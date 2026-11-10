@@ -15,6 +15,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -67,12 +68,35 @@ class KnownUpToTest {
 
         assertEquals(ayah(11), repository.plan()?.cursor)
         val records = repository.records()
+        val cursor = checkNotNull(repository.plan()?.cursor)
         val part =
-            LessonPlanner.nextPart(table, LessonSize.Ayahs(3), repository.plan()?.cursor) {
+            LessonPlanner.nextPart(table, LessonSize.Ayahs(3), cursor) {
                 records[it]?.status ?: PageStatus.NotStarted
             }
         assertEquals(ayah(11), part?.first)
         assertEquals(ayah(13), part?.last)
+    }
+
+    @Test
+    fun knowingTheLastAyahOfTheQuranFinishesIt() = runBlocking {
+        repository.savePlan(fixedAyahs)
+
+        repository.setKnownUpTo(table, ayah(48))
+
+        assertNull(repository.plan()?.cursor)
+    }
+
+    @Test
+    fun aPageStillBeingLearnedKeepsItsMemoryWhenItIsKnownUpTo() = runBlocking {
+        repository.savePlan(fixedAyahs)
+        repository.markPages(1..1, PageStatus.Solid)
+        repository.markPages(1..1, PageStatus.Learning)
+
+        repository.setKnownUpTo(table, ayah(4))
+
+        val page = repository.records()[1]
+        assertEquals(PageStatus.Memorised, page?.status)
+        assertTrue(page?.card != null)
     }
 
     @Test

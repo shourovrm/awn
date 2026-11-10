@@ -44,6 +44,10 @@ data class DayAssignment(
     val revisionPageCount: Int
         get() = (recent?.pages?.size ?: 0) + (old?.pages?.size ?: 0)
 
+    /** The pages of today's revision not graded yet: the one count every screen shows. */
+    val revisionPagesLeft: Int
+        get() = (recent?.pagesLeft?.size ?: 0) + (old?.pagesLeft?.size ?: 0)
+
     /** The part the primary button starts: the first one not done, in lesson, recent, old order. */
     fun nextPart(): PartKind? =
         when {
@@ -73,7 +77,7 @@ object AssignmentGenerator {
         records: Map<Int, PageRecord>,
         finishedToday: List<FinishedPart>,
         today: LocalDate,
-        zone: ZoneId = ZoneId.systemDefault(),
+        zone: ZoneId,
     ): DayAssignment {
         val settings = plan.settings
         if (plan.method == HifzMethodId.TrackOnly)
@@ -106,8 +110,10 @@ object AssignmentGenerator {
         if (firstSaved != null && completedLast != null) {
             return AssignedLesson(LessonPlanner.partBetween(table, firstSaved, completedLast), true)
         }
+        // No cursor after the last ayah: the Quran is finished and there is no lesson.
+        val cursor = plan.cursor ?: return null
         val part =
-            LessonPlanner.nextPart(table, lessonSizeOf(plan), plan.cursor) {
+            LessonPlanner.nextPart(table, lessonSizeOf(plan), cursor) {
                 records[it]?.status ?: PageStatus.NotStarted
             } ?: return null
         return AssignedLesson(part, isDone = false, isContinuation = savedToday.isNotEmpty())
@@ -149,15 +155,10 @@ object AssignmentGenerator {
                     .sorted()
                     .let { PageGroup(it, emptySet()) }
 
-        val oldCandidates =
-            records.values.filter { record ->
-                record.status.isKnown && (record.learnedOn?.let { it < windowStart } ?: true)
-            }
+        val oldCandidates = records.values.filter { isOld(it, windowStart, due.today) }
         val old =
             savedGroup(PartKind.Old, finishedToday)
-                ?: due.pick(oldCandidates, settings, limit - recent.pages.size).let {
-                    PageGroup(it, emptySet())
-                }
+                ?: PageGroup(due.pick(oldCandidates, limit - recent.pages.size), emptySet())
 
         return DayAssignment(
             newLesson = lesson,
@@ -167,13 +168,21 @@ object AssignmentGenerator {
         )
     }
 
-    // A page taught today is not revised on the day it was taught.
+    /**
+     * A page taught today waits for tomorrow. A Learning page is recent from the day after it was
+     * taught until a grade makes it Memorised; a Memorised page is recent for the window only.
+     */
     private fun isRecent(record: PageRecord, windowStart: LocalDate, today: LocalDate): Boolean {
-        val learnedOn = record.learnedOn ?: return false
-        val isInProgress =
-            record.status == PageStatus.Learning || record.status == PageStatus.Memorised
-        return isInProgress && learnedOn >= windowStart && learnedOn < today
+        val learnedOn = record.learnedOn
+        return learnedOn != null &&
+            learnedOn < today &&
+            (record.status == PageStatus.Learning ||
+                (record.status == PageStatus.Memorised && learnedOn >= windowStart))
     }
+
+    /** A known page that is neither recent nor taught today: it is revised from the old pages. */
+    private fun isOld(record: PageRecord, windowStart: LocalDate, today: LocalDate): Boolean =
+        record.status.isKnown && record.learnedOn != today && !isRecent(record, windowStart, today)
 
     @Suppress("LongParameterList")
     private fun singleRevision(
@@ -191,7 +200,7 @@ object AssignmentGenerator {
             }
         val old =
             savedGroup(PartKind.Old, finishedToday)
-                ?: PageGroup(due.pick(candidates, plan.settings, limit), emptySet())
+                ?: PageGroup(due.pick(candidates, limit), emptySet())
         return DayAssignment(
             newLesson = lesson,
             recent = null,

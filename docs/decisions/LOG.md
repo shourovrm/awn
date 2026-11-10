@@ -245,3 +245,6 @@
 2026-11-10 | Page bookmarks and the resume point store the page's first ayah; search uses the print on screen (read.md) | page numbers differ between prints
 2026-11-10 | Search: under 3 letters matches whole words, 200 rows at most; audio downloads retry, respect Wi-Fi mid-download (player.md) | review findings
 2026-11-10 | A pager swipe pauses playback following only until the next ayah, like a list scroll (read.md) | user: looking ahead must not lose the recitation
+2026-11-10 | Word forms keep their vowels (مِن / مَن split); progress stored by word key; learn.db v4 clears word progress once (learn.md) | homographs were one card
+2026-11-10 | Hifz: 04:00 day, pages a day is the one choice for old revision, plan keeps its print, redo records nothing (hifz.md) | settings contradicted each other
+2026-11-10 | Recite: a failure names its part, grade prompts queue, "Listening" line, strictness naming (recite.md) | silent stops and a lost grade

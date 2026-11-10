@@ -21,8 +21,9 @@ data class JournalEntry(
     val ayahAnswers: Map<AyahRef, AyahFirmness>,
     val pageGrades: Map<Int, PartGrade>,
 ) {
+    /** The ayahs memorised in a row from the first ayah; an ayah after the first Not yet waits. */
     val memorisedAyahs: Int
-        get() = ayahAnswers.values.count { it.isMemorised }
+        get() = ayahAnswers.toSortedMap().values.takeWhile { it.isMemorised }.size
 
     /** The pages graded; an older revision without page grades covered all of its pages. */
     val revisedPages: Int

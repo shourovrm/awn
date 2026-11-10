@@ -4,7 +4,6 @@ import app.awn.quran.feature.hifz.method.AssignmentGenerator
 import app.awn.quran.feature.hifz.method.DueRevision
 import app.awn.quran.feature.hifz.method.FinishedPart
 import app.awn.quran.feature.hifz.method.HifzMethodId
-import app.awn.quran.feature.hifz.method.MethodSettings
 import app.awn.quran.feature.hifz.method.PageRecord
 import app.awn.quran.feature.hifz.method.PartGrade
 import app.awn.quran.feature.hifz.method.PartKind
@@ -91,6 +90,7 @@ class PartialPartsTest {
         assertEquals(listOf(1, 2, 3), old.pages)
         assertEquals(listOf(2, 3), old.pagesLeft)
         assertFalse(old.isDone)
+        assertEquals(2, generate(planOf(), records, listOf(partial)).revisionPagesLeft)
     }
 
     @Test
@@ -106,7 +106,7 @@ class PartialPartsTest {
         val pastEnd =
             PageRecord(3, known(3).status, lastRevisedOn = testDay.minusDays(7), spacingStep = 9)
 
-        val picked = due.pick(listOf(dueNow, notYet, pastEnd), MethodSettings(), room = 10)
+        val picked = due.pick(listOf(dueNow, notYet, pastEnd), room = 10)
 
         assertEquals(listOf(1, 3), picked)
         assertEquals(testDay.plusDays(1), due.nextDayOf(notYet))
@@ -124,7 +124,7 @@ class PartialPartsTest {
                 )
             }
 
-        assertEquals(listOf(3, 4), due.pick(records, MethodSettings(), room = 2))
+        assertEquals(listOf(3, 4), due.pick(records, room = 2))
     }
 
     @Test

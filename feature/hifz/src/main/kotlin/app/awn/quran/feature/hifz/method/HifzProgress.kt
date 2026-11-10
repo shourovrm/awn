@@ -26,30 +26,56 @@ object HifzProgress {
     }
 
     /**
-     * Moves the records of one pagination to another. A page of the new print takes the record of
-     * the old page that holds its first ayah, because the pages of the two prints do not break at
-     * the same ayahs and only the first ayah tells which old page a new page continues.
+     * Where each page of [oldTable] goes in [newTable]: the new page that holds the old page's
+     * first ayah. The prints do not break at the same ayahs, so two old pages can land on one new
+     * page.
      */
-    fun remap(
-        oldTable: PageTable,
-        newTable: PageTable,
-        records: Map<Int, PageRecord>,
-    ): Map<Int, PageRecord> =
-        (1..newTable.pageCount)
-            .mapNotNull { page ->
-                val firstAyah = newTable.ayahsOn(page).firstOrNull()
-                val oldRecord = firstAyah?.let { records[oldTable.startPageOf(it)] }
-                oldRecord?.let { page to it.copy(page = page) }
-            }
-            .toMap()
+    fun pageMap(oldTable: PageTable, newTable: PageTable): Map<Int, Int> =
+        (1..oldTable.pageCount).associateWith { page ->
+            newTable.startPageOf(oldTable.ayahsOn(page).first())
+        }
 
-    /** A suggested grade for a finished part from the words the user got wrong while reciting. */
-    fun suggestedGrade(mistakenWords: Int, ayahCount: Int): PartGrade =
-        when {
+    /**
+     * The records moved by [pageMap]. When several old pages land on one new page, the weakest
+     * record stays: Learning before Memorised, then the earliest due day.
+     */
+    fun remapRecords(
+        records: Map<Int, PageRecord>,
+        pageMap: Map<Int, Int>,
+    ): Map<Int, PageRecord> =
+        records.values
+            .groupBy { pageMap.getValue(it.page) }
+            .mapValues { (newPage, landed) ->
+                landed.sortedWith(WEAKEST_FIRST).first().copy(page = newPage)
+            }
+
+    /** The pages of a session moved by [pageMap], in page order without repeats. */
+    fun remapPages(pages: List<Int>, pageMap: Map<Int, Int>): List<Int> =
+        pages.map { pageMap.getValue(it) }.distinct().sorted()
+
+    /** The page grades of a session moved by [pageMap]; the weaker grade stays where two land. */
+    fun remapGrades(grades: Map<Int, PartGrade>, pageMap: Map<Int, Int>): Map<Int, PartGrade> =
+        grades.entries.groupBy({ pageMap.getValue(it.key) }, { it.value }).mapValues { (_, landed)
+            ->
+            landed.min()
+        }
+
+    /**
+     * A suggested grade for a finished part from the words the user got wrong while reciting. Both
+     * sides are words per ayah: no wrong word is Good, at most one wrong word per ayah of the part
+     * is Hard (the page had one mistake to fix for each ayah), and more is Forgot.
+     */
+    fun suggestedGrade(mistakenWords: Int, ayahCount: Int): PartGrade {
+        val wrongWordsPerAyah = mistakenWords.toDouble() / ayahCount
+        return when {
             mistakenWords == 0 -> PartGrade.Good
-            mistakenWords <= ayahCount -> PartGrade.Hard
+            wrongWordsPerAyah <= 1.0 -> PartGrade.Hard
             else -> PartGrade.Forgot
         }
+    }
+
+    private val WEAKEST_FIRST =
+        compareBy<PageRecord>({ it.status.value }, { it.card?.dueMillis ?: Long.MIN_VALUE })
 }
 
 /** What went wrong in an ayah. */

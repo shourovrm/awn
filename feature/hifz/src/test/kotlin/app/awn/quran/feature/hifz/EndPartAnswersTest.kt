@@ -73,4 +73,24 @@ class EndPartAnswersTest {
         assertEquals(mapOf(1 to PartGrade.Good), answers.grades)
         assertEquals(1, answers.revisedCount)
     }
+
+    @Test
+    fun ayahsAfterTheFirstNotYetAreNextTimeAndCountNowhere() {
+        val answers =
+            EndPartAnswers.Lesson(
+                ayahs = ayahs,
+                answers =
+                    mapOf(
+                        ayah(1) to AyahFirmness.Firm,
+                        ayah(2) to AyahFirmness.NotYet,
+                        ayah(3) to AyahFirmness.Firm,
+                        ayah(4) to AyahFirmness.VeryFirm,
+                    ),
+                notes = emptyMap(),
+            )
+
+        assertEquals(1, answers.memorisedCount)
+        assertEquals(ayah(2), answers.nextStart)
+        assertEquals(listOf(ayah(3), ayah(4)), answers.nextTimeAyahs)
+    }
 }

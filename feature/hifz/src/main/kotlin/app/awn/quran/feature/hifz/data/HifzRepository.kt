@@ -2,9 +2,12 @@ package app.awn.quran.feature.hifz.data
 
 import androidx.room.withTransaction
 import app.awn.quran.core.data.AyahRef
+import app.awn.quran.core.data.fsrs.StudyDay
 import app.awn.quran.feature.hifz.method.AyahFirmness
 import app.awn.quran.feature.hifz.method.FinishedPart
+import app.awn.quran.feature.hifz.method.FixedStepsSwitch
 import app.awn.quran.feature.hifz.method.HifzPlan
+import app.awn.quran.feature.hifz.method.HifzProgress
 import app.awn.quran.feature.hifz.method.JournalEntry
 import app.awn.quran.feature.hifz.method.LessonPart
 import app.awn.quran.feature.hifz.method.MistakeRecord
@@ -15,6 +18,7 @@ import app.awn.quran.feature.hifz.method.PageStatus
 import app.awn.quran.feature.hifz.method.PageTable
 import app.awn.quran.feature.hifz.method.PartGrade
 import app.awn.quran.feature.hifz.method.PartKind
+import app.awn.quran.feature.hifz.method.RevisionSpacing
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -23,7 +27,8 @@ import kotlinx.coroutines.flow.map
 
 /**
  * Reads and writes the hifz database in the terms of the method code. Every write that touches
- * several rows is one transaction, so a crash never leaves a lesson half recorded.
+ * several rows is one transaction, so a crash never leaves a lesson half recorded. The day of every
+ * record is the study day of [clock] in [zone]: a day starts at 04:00.
  */
 // One function per thing the screens read or record.
 @Suppress("TooManyFunctions")
@@ -34,7 +39,14 @@ class HifzRepository(
 ) {
     private val dao = database.dao()
 
-    fun today(): LocalDate = Instant.ofEpochMilli(clock()).atZone(zone()).toLocalDate()
+    fun today(): LocalDate = StudyDay.of(Instant.ofEpochMilli(clock()), zone())
+
+    fun nowMillis(): Long = clock()
+
+    fun studyZone(): ZoneId = zone()
+
+    /** The instant the study day [day] starts, in milliseconds. */
+    fun dayStartMillis(day: LocalDate): Long = StudyDay.startOf(day, zone()).toEpochMilli()
 
     fun observePlan(): Flow<HifzPlan?> = dao.observePlan().map { it?.toPlan() }
 
@@ -62,20 +74,61 @@ class HifzRepository(
     suspend fun records(): Map<Int, PageRecord> =
         dao.allPages().map { it.toRecord() }.associateBy { it.page }
 
-    suspend fun savePlan(plan: HifzPlan) = dao.upsertPlan(plan.toEntity())
-
-    /** Replaces every page record, for the move to another print's pagination. */
-    suspend fun replaceRecords(records: Map<Int, PageRecord>, plan: HifzPlan) {
+    /**
+     * Saves the plan. Switching to fixed steps sets each known page's step from the gap it already
+     * has, so the steps start where the pages are rather than at the first step.
+     */
+    suspend fun savePlan(plan: HifzPlan) {
         database.withTransaction {
-            dao.deleteAllPages()
-            dao.upsertPages(records.values.map { it.toEntity() })
+            val previous = dao.findPlan()?.toPlan()
             dao.upsertPlan(plan.toEntity())
+            val steps = (plan.settings.revisionSpacing as? RevisionSpacing.FixedSteps)?.stepDays
+            val wasFixed = previous?.settings?.revisionSpacing is RevisionSpacing.FixedSteps
+            if (steps != null && !wasFixed) {
+                val switched =
+                    FixedStepsSwitch.recordsOnSwitch(records(), steps, today(), studyZone())
+                dao.upsertPages(switched.values.map { it.toEntity() })
+            }
         }
     }
 
     /**
+     * Moves everything the database keeps by page to another print: the page records, the pages and
+     * grades of each saved part, and the plan's print. [pageMap] gives the new page of each old
+     * page; the plan is saved with [plan]'s print.
+     */
+    suspend fun movePrint(plan: HifzPlan, pageMap: Map<Int, Int>) {
+        database.withTransaction {
+            val moved = HifzProgress.remapRecords(records(), pageMap)
+            dao.deleteAllPages()
+            dao.upsertPages(moved.values.map { it.toEntity() })
+            dao.upsertPlan(plan.toEntity())
+            val sessions = dao.allSessions()
+            sessions.forEach { session ->
+                val pages = HifzProgress.remapPages(session.session.pages.pageNumbers(), pageMap)
+                dao.updateSessionPages(session.session.id, pages.joinToString(","))
+            }
+            dao.deleteAllSessionPages()
+            dao.insertSessionPages(sessions.flatMap { remappedGrades(it, pageMap) })
+        }
+    }
+
+    private fun remappedGrades(
+        session: SessionWithResults,
+        pageMap: Map<Int, Int>,
+    ): List<SessionPageEntity> {
+        val grades = session.pages.associate { it.page to PartGrade.valueOf(it.grade) }
+        return HifzProgress.remapGrades(grades, pageMap).map { (page, grade) ->
+            SessionPageEntity(session.session.id, page, grade.name)
+        }
+    }
+
+    private fun String.pageNumbers(): List<Int> =
+        split(',').filter { it.isNotBlank() }.map { it.trim().toInt() }
+
+    /**
      * Sets what the user says they know about [pages]; Not started removes the rows. A page that
-     * stays known keeps its history, and newly known pages come back spread over up to
+     * already has a memory keeps it, and newly known pages come back spread over up to
      * [PageMarking.SPREAD_DAYS] days.
      */
     suspend fun markPages(pages: IntRange, status: PageStatus) {
@@ -108,17 +161,18 @@ class HifzRepository(
      * Sets how far the user has memorised: the plan's next lesson starts after [ayah], and every
      * page that ends at or before [ayah] becomes Memorised unless it already has a known status.
      * The page [ayah] falls inside stays open because the rest of it is still to learn. Without a
-     * plan nothing is written.
+     * plan nothing is written. After the last ayah the Quran is finished, so the cursor is cleared.
      */
     suspend fun setKnownUpTo(table: PageTable, ayah: AyahRef) {
         val nowMillis = clock()
         val day = today()
         database.withTransaction {
             val plan = dao.findPlan() ?: return@withTransaction
-            val knownPages = records().filterValues { it.status.isKnown }.keys
+            val existing = records()
             val pagesBefore =
                 (1..table.pageCount).filter { page ->
-                    page !in knownPages && table.ayahsOn(page).all { it <= ayah }
+                    existing[page]?.status?.isKnown != true &&
+                        table.ayahsOn(page).all { it <= ayah }
                 }
             dao.upsertPages(
                 pagesBefore.mapIndexed { index, page ->
@@ -127,27 +181,28 @@ class HifzRepository(
                             status = PageStatus.Memorised,
                             today = day,
                             nowMillis = nowMillis,
+                            existing = existing[page],
                             firstRevisionInDays = PageMarking.spreadDays(index, pagesBefore.size),
                         )
                         .toEntity()
                 },
             )
-            // After the last ayah there is nothing left to learn, so the cursor stays where it is.
-            val next = table.ayahAfter(ayah) ?: return@withTransaction
-            dao.upsertPlan(plan.copy(cursorSurah = next.surah, cursorAyah = next.ayah))
+            val next = table.ayahAfter(ayah)
+            dao.upsertPlan(plan.copy(cursorSurah = next?.surah, cursorAyah = next?.ayah))
         }
     }
 
     /**
      * Records a saved new lesson: its pages, the plan's cursor, the log and what the user said of
-     * each ayah. The session's grade is the weakest page grade, or Forgot when nothing was
-     * memorised; [durationMillis] is how long the practice lasted.
+     * each ayah. Ayahs after the first Not yet are saved as Not yet. The session's grade is the
+     * weakest page grade, or Forgot when nothing was memorised; [durationMillis] is how long the
+     * practice lasted.
      */
     suspend fun finishLesson(
         table: PageTable,
         part: LessonPart,
         firmness: Map<AyahRef, AyahFirmness>,
-        durationMillis: Long?,
+        durationMillis: Long,
     ) {
         val nowMillis = clock()
         val day = today()
@@ -169,7 +224,7 @@ class HifzRepository(
                     cursorAyah = outcome.nextCursor?.ayah,
                 ),
             )
-            val weakest = firmness.values.filter { it.isMemorised }.minOrNull()
+            val weakest = outcome.answers.values.filter { it.isMemorised }.minOrNull()
             val sessionId =
                 dao.insertSession(
                     SessionEntity(
@@ -187,7 +242,7 @@ class HifzRepository(
                     ),
                 )
             dao.insertSessionAyahs(
-                firmness.map { (ayah, answer) ->
+                outcome.answers.map { (ayah, answer) ->
                     SessionAyahEntity(sessionId, ayah.surah, ayah.ayah, answer.storedName)
                 },
             )
@@ -196,24 +251,32 @@ class HifzRepository(
 
     /**
      * Records a saved revision of the [pages] the part was given. Only the pages in [grades] were
-     * reached: they are graded one by one, the others stay on Today. Nothing is written when no
-     * page was reached.
+     * reached: they are graded one by one, the others stay on Today. The caller saves nothing when
+     * no page was reached.
      */
     suspend fun finishRevision(
         kind: PartKind,
         pages: List<Int>,
         grades: Map<Int, PartGrade>,
-        durationMillis: Long?,
+        durationMillis: Long,
     ) {
         require(kind != PartKind.NewLesson) { "A new lesson is finished with finishLesson." }
-        if (grades.isEmpty()) return
+        require(grades.isNotEmpty()) { "A revision is saved with at least one graded page." }
         val nowMillis = clock()
         val day = today()
         database.withTransaction {
+            val plan =
+                checkNotNull(dao.findPlan()) { "A revision was finished without a plan." }.toPlan()
             val current = records()
             val updated = grades.map { (page, grade) ->
                 val record = current[page] ?: PageRecord(page, PageStatus.NotStarted)
-                PageProgressRules.gradeRevision(record, grade, day, nowMillis)
+                PageProgressRules.gradeRevision(
+                    record,
+                    grade,
+                    day,
+                    nowMillis,
+                    plan.settings.revisionSpacing,
+                )
             }
             dao.upsertPages(updated.map { it.toEntity() })
             val donePages = finishedOn(day, kind).flatMap { it.gradedPages }.toSet() + grades.keys

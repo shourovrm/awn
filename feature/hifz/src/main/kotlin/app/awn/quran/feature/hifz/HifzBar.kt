@@ -386,7 +386,7 @@ private fun PreparingRow(colors: HifzBarColors, onClose: () -> Unit) {
             CircularProgressIndicator(
                 modifier = Modifier.size(AwnSpacing.large),
                 color = colors.content,
-                strokeWidth = 2.dp,
+                strokeWidth = AwnSpacing.spinnerStroke,
             )
             Text(
                 text = stringResource(R.string.bar_getting_ready),

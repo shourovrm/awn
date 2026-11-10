@@ -10,6 +10,7 @@ import app.awn.quran.feature.hifz.method.PageRecord
 import app.awn.quran.feature.hifz.method.PageStatus
 import app.awn.quran.feature.hifz.method.PartGrade
 import app.awn.quran.feature.hifz.method.PartKind
+import app.awn.quran.feature.hifz.method.RevisionSpacing
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -79,26 +80,26 @@ class AssignmentGeneratorTest {
         val records =
             (1..100).associateWith { known(it, revisedDaysAgo = (100 - it).toLong() + 1) } +
                 (101..105).associateWith { PageRecord(it, PageStatus.Solid) }
-        val settings = MethodSettings(manzilCycleDays = 7, revisionPageLimit = 50)
+        val settings = MethodSettings(revisionPageLimit = 15)
 
         val old = generate(planOf(settings = settings), records).old!!
 
-        // 105 old pages over 7 days is 15 a day. Pages never revised (101 to 105) come first, then
-        // the oldest revised, which is page 1.
+        // The daily limit is the pages a day. Pages never revised (101 to 105) come first, then the
+        // oldest revised, which are pages 1 to 10.
         assertEquals(15, old.pages.size)
         assertTrue(old.pages.containsAll(listOf(101, 102, 103, 104, 105, 1, 2)))
-        assertTrue(old.pages.none { it in 20..100 })
+        assertTrue(old.pages.none { it in 11..100 })
     }
 
     @Test
-    fun theCycleLengthSetsHowManyOldPagesComeEachDay() {
+    fun aStoredCycleLengthNoLongerChangesHowManyOldPagesComeEachDay() {
         val records = (1..100).associateWith { known(it) }
 
         fun oldCount(cycleDays: Int) =
             generate(
                     planOf(
                         settings =
-                            MethodSettings(manzilCycleDays = cycleDays, revisionPageLimit = 50),
+                            MethodSettings(manzilCycleDays = cycleDays, revisionPageLimit = 15),
                     ),
                     records,
                 )
@@ -107,8 +108,8 @@ class AssignmentGeneratorTest {
                 .size
 
         assertEquals(15, oldCount(7))
-        assertEquals(7, oldCount(15))
-        assertEquals(4, oldCount(30))
+        assertEquals(15, oldCount(15))
+        assertEquals(15, oldCount(30))
     }
 
     @Test
@@ -127,6 +128,42 @@ class AssignmentGeneratorTest {
         assertEquals(listOf(1, 2, 3), assignment.recent?.pages)
         assertNull(assignment.old)
         assertEquals(3, assignment.revisionPageCount)
+        assertEquals(3, assignment.revisionPagesLeft)
+    }
+
+    @Test
+    fun aLearningPageStaysRecentPastTheWindowUntilItIsGraded() {
+        val learning = PageRecord(4, PageStatus.Learning, learnedOn = testDay.minusDays(30))
+        val records = recordsOf(learning)
+
+        val assignment = generate(planOf(), records)
+
+        assertEquals(listOf(4), assignment.recent?.pages)
+        assertNull(assignment.old)
+    }
+
+    @Test
+    fun aSolidPageLearnedThisWeekIsStillRevisedAsAnOldPage() {
+        val records = recordsOf(PageRecord(5, PageStatus.Solid, learnedOn = testDay.minusDays(2)))
+
+        val assignment = generate(planOf(), records)
+
+        assertNull(assignment.recent)
+        assertEquals(listOf(5), assignment.old?.pages)
+    }
+
+    @Test
+    fun aMemorisedPageMarkedLearningIsRecentFromTheNextDayWithItsHistory() {
+        val nowMillis = testDay.atStartOfDay(zone).toInstant().toEpochMilli()
+        val memorised =
+            PageMarking.markPage(6, PageStatus.Memorised, testDay.minusDays(40), nowMillis)
+        val learning =
+            PageMarking.markPage(6, PageStatus.Learning, testDay, nowMillis, existing = memorised)
+        val records = recordsOf(learning)
+
+        assertNull(generate(planOf(), records).recent)
+        assertEquals(listOf(6), generate(planOf(), records, daysLater = 1).recent?.pages)
+        assertEquals(memorised.card, learning.card)
     }
 
     @Test
@@ -150,10 +187,11 @@ class AssignmentGeneratorTest {
                 known(3, revisedDaysAgo = 5),
                 known(4, revisedDaysAgo = 7),
             )
-        val settings = MethodSettings(manzilCycleDays = 2, revisionPageLimit = 10)
+        val settings = MethodSettings(revisionPageLimit = 2)
 
         val old = generate(planOf(settings = settings), records).old!!
 
+        // Two pages a day: the two that waited longest, not the one revised yesterday.
         assertEquals(listOf(2, 4), old.pages)
     }
 
@@ -225,7 +263,8 @@ class AssignmentGeneratorTest {
         val plan =
             planOf(
                 method = HifzMethodId.FixedAyahs,
-                settings = MethodSettings(ayahsPerDay = 3),
+                settings =
+                    MethodSettings(ayahsPerDay = 3, revisionSpacing = RevisionSpacing.Adaptive),
             )
 
         val assignment = generate(plan, recordsOf(dueNow, notDue))
@@ -246,5 +285,27 @@ class AssignmentGeneratorTest {
         assertNull(assignment.old)
         assertNull(assignment.nextPart())
         assertNotNull(assignment)
+    }
+
+    @Test
+    fun noSequenceOfMarksLeavesAKnownOrLearningPageInNoList() {
+        val nowMillis = testDay.atStartOfDay(zone).toInstant().toEpochMilli()
+        val statuses = listOf(PageStatus.Learning, PageStatus.Memorised, PageStatus.Solid)
+        val sequences = statuses.flatMap { first ->
+            statuses.flatMap { second ->
+                statuses.map { third -> listOf(first, second, third) }
+            }
+        }
+
+        for (sequence in sequences) {
+            val record =
+                sequence.fold<PageStatus, PageRecord?>(null) { existing, status ->
+                    PageMarking.markPage(5, status, testDay, nowMillis, existing = existing)
+                }
+            val assignment = generate(planOf(), recordsOf(checkNotNull(record)), daysLater = 1)
+
+            val listed = assignment.recent?.pages.orEmpty() + assignment.old?.pages.orEmpty()
+            assertTrue("$sequence leaves the page in no list", 5 in listed)
+        }
     }
 }

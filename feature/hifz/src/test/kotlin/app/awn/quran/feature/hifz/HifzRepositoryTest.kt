@@ -5,8 +5,10 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.awn.quran.core.data.ScriptId
 import app.awn.quran.core.data.fakes.FakeQuranTextRepository
+import app.awn.quran.core.data.fsrs.FsrsState
 import app.awn.quran.feature.hifz.data.HifzDatabase
 import app.awn.quran.feature.hifz.data.HifzRepository
+import app.awn.quran.feature.hifz.data.PageProgressEntity
 import app.awn.quran.feature.hifz.data.toEntity
 import app.awn.quran.feature.hifz.method.AyahFirmness
 import app.awn.quran.feature.hifz.method.LessonPlanner
@@ -38,8 +40,7 @@ class HifzRepositoryTest {
 
     private lateinit var database: HifzDatabase
     private lateinit var repository: HifzRepository
-    private val nowMillis =
-        testDay.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() + 3_600_000L
+    private val nowMillis = testDay.atTime(12, 0).toInstant(ZoneOffset.UTC).toEpochMilli()
 
     @Before
     fun open() {
@@ -88,11 +89,12 @@ class HifzRepositoryTest {
 
     @Test
     fun markingAgainKeepsAPagesHistoryAndASpreadMarkingSpacesFirstRevisions() = runBlocking {
+        repository.savePlan(planOf())
         repository.markPages(1..30, PageStatus.Memorised)
         val firstDue = repository.records().values.map { it.card!!.dueMillis }.toSet()
         assertEquals(30, firstDue.size)
 
-        repository.finishRevision(PartKind.Old, listOf(1), mapOf(1 to PartGrade.Good), null)
+        repository.finishRevision(PartKind.Old, listOf(1), mapOf(1 to PartGrade.Good), 60_000L)
         val revised = repository.records().getValue(1)
         repository.markPages(1..1, PageStatus.Memorised)
 
@@ -115,7 +117,7 @@ class HifzRepositoryTest {
         repository.savePlan(planOf())
         val table = smallTable()
         val part =
-            LessonPlanner.nextPart(table, LessonSize.OnePage, null) { PageStatus.NotStarted }!!
+            LessonPlanner.nextPart(table, LessonSize.OnePage, ayah(1)) { PageStatus.NotStarted }!!
 
         val answers =
             table.allAyahs
@@ -143,7 +145,7 @@ class HifzRepositoryTest {
                 .filter { it in part.first..part.last }
                 .associateWith { if (it <= ayah(4)) AyahFirmness.Firm else AyahFirmness.NotYet }
 
-        repository.finishLesson(table, part, answers, durationMillis = null)
+        repository.finishLesson(table, part, answers, durationMillis = 60_000L)
 
         assertEquals(ayah(5), repository.plan()?.cursor)
         val finished = repository.observeFinishedOn(testDay).first().single()
@@ -155,7 +157,12 @@ class HifzRepositoryTest {
         repository.savePlan(planOf())
         repository.markPages(1..3, PageStatus.Memorised)
 
-        repository.finishRevision(PartKind.Old, listOf(1, 2, 3), mapOf(1 to PartGrade.Good), null)
+        repository.finishRevision(
+            PartKind.Old,
+            listOf(1, 2, 3),
+            mapOf(1 to PartGrade.Good),
+            60_000L,
+        )
 
         assertEquals(testDay, repository.records().getValue(1).lastRevisedOn)
         assertNull(repository.records().getValue(2).lastRevisedOn)
@@ -168,7 +175,7 @@ class HifzRepositoryTest {
             PartKind.Old,
             listOf(1, 2, 3),
             mapOf(2 to PartGrade.Hard, 3 to PartGrade.Good),
-            null,
+            60_000L,
         )
 
         assertTrue(repository.observeFinishedOn(testDay).first().last().isComplete)
@@ -183,13 +190,41 @@ class HifzRepositoryTest {
             PartKind.Old,
             listOf(1, 2),
             mapOf(1 to PartGrade.Forgot, 2 to PartGrade.Forgot),
-            null,
+            60_000L,
         )
 
         assertEquals(PageStatus.Learning, repository.records().getValue(1).status)
         assertEquals(PageStatus.Learning, repository.records().getValue(2).status)
         assertEquals(listOf(1, 2), repository.observeFinishedOn(testDay).first().single().pages)
         assertNull(repository.observeFinishedOn(testDay.minusDays(1)).first().firstOrNull())
+    }
+
+    @Test
+    fun switchingToFixedStepsStartsEachKnownPageAtTheStepItsGapAllows() = runBlocking {
+        repository.savePlan(planOf())
+        // Last revised 10 days ago and due today: a gap of 10 days, which is the step of 7 days.
+        database
+            .dao()
+            .upsertPages(
+                listOf(
+                    PageProgressEntity(
+                        page = 1,
+                        status = PageStatus.Memorised.value,
+                        learnedOn = null,
+                        lastRevisedOn = testDay.minusDays(10).toEpochDay(),
+                        stability = 5.0,
+                        difficulty = 5.0,
+                        due = testDay.atTime(12, 0).toInstant(ZoneOffset.UTC).toEpochMilli(),
+                        lastReview = null,
+                        state = FsrsState.Review.value,
+                    ),
+                ),
+            )
+
+        val fixed = MethodSettings(revisionSpacing = RevisionSpacing.FixedSteps())
+        repository.savePlan(planOf(settings = fixed))
+
+        assertEquals(2, repository.records().getValue(1).spacingStep)
     }
 
     @Test

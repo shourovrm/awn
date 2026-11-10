@@ -15,8 +15,9 @@ data class LessonPart(
 object LessonPlanner {
 
     /**
-     * The next new lesson, starting at [cursor] (the first ayah of the Quran when null). Pages the
-     * user already knows are skipped. Returns null when nothing is left after the cursor.
+     * The next new lesson, starting at [cursor]. Pages the user already knows are skipped, and the
+     * lesson never goes back before the cursor, so a page still being learned does not pull it
+     * back. Returns null when nothing is left after the cursor.
      *
      * A page lesson is the ayahs that start on the page, a half-page lesson is half of them
      * (rounded up for the first half; a page with one ayah is never cut), an ayah lesson is the
@@ -25,7 +26,7 @@ object LessonPlanner {
     fun nextPart(
         table: PageTable,
         size: LessonSize,
-        cursor: AyahRef?,
+        cursor: AyahRef,
         statusOf: (page: Int) -> PageStatus,
     ): LessonPart? {
         val start = firstUnknownFrom(table, cursor, statusOf) ?: return null
@@ -53,10 +54,10 @@ object LessonPlanner {
 
     private fun firstUnknownFrom(
         table: PageTable,
-        cursor: AyahRef?,
+        cursor: AyahRef,
         statusOf: (Int) -> PageStatus,
     ): AyahRef? {
-        var candidate: AyahRef? = cursor ?: table.allAyahs.first()
+        var candidate: AyahRef? = cursor
         while (candidate != null && statusOf(table.startPageOf(candidate)).isKnown) {
             val lastOnPage = table.ayahsStartingOn(table.startPageOf(candidate)).last()
             candidate = table.ayahAfter(lastOnPage)

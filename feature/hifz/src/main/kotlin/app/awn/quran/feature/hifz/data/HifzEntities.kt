@@ -10,8 +10,8 @@ import androidx.room.Relation
 /**
  * The one plan of the user; the table holds at most one row, with [SINGLE_ROW_ID]. Text values
  * ([method], [lessonKind], [printLayout]) are stored in the database, so they never change.
- * [cursorSurah] and [cursorAyah] are the first ayah of the next new lesson, both null while the
- * lessons start from the first page that is not known yet. Days are epoch days.
+ * [cursorSurah] and [cursorAyah] are the first ayah of the next new lesson; both null once the
+ * Quran is finished, so there is no lesson. Days are epoch days.
  */
 @Entity(tableName = "plan")
 data class PlanEntity(

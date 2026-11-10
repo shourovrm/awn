@@ -19,19 +19,16 @@ import app.awn.quran.feature.hifz.method.PageTableLoader
 import app.awn.quran.feature.hifz.method.PartGrade
 import app.awn.quran.feature.hifz.method.PartKind
 import java.time.LocalDate
-import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -53,53 +50,50 @@ class HifzController(
     private val tables: PageTableLoader,
     private val scripts: Flow<ScriptId>,
     private val scope: CoroutineScope,
-    private val clock: () -> Long = System::currentTimeMillis,
 ) {
     private val mutablePractice = MutableStateFlow<PracticeRequest?>(null)
-    private var practiceStartedAtMillis: Long? = null
+    private var practiceCountedMillis = 0L
+    private var practiceLastActivityMillis: Long? = null
 
     /** The part being practised on the Quran screen, null when none is. */
     val practice: StateFlow<PracticeRequest?> = mutablePractice.asStateFlow()
 
-    private val family: Flow<PageLayoutFamily> =
-        scripts.map { PageLayoutFamily.of(it) }.distinctUntilChanged()
+    val screenState: StateFlow<HifzScreenState> = flow {
+        emitAll(stateOnStudyDay())
+    }
+        .stateIn(
+            scope,
+            SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+            HifzScreenState.Loading,
+        )
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val screenState: StateFlow<HifzScreenState> =
-        family
-            .flatMapLatest { currentFamily -> screenStateFor(currentFamily) }
-            .stateIn(
-                scope,
-                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-                HifzScreenState.Loading,
-            )
-
-    private fun screenStateFor(currentFamily: PageLayoutFamily): Flow<HifzScreenState> {
+    /**
+     * The state of today's study day. The day is read each time the flow is collected, so a
+     * collection after 4:00 shows the new day's plan and files its saves under that day.
+     */
+    private fun stateOnStudyDay(): Flow<HifzScreenState> {
         val today = repository.today()
-        val weekAgo = today.minusDays(WEAK_SPOT_DAYS).atStartOfDay()
-        val sinceMillis = weekAgo.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         return combine(
             repository.observePlan(),
             repository.observeRecords(),
             repository.observeFinishedOn(today),
-            repository.observeMistakesSince(sinceMillis),
+            repository.observeMistakesSince(
+                repository.dayStartMillis(today.minusDays(WEAK_SPOT_DAYS)),
+            ),
             repository.observeJournalFrom(today.minusDays(Journal.WEEK_DAYS - 1)),
         ) { plan, records, finished, mistakes, week ->
             if (plan == null) {
                 HifzScreenState.NoPlan
-            } else if (plan.printLayout != currentFamily) {
-                // The reader changed print; the records follow it, then the next emission is ready.
-                moveToPrint(plan, currentFamily)
-                HifzScreenState.Loading
             } else {
                 HifzScreenState.Ready(
                     HifzStateBuilder.build(
                         plan,
-                        tables.load(currentFamily),
+                        tables.load(plan.printLayout),
                         records,
                         finished,
                         mistakes,
                         today,
+                        repository.studyZone(),
                         week,
                     ),
                 )
@@ -107,32 +101,41 @@ class HifzController(
         }
     }
 
-    private fun moveToPrint(plan: HifzPlan, newFamily: PageLayoutFamily) {
-        scope.launch {
-            val oldTable = tables.load(plan.printLayout)
-            val newTable = tables.load(newFamily)
-            val moved = HifzProgress.remap(oldTable, newTable, repository.records())
-            repository.replaceRecords(moved, plan.copy(printLayout = newFamily))
-        }
-    }
-
-    /** Starts or replaces the plan with [method]; page records stay. */
+    /**
+     * Starts the plan with [method], or changes its method and settings. Page records and the print
+     * stay: an existing plan keeps its print, so a change of the reader's print never moves it.
+     */
     fun chooseMethod(
         method: HifzMethodId,
         settings: MethodSettings = MethodDefaults.settingsFor(method),
     ) {
         scope.launch {
-            val script = scripts.first()
             val existing = repository.plan()
+            val layout = existing?.printLayout ?: PageLayoutFamily.of(scripts.first())
             val plan =
                 HifzPlan(
                     method = method,
                     settings = settings,
-                    cursor = existing?.cursor,
-                    printLayout = PageLayoutFamily.of(script),
+                    cursor = existing?.cursor ?: tables.load(layout).allAyahs.first(),
+                    printLayout = layout,
                     startedOn = existing?.startedOn ?: repository.today(),
                 )
             repository.savePlan(plan)
+        }
+    }
+
+    /**
+     * The explicit "change Hifz print" action: moves the records, the saved parts and the plan to
+     * the pages of [newFamily]. Nothing else moves the plan's print.
+     */
+    fun moveToPrint(newFamily: PageLayoutFamily) {
+        scope.launch {
+            val plan = checkNotNull(repository.plan()) { "The print can only change with a plan." }
+            if (plan.printLayout != newFamily) {
+                val pageMap =
+                    HifzProgress.pageMap(tables.load(plan.printLayout), tables.load(newFamily))
+                repository.movePrint(plan.copy(printLayout = newFamily), pageMap)
+            }
         }
     }
 
@@ -156,7 +159,8 @@ class HifzController(
         val ready = screenState.value as? HifzScreenState.Ready ?: return null
         val request = HifzStateBuilder.practiceFor(ready.state, kind) ?: return null
         mutablePractice.value = request
-        practiceStartedAtMillis = clock()
+        practiceCountedMillis = 0L
+        practiceLastActivityMillis = repository.nowMillis()
         return request
     }
 
@@ -171,38 +175,62 @@ class HifzController(
     /** Leaves practice without recording anything. */
     fun cancelPractice() {
         mutablePractice.value = null
-        practiceStartedAtMillis = null
+        practiceCountedMillis = 0L
+        practiceLastActivityMillis = null
+    }
+
+    /**
+     * Says the user did something in the practice in progress, such as reciting or playing. Only
+     * the time since the last activity counts, and at most [MAX_IDLE_MILLIS] of it.
+     */
+    fun notePracticeActivity() {
+        val last = practiceLastActivityMillis ?: return
+        val now = repository.nowMillis()
+        practiceCountedMillis += (now - last).coerceIn(0L, MAX_IDLE_MILLIS)
+        practiceLastActivityMillis = now
     }
 
     /**
      * Records the practised lesson with what the user said of each ayah and leaves practice. Ayahs
-     * after the first Not yet stay for the next lesson.
+     * after the first Not yet stay for the next lesson. Extra practice records nothing.
      */
     fun saveLesson(firmness: Map<AyahRef, AyahFirmness>) {
         val request = mutablePractice.value ?: return
-        val lesson = checkNotNull(request.lesson) { "Only a new lesson has ayah answers." }
         val duration = practiceDuration()
         cancelPractice()
+        if (request.mode == PracticeMode.ExtraPractice) return
+        val lesson = checkNotNull(request.lesson) { "Only a new lesson has ayah answers." }
         scope.launch {
             val plan = checkNotNull(repository.plan()) { "Practice ended without a plan." }
             repository.finishLesson(tables.load(plan.printLayout), lesson, firmness, duration)
         }
     }
 
-    /** Records the practised revision with one grade per page reached and leaves practice. */
-    fun saveRevision(grades: Map<Int, PartGrade>) {
-        val request = mutablePractice.value ?: return
+    /**
+     * Records the practised revision with one grade per page reached and leaves practice. Returns
+     * false, and keeps practice open, when no page was reached: nothing is saved then.
+     */
+    fun saveRevision(grades: Map<Int, PartGrade>): Boolean {
+        val request = mutablePractice.value ?: return false
         require(request.kind != PartKind.NewLesson) { "A new lesson is saved with saveLesson." }
+        val reached = grades.isNotEmpty()
+        if (reached) finishRevision(request, grades)
+        return reached
+    }
+
+    private fun finishRevision(request: PracticeRequest, grades: Map<Int, PartGrade>) {
         val duration = practiceDuration()
         cancelPractice()
+        if (request.mode == PracticeMode.ExtraPractice) return
         scope.launch {
             repository.finishRevision(request.kind, request.givenPages, grades, duration)
         }
     }
 
-    // A practice left open overnight is not a practice of many hours.
-    private fun practiceDuration(): Long? = practiceStartedAtMillis?.let { started ->
-        (clock() - started).coerceIn(0, MAX_PRACTICE_MILLIS)
+    /** The practice time counted so far, including the stretch since the last activity. */
+    private fun practiceDuration(): Long {
+        notePracticeActivity()
+        return practiceCountedMillis
     }
 
     /** Every saved part of the last [JOURNAL_DAYS] days, newest first, for the journal. */
@@ -212,15 +240,15 @@ class HifzController(
     /** The mistakes of the journal's days, to count those of each entry. */
     fun journalMistakes(): Flow<List<MistakeRecord>> {
         val firstDay = repository.today().minusDays(JOURNAL_DAYS - 1)
-        return repository.observeMistakesSince(
-            firstDay.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(),
-        )
+        return repository.observeMistakesSince(repository.dayStartMillis(firstDay))
     }
 
     /** What the user last said of each ayah, for the page sheet of the map. */
     fun latestAnswers(): Flow<Map<AyahRef, AyahFirmness>> = repository.observeLatestAnswers()
 
+    /** Records the mistakes of the practice in progress; extra practice records none. */
     fun recordMistakes(mistakes: List<MistakeRecord>) {
+        if (mutablePractice.value?.mode == PracticeMode.ExtraPractice) return
         scope.launch { repository.recordMistakes(mistakes) }
     }
 
@@ -234,7 +262,12 @@ class HifzController(
 
     private companion object {
         const val STOP_TIMEOUT_MILLIS = 5_000L
-        const val MAX_PRACTICE_MILLIS = 3 * 60 * 60 * 1_000L
+
+        /**
+         * The most practice time one stretch without activity counts. A practice left open, or a
+         * phone put down during it, does not add its idle hours to the Journal.
+         */
+        const val MAX_IDLE_MILLIS = 30 * 60 * 1_000L
         const val JOURNAL_DAYS = 60L
         const val WEAK_SPOT_DAYS = 7L
     }

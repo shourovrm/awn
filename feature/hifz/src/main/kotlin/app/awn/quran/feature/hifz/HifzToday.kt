@@ -31,14 +31,12 @@ object HifzToday {
         if (state.plan.method == HifzMethodId.TrackOnly) return null
         val assignment = state.assignment
         val lesson = assignment.newLesson?.takeIf { !it.isDone }
-        val recentLeft = assignment.recent?.takeIf { !it.isDone }?.pages?.size ?: 0
-        val oldLeft = assignment.old?.takeIf { !it.isDone }?.pages?.size ?: 0
         val nothingAssigned =
             assignment.newLesson == null && assignment.recent == null && assignment.old == null
         if (nothingAssigned) return null
         return HifzTodaySummary(
             lessonPage = lesson?.part?.firstPage,
-            revisionPages = recentLeft + oldLeft,
+            revisionPages = assignment.revisionPagesLeft,
             isSabaq = state.plan.method == HifzMethodId.SabaqSabqiManzil,
             nextPart = assignment.nextPart(),
         )
