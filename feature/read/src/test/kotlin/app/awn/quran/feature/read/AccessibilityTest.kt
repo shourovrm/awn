@@ -72,6 +72,8 @@ class AccessibilityTest {
             onOpenLayers = doNothing,
             onToggleLayer = {},
             onToggleTranslation = {},
+            onToggleTafsir = {},
+            onOpenTafsirDownloads = doNothing,
             onToggleNight = doNothing,
             onOpenTextSize = doNothing,
             onOpenOverflow = doNothing,

@@ -10,6 +10,7 @@ import app.awn.quran.core.data.WordKey
 import app.awn.quran.feature.read.quran.PageContent
 import app.awn.quran.feature.read.quran.PageContentLoader
 import app.awn.quran.feature.read.quran.PageItem
+import app.awn.quran.feature.read.settings.ShownTexts
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -57,7 +58,7 @@ class GlyphWordPageTest {
     fun theWordsOfAnAyahThatRunsOverAPageBreakKeepTheirOwnPage() = runTest {
         setUpSplitAyah()
 
-        val content = loader.load(3, ScriptId.V4Tajweed, emptyList(), chapters)
+        val content = loader.load(3, ScriptId.V4Tajweed, ShownTexts(emptyList(), null), chapters)
 
         val words = blockOf(content).words
         assertEquals(listOf(3, 3, 4, 4), words.map { it.glyphs?.page })
@@ -72,7 +73,7 @@ class GlyphWordPageTest {
         fixture.text.pageByAyah[ayah] = 2
         fixture.text.pages[2] = layoutOf(2, words)
 
-        loader.load(2, ScriptId.V4Tajweed, emptyList(), chapters)
+        loader.load(2, ScriptId.V4Tajweed, ShownTexts(emptyList(), null), chapters)
 
         assertEquals(listOf(2 to ScriptId.V4Tajweed), fixture.text.layoutRequests)
     }
@@ -83,7 +84,7 @@ class GlyphWordPageTest {
         fixture.text.wordsByAyah[ayah] = listOf(glyphWord(ayah, 1))
         fixture.text.pageByAyah[ayah] = 2
 
-        val content = loader.load(2, ScriptId.QpcHafs, emptyList(), chapters)
+        val content = loader.load(2, ScriptId.QpcHafs, ShownTexts(emptyList(), null), chapters)
 
         assertNull(blockOf(content).words.single().glyphs)
         assertEquals(emptyList<Pair<Int, ScriptId>>(), fixture.text.layoutRequests)
@@ -98,7 +99,7 @@ class GlyphWordPageTest {
         fixture.text.pageByAyah[ayah] = 2
         fixture.text.pages[2] = layoutOf(2, listOf(withCode, withoutCode))
 
-        val content = loader.load(2, ScriptId.V4Tajweed, emptyList(), chapters)
+        val content = loader.load(2, ScriptId.V4Tajweed, ShownTexts(emptyList(), null), chapters)
 
         val words = blockOf(content).words
         assertNotNull(words[0].glyphs)

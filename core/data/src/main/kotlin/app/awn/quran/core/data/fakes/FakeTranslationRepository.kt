@@ -12,9 +12,12 @@ class FakeTranslationRepository(
     val texts: MutableMap<TranslationId, MutableMap<AyahRef, TranslationText>> = mutableMapOf(),
     val wordMeanings: MutableMap<Pair<String, AyahRef>, List<String>> = mutableMapOf(),
     val wordTransliterations: MutableMap<AyahRef, List<String>> = mutableMapOf(),
+    val tafsirInfos: MutableList<TranslationInfo> = mutableListOf(),
 ) : TranslationRepository {
 
     override suspend fun available(): List<TranslationInfo> = infos.toList()
+
+    override suspend fun tafsirs(): List<TranslationInfo> = tafsirInfos.toList()
 
     override suspend fun text(id: TranslationId, ayah: AyahRef): TranslationText? =
         texts[id]?.get(ayah)

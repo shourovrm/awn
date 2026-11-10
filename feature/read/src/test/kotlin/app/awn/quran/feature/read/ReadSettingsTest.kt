@@ -280,6 +280,26 @@ class ReadSettingsTest {
     }
 
     @Test
+    fun theTafsirIsSavedOneAtATimeAndClearedBackToNone() = runTest {
+        val scope = CoroutineScope(UnconfinedTestDispatcher() + Job())
+        val store = openStore(File(folder.root, "tafsir.preferences_pb"), scope)
+        val fresh = store.settings.first()
+
+        store.update { it.copy(tafsir = TranslationId("en_mukhtasar")) }
+        val english = store.settings.first()
+        store.update { it.copy(tafsir = TranslationId("bn_mukhtasar")) }
+        val bangla = store.settings.first()
+        store.update { it.copy(tafsir = null) }
+        val cleared = store.settings.first()
+        scope.coroutineContext.job.cancelAndJoin()
+
+        assertEquals(null, fresh.tafsir)
+        assertEquals(TranslationId("en_mukhtasar"), english.tafsir)
+        assertEquals(TranslationId("bn_mukhtasar"), bangla.tafsir)
+        assertEquals(null, cleared.tafsir)
+    }
+
+    @Test
     fun theWordByWordLanguageIsSavedAndClearedBackToTheAppLanguage() = runTest {
         val scope = CoroutineScope(UnconfinedTestDispatcher() + Job())
         val store = openStore(File(folder.root, "word_language.preferences_pb"), scope)

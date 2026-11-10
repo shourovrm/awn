@@ -40,6 +40,13 @@ class DataStoreReadSettingsStore(private val dataStore: DataStore<Preferences>) 
             preferences[PAGE_VIEW_KEY] = updated.pageView.name
             preferences[SHOW_ARABIC_KEY] = updated.showArabic
             preferences[TRANSLATIONS_KEY] = updated.translations.joinToString(SEPARATOR) { it.id }
+            // Absent means no tafsir, so a cleared choice removes the key.
+            val tafsir = updated.tafsir
+            if (tafsir == null) {
+                preferences.remove(TAFSIR_KEY)
+            } else {
+                preferences[TAFSIR_KEY] = tafsir.id
+            }
             preferences[TRANSLITERATION_KEY] = updated.showTransliteration
             preferences[WORD_BY_WORD_KEY] = updated.showWordByWord
             // Absent means "follow the app language", so a cleared choice removes the key.
@@ -75,6 +82,7 @@ class DataStoreReadSettingsStore(private val dataStore: DataStore<Preferences>) 
             pageView = pageViewOf(storedViewName) ?: defaults.pageView,
             showArabic = preferences[SHOW_ARABIC_KEY] ?: defaults.showArabic,
             translations = translationsOf(preferences, defaults),
+            tafsir = preferences[TAFSIR_KEY]?.takeIf { it.isNotBlank() }?.let(::TranslationId),
             showTransliteration = preferences[TRANSLITERATION_KEY] ?: defaults.showTransliteration,
             showWordByWord =
                 wordByWordLayerOf(storedViewName)
@@ -197,6 +205,7 @@ class DataStoreReadSettingsStore(private val dataStore: DataStore<Preferences>) 
         val SCRIPT_KEY = stringPreferencesKey("script")
         val PAGE_VIEW_KEY = stringPreferencesKey("page_view")
         val TRANSLATIONS_KEY = stringPreferencesKey("translations")
+        val TAFSIR_KEY = stringPreferencesKey("tafsir")
         val TRANSLITERATION_KEY = booleanPreferencesKey("transliteration")
         val WORD_BY_WORD_KEY = booleanPreferencesKey("word_by_word")
         val WORD_BY_WORD_LANGUAGE_KEY = stringPreferencesKey("word_by_word_language")

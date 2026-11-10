@@ -21,6 +21,7 @@ import app.awn.quran.feature.read.quran.shiftToClearAudioBar
 import app.awn.quran.feature.read.quran.shouldTurnToPlayingPage
 import app.awn.quran.feature.read.quran.titleSurahNumber
 import app.awn.quran.feature.read.quran.volumeKeyAction
+import app.awn.quran.feature.read.settings.ShownTexts
 import app.awn.quran.feature.read.settings.TextScale
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -218,7 +219,7 @@ class QuranLogicTest {
         val loader = PageContentLoader(fixture.text, fixture.translations, "en")
 
         suspend fun itemsOf(page: Int) =
-            loader.load(page, ScriptId.QpcHafs, emptyList(), chapters).items
+            loader.load(page, ScriptId.QpcHafs, ShownTexts(emptyList(), null), chapters).items
 
         val fatihaItems = itemsOf(1)
         assertTrue(fatihaItems[0] is PageItem.SurahBand)

@@ -1,6 +1,7 @@
 package app.awn.quran.feature.read
 
 import app.awn.quran.core.data.TranslationId
+import app.awn.quran.core.data.TranslationInfo
 import app.awn.quran.feature.read.quran.QuranTarget
 import app.awn.quran.feature.read.quran.QuranViewModel
 import app.awn.quran.feature.read.settings.PageView
@@ -40,6 +41,59 @@ class QuranLayersTest {
         val names = viewModel.state.value.installedTranslations.map { it.name }
 
         assertEquals(listOf("Saheeh International"), names)
+    }
+
+    @Test
+    fun theLayersMenuListsTheInstalledTafsirs() = runTest {
+        val tafsir = TranslationId("en_mukhtasar")
+        fixture.translations.tafsirInfos +=
+            TranslationInfo(tafsir, "Tafsir Al-Mukhtasar", "en", true)
+
+        viewModel.open(QuranTarget.Page(1))
+
+        assertEquals(listOf(tafsir), viewModel.state.value.installedTafsirs.map { it.id })
+    }
+
+    @Test
+    fun aTafsirIsTickedAndUntickedAndOnlyOneIsShown() = runTest {
+        val english = TranslationId("en_mukhtasar")
+        val bangla = TranslationId("bn_mukhtasar")
+        fixture.translations.tafsirInfos +=
+            listOf(
+                TranslationInfo(english, "Tafsir Al-Mukhtasar (English)", "en", true),
+                TranslationInfo(bangla, "Tafsir Al-Mukhtasar (Bangla)", "bn", true),
+            )
+        viewModel.open(QuranTarget.Page(1))
+
+        viewModel.toggleTafsir(english)
+        assertEquals(english, stored().tafsir)
+
+        viewModel.toggleTafsir(bangla)
+        assertEquals(bangla, stored().tafsir)
+
+        viewModel.toggleTafsir(bangla)
+        assertEquals(null, stored().tafsir)
+    }
+
+    @Test
+    fun aTafsirCountsAsALayerSoTheLastTickStays() = runTest {
+        val tafsir = TranslationId("en_mukhtasar")
+        fixture.translations.tafsirInfos +=
+            TranslationInfo(tafsir, "Tafsir Al-Mukhtasar", "en", true)
+        fixture.store.update {
+            it.copy(
+                translations = emptyList(),
+                showTransliteration = false,
+                showWordByWord = false,
+                showArabic = false,
+                tafsir = tafsir,
+            )
+        }
+        viewModel.open(QuranTarget.Page(1))
+
+        viewModel.toggleTafsir(tafsir)
+
+        assertEquals(tafsir, stored().tafsir)
     }
 
     @Test

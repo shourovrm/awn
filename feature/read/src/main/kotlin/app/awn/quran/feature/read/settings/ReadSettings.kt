@@ -29,6 +29,12 @@ enum class ScreenOrientation {
     Landscape,
 }
 
+/**
+ * The texts the line-by-line view draws under the Arabic of each ayah: the ticked translations and
+ * the tafsir.
+ */
+data class ShownTexts(val translations: List<TranslationId>, val tafsir: TranslationId?)
+
 /** Everything the user can change about reading. */
 data class ReadSettings(
     /** The printed Mushaf; the 1421 print unless the user picks another page type. */
@@ -38,6 +44,8 @@ data class ReadSettings(
     val showArabic: Boolean = true,
     /** Enabled translations, in the order they are shown; each one is a ticked layer. */
     val translations: List<TranslationId> = DEFAULT_TRANSLATIONS,
+    /** The one tafsir shown under each ayah in the line-by-line view; none by default. */
+    val tafsir: TranslationId? = null,
     val showTransliteration: Boolean = false,
     /**
      * Layer tickbox: the meaning under each word. Which language it is in is [wordByWordLanguage].
@@ -89,6 +97,10 @@ data class ReadSettings(
     /** The size of the printed page's letters compared with the default; 1 is the default. */
     val mushafScale: Float
         get() = TextScale.mushafScaleOf(mushafSizeStep)
+
+    /** The texts under each ayah in the line-by-line view. */
+    val shownTexts: ShownTexts
+        get() = ShownTexts(translations, tafsir)
 
     /** The layers the line-by-line view shows now, in the order the text-size popup lists them. */
     val visibleLayers: List<TextLayer>

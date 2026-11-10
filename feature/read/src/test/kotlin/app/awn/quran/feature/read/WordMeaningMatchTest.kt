@@ -2,6 +2,7 @@ package app.awn.quran.feature.read
 
 import app.awn.quran.core.data.AyahRef
 import app.awn.quran.feature.read.quran.PageContentLoader
+import app.awn.quran.feature.read.settings.ShownTexts
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -24,7 +25,7 @@ class WordMeaningMatchTest {
             )
         fixture.translations.wordMeanings["en" to ayah] = listOf("Allah", "no", "god")
 
-        val block = loader.loadBlock(ayah, emptyList())
+        val block = loader.loadBlock(ayah, ShownTexts(emptyList(), null))
 
         assertEquals(listOf("no", "god", null), block.words.map { it.meaning })
     }
@@ -35,7 +36,7 @@ class WordMeaningMatchTest {
             listOf(ReadFixture.word(2, 255, 1, "ٱللَّهُ"), ReadFixture.word(2, 255, 2, "لَآ"))
         fixture.translations.wordMeanings["en" to ayah] = listOf("Allah", "")
 
-        val block = loader.loadBlock(ayah, emptyList())
+        val block = loader.loadBlock(ayah, ShownTexts(emptyList(), null))
 
         assertEquals("Allah", block.words[0].meaning)
         assertNull(block.words[1].meaning)

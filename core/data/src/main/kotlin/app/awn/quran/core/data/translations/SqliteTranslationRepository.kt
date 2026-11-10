@@ -22,10 +22,14 @@ class SqliteTranslationRepository(
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : TranslationRepository {
 
-    override suspend fun available(): List<TranslationInfo> =
+    override suspend fun available(): List<TranslationInfo> = infosOf(AYAH_TEXT_KINDS)
+
+    override suspend fun tafsirs(): List<TranslationInfo> = infosOf(setOf(TAFSIR_KIND))
+
+    private suspend fun infosOf(kinds: Set<String>): List<TranslationInfo> =
         withContext(ioDispatcher) {
             catalog.translationPacks
-                .filter { it.translationKind in AYAH_TEXT_KINDS }
+                .filter { it.translationKind in kinds }
                 .map { record ->
                     TranslationInfo(
                         id = TranslationId(record.entry.id),
@@ -38,7 +42,7 @@ class SqliteTranslationRepository(
 
     override suspend fun text(id: TranslationId, ayah: AyahRef): TranslationText? =
         withContext(ioDispatcher) {
-            val record = packOf(id.id, AYAH_TEXT_KINDS) ?: return@withContext null
+            val record = packOf(id.id, AYAH_TEXT_KINDS + TAFSIR_KIND) ?: return@withContext null
             val file = storage.locate(record) ?: return@withContext null
             val cursor =
                 databases
@@ -159,6 +163,9 @@ class SqliteTranslationRepository(
          * their table is the same as a translation's.
          */
         val AYAH_TEXT_KINDS = setOf("ayah", "transliteration")
+
+        /** A tafsir has the same table as a translation; it is listed apart from them. */
+        const val TAFSIR_KIND = "tafsir"
         const val WORD_PACK_KIND = "word"
 
         /** Two bound values per ayah, well under the 999 variables older SQLite builds allow. */

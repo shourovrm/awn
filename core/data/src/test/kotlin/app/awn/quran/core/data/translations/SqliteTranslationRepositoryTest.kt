@@ -222,4 +222,67 @@ class SqliteTranslationRepositoryTest {
 
         assertFalse("en_transliteration_words" in ids)
     }
+
+    private fun tafsirRepository(): SqliteTranslationRepository {
+        val packFile = temporaryFolder.newFile("tafsir.sqlite").also { it.delete() }
+        createPackDatabase(
+            packFile,
+            1,
+            "CREATE TABLE translation (surah INTEGER, ayah INTEGER, ayah_from INTEGER, ayah_to INTEGER, text TEXT, PRIMARY KEY (surah, ayah))",
+            "INSERT INTO translation VALUES (2, 3, 3, 4, 'Commentary on three and four')",
+            "INSERT INTO translation VALUES (2, 4, 3, 4, 'Commentary on three and four')",
+            "INSERT INTO translation VALUES (2, 5, 5, 5, 'Commentary on five')",
+        )
+        val entry =
+            manifestEntry(
+                "en_mukhtasar",
+                "tafsir",
+                packFile,
+                "tafsir/en_mukhtasar.sqlite",
+                extraFields = ""","language":"en"""",
+            )
+        val assets =
+            MapBundledAssets(
+                mapOf(
+                    "translations.json" to
+                        """{"format_version":1,"packs":[$entry]}""".toByteArray(),
+                    "scripts.json" to """{"format_version":1,"packs":[]}""".toByteArray(),
+                    "reciters.json" to """{"format_version":1,"reciters":[]}""".toByteArray(),
+                    "en_mukhtasar.sqlite" to packFile.readBytes(),
+                ),
+            )
+        val catalog = ManifestCatalog(assets)
+        val storage = PackStorage(temporaryFolder.newFolder(), assets, catalog)
+        return SqliteTranslationRepository(catalog, storage, ReadOnlyDatabases())
+    }
+
+    @Test
+    fun tafsirIsListedApartFromTheTranslations() = runBlocking {
+        val repository = tafsirRepository()
+
+        assertEquals(emptyList<String>(), repository.available().map { it.id.id })
+        val tafsirs = repository.tafsirs()
+        assertEquals(listOf("en_mukhtasar"), tafsirs.map { it.id.id })
+        assertTrue(tafsirs.single().installed)
+    }
+
+    @Test
+    fun tafsirOfAGroupKeepsTheGroupBoundsOnEachAyah() = runBlocking {
+        val repository = tafsirRepository()
+
+        val third = repository.text(TranslationId("en_mukhtasar"), AyahRef(2, 3))!!
+        val fourth = repository.text(TranslationId("en_mukhtasar"), AyahRef(2, 4))!!
+        val fifth = repository.text(TranslationId("en_mukhtasar"), AyahRef(2, 5))!!
+
+        assertEquals(3, third.ayahFrom)
+        assertEquals(4, fourth.ayahTo)
+        assertEquals(third.text, fourth.text)
+        assertEquals(5, fifth.ayahFrom)
+        assertEquals(5, fifth.ayahTo)
+    }
+
+    @Test
+    fun tafsirForAnAyahWithoutARowIsNull() = runBlocking {
+        assertNull(tafsirRepository().text(TranslationId("en_mukhtasar"), AyahRef(2, 1)))
+    }
 }

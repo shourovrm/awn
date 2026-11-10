@@ -24,7 +24,13 @@ interface TranslationRepository {
     /** Returns every translation in the manifest, with [TranslationInfo.installed] set. */
     suspend fun available(): List<TranslationInfo>
 
-    /** Returns the passage for [ayah], or null when the pack [id] is not installed. */
+    /** Returns every tafsir in the manifest, with [TranslationInfo.installed] set. */
+    suspend fun tafsirs(): List<TranslationInfo>
+
+    /**
+     * Returns the passage for [ayah], or null when the pack [id] is not installed. A tafsir is read
+     * the same way: its passage may cover a group of ayahs, as a merged translation does.
+     */
     suspend fun text(id: TranslationId, ayah: AyahRef): TranslationText?
 
     /**

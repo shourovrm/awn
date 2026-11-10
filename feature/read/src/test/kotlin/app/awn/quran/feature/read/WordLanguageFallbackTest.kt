@@ -7,6 +7,7 @@ import app.awn.quran.feature.read.quran.QuranTarget
 import app.awn.quran.feature.read.quran.QuranViewModel
 import app.awn.quran.feature.read.quran.meaningsWithEnglishFallback
 import app.awn.quran.feature.read.settings.PageView
+import app.awn.quran.feature.read.settings.ShownTexts
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -21,7 +22,7 @@ class WordLanguageFallbackTest {
 
     private suspend fun meaningsFor(language: String): List<String?> =
         PageContentLoader(fixture.text, fixture.translations, wordLanguage = language)
-            .loadBlock(ayah, emptyList())
+            .loadBlock(ayah, ShownTexts(emptyList(), null))
             .words
             .map { it.meaning }
 

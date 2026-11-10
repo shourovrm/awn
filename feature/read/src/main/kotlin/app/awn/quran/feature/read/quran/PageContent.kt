@@ -12,6 +12,7 @@ import app.awn.quran.core.quranfont.glyphsOf
 import app.awn.quran.core.quranfont.pageGlyphScripts
 import app.awn.quran.core.ui.text.normalizeFallbackText
 import app.awn.quran.feature.read.settings.ENGLISH_WORD_LANGUAGE
+import app.awn.quran.feature.read.settings.ShownTexts
 
 /** One translation of an ayah. [rangeLabel] is set when a publisher merged several ayahs. */
 data class AyahTranslation(
@@ -21,12 +22,19 @@ data class AyahTranslation(
     val packId: String = "",
 )
 
+/**
+ * The tafsir of an ayah. [rangeLabel] ("2:3-4") is set when the commentary covers a group of ayahs,
+ * and the text is then drawn once, under the last ayah of the group.
+ */
+data class AyahTafsir(val rangeLabel: String?, val text: String)
+
 /** Everything the Translation and Word by word views show for one ayah. */
 data class AyahBlock(
     val ayah: AyahRef,
     val words: List<AyahWord>,
     val transliteration: String?,
     val translations: List<AyahTranslation>,
+    val tafsir: AyahTafsir? = null,
 ) {
     /** The Arabic words joined with spaces, for copy and share. */
     val arabic: String
@@ -86,7 +94,7 @@ internal class PageContentLoader(
     suspend fun load(
         page: Int,
         script: ScriptId,
-        enabledTranslations: List<TranslationId>,
+        texts: ShownTexts,
         chapters: List<Chapter>,
     ): PageContent {
         val names = translations.available().associate { it.id to it.name }
@@ -94,7 +102,7 @@ internal class PageContentLoader(
         val items = mutableListOf<PageItem>()
         for (ayah in quranText.ayahsOnPage(page, script)) {
             if (ayah.ayah == 1) items += surahStartItems(chapters.chapterNumbered(ayah.surah))
-            items += PageItem.Ayah(loadBlock(ayah, enabledTranslations, names, script, fontPages))
+            items += PageItem.Ayah(loadBlock(ayah, texts, names, script, fontPages))
         }
         return PageContent(page, items)
     }
@@ -114,7 +122,7 @@ internal class PageContentLoader(
      */
     suspend fun loadBlock(
         ayah: AyahRef,
-        enabledTranslations: List<TranslationId>,
+        texts: ShownTexts,
         names: Map<TranslationId, String>? = null,
         script: ScriptId? = null,
         fontPages: GlyphPageIndex? = null,
@@ -124,18 +132,19 @@ internal class PageContentLoader(
         val pageOfWord = if (script != null) fontPages?.pagesOf(ayah, words).orEmpty() else null
         val meanings = meaningsOf(ayah)
         val wordTransliterations = translations.wordTransliteration(ayah)
-        val ayahTranslations = enabledTranslations.mapNotNull { id ->
-            val passage = translations.text(id, ayah) ?: return@mapNotNull null
-            val isRange = passage.ayahFrom != passage.ayahTo
-            // A merged passage is shown once, at its first ayah (docs/packs.md).
-            if (isRange && ayah.ayah != passage.ayahFrom) return@mapNotNull null
-            AyahTranslation(
-                name = translationNames[id] ?: id.id,
-                rangeLabel = if (isRange) "${passage.ayahFrom}-${passage.ayahTo}" else null,
-                text = passage.text,
-                packId = id.id,
-            )
-        }
+        val ayahTranslations =
+            texts.translations.mapNotNull { id ->
+                val passage = translations.text(id, ayah) ?: return@mapNotNull null
+                val isRange = passage.ayahFrom != passage.ayahTo
+                // A merged passage is shown once, at its first ayah (docs/packs.md).
+                if (isRange && ayah.ayah != passage.ayahFrom) return@mapNotNull null
+                AyahTranslation(
+                    name = translationNames[id] ?: id.id,
+                    rangeLabel = if (isRange) "${passage.ayahFrom}-${passage.ayahTo}" else null,
+                    text = passage.text,
+                    packId = id.id,
+                )
+            }
         return AyahBlock(
             ayah = ayah,
             words =
@@ -151,7 +160,20 @@ internal class PageContentLoader(
                 },
             transliteration = translations.ayahTransliterationLine(ayah, wordTransliterations),
             translations = ayahTranslations,
+            tafsir = texts.tafsir?.let { tafsirOf(ayah, it) },
         )
+    }
+
+    /**
+     * The tafsir passage of [ayah], or null when [ayah] is not the last ayah of the passage. A
+     * group of ayahs has its text drawn once, under its last ayah, labelled with the range.
+     */
+    private suspend fun tafsirOf(ayah: AyahRef, id: TranslationId): AyahTafsir? {
+        val passage = translations.text(id, ayah)
+        if (passage == null || ayah.ayah != passage.ayahTo) return null
+        val isRange = passage.ayahFrom != passage.ayahTo
+        val rangeLabel = "${ayah.surah}:${passage.ayahFrom}-${passage.ayahTo}"
+        return AyahTafsir(rangeLabel = if (isRange) rangeLabel else null, text = passage.text)
     }
 
     /**

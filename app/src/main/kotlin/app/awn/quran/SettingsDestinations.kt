@@ -89,7 +89,7 @@ private fun audioRoutePattern(): String =
 
 private fun NavBackStackEntry.targetRow(): String? = arguments?.getString(ROW_ARGUMENT)
 
-private fun packListRoute(kind: PackListKind): String = "$PACK_LIST_ROUTE/${kind.name}"
+internal fun packListRoute(kind: PackListKind): String = "$PACK_LIST_ROUTE/${kind.name}"
 
 internal fun NavGraphBuilder.settingsDestinations(
     services: AwnServices,

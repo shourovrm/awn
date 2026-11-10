@@ -283,6 +283,7 @@ private fun AyahItem(block: AyahBlock, environment: ListPageEnvironment, fills: 
             )
         }
         TranslationTexts(block, settings.translationScale)
+        block.tafsir?.let { TafsirText(it, settings.translationScale) }
     }
 }
 

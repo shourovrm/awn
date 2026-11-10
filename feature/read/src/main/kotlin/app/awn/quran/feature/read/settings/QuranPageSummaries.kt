@@ -16,6 +16,13 @@ internal fun translationsSummary(catalogue: CatalogueState, enabled: List<Transl
     return if (names.isEmpty()) stringResource(R.string.value_none) else names.joinToString(", ")
 }
 
+/** The name of the tafsir shown under each ayah, or "None" when none is shown. */
+@Composable
+internal fun tafsirSummary(catalogue: CatalogueState, shown: TranslationId?): String {
+    val row = shown?.let { catalogue.rowFor(it.id) } ?: return stringResource(R.string.value_none)
+    return catalogueItemName(row.item)
+}
+
 /** The names of the entries on the phone while the layer is shown, else "Off". */
 @Composable
 internal fun layerSummary(

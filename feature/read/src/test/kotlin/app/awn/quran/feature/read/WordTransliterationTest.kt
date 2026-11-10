@@ -4,6 +4,7 @@ import app.awn.quran.core.data.AyahRef
 import app.awn.quran.core.data.TranslationId
 import app.awn.quran.core.data.TranslationText
 import app.awn.quran.feature.read.quran.PageContentLoader
+import app.awn.quran.feature.read.settings.ShownTexts
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -25,7 +26,7 @@ class WordTransliterationTest {
         twoWordsOnTheFixture()
         fixture.translations.wordTransliterations[ayah] = listOf("bis'mi", "l-lahi")
 
-        val block = loader.loadBlock(ayah, emptyList())
+        val block = loader.loadBlock(ayah, ShownTexts(emptyList(), null))
 
         assertEquals(listOf("bis'mi", "l-lahi"), block.words.map { it.transliteration })
         assertEquals("bis'mi l-lahi", block.transliteration)
@@ -37,7 +38,7 @@ class WordTransliterationTest {
         fixture.translations.texts[TranslationId("en_transliteration")] =
             mutableMapOf(ayah to TranslationText(ayah, 1, 1, "Bismi Allahi"))
 
-        val block = loader.loadBlock(ayah, emptyList())
+        val block = loader.loadBlock(ayah, ShownTexts(emptyList(), null))
 
         assertEquals(listOf(null, null), block.words.map { it.transliteration })
         assertEquals("Bismi Allahi", block.transliteration)
@@ -47,7 +48,7 @@ class WordTransliterationTest {
     fun withNeitherPackThereIsNoTransliteration() = runTest {
         twoWordsOnTheFixture()
 
-        val block = loader.loadBlock(ayah, emptyList())
+        val block = loader.loadBlock(ayah, ShownTexts(emptyList(), null))
 
         assertNull(block.transliteration)
         assertEquals(listOf(null, null), block.words.map { it.transliteration })

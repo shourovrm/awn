@@ -60,6 +60,7 @@ internal fun LayerTicks(state: QuranUiState, actions: TopBarActions) {
             onToggle = { actions.onToggleTranslation(translation.id) },
         )
     }
+    TafsirTicks(state, actions)
     LayerTick(
         label = stringResource(layerLabel(TextLayer.Transliteration)),
         isTicked = settings.showTransliteration,
@@ -75,6 +76,29 @@ internal fun LayerTicks(state: QuranUiState, actions: TopBarActions) {
         isTicked = settings.showWordByWord,
         onToggle = { actions.onToggleLayer(TextLayer.WordByWord) },
     )
+}
+
+/**
+ * The tafsir rows: one per tafsir on the phone, the one shown ticked. With none on the phone the
+ * single row leads to the tafsir downloads, as a translation is downloaded from its list.
+ */
+@Composable
+private fun TafsirTicks(state: QuranUiState, actions: TopBarActions) {
+    if (state.installedTafsirs.isEmpty()) {
+        LayerTick(
+            label = stringResource(R.string.layer_tafsir),
+            isTicked = false,
+            onToggle = actions.onOpenTafsirDownloads,
+        )
+        return
+    }
+    state.installedTafsirs.forEach { tafsir ->
+        LayerTick(
+            label = tafsir.name,
+            isTicked = state.settings.tafsir == tafsir.id,
+            onToggle = { actions.onToggleTafsir(tafsir.id) },
+        )
+    }
 }
 
 /** A row that is one tap target: the whole row toggles, the box only shows the state. */

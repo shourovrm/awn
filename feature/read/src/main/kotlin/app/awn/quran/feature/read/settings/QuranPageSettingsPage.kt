@@ -90,6 +90,12 @@ private fun ShownUnderArabicRows(
         rowKey = SettingRowKeys.QURAN_TRANSLATIONS,
     )
     SettingsLinkRow(
+        label = stringResource(R.string.setting_tafsir),
+        value = tafsirSummary(catalogue, settings.tafsir),
+        onClick = { onOpenPackList(PackListKind.Tafsir) },
+        rowKey = SettingRowKeys.QURAN_TAFSIR,
+    )
+    SettingsLinkRow(
         label = stringResource(R.string.setting_transliteration),
         value =
             layerSummary(catalogue, CatalogueGroup.Transliteration, settings.showTransliteration),

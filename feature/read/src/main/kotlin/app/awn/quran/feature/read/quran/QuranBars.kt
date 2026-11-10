@@ -35,6 +35,9 @@ internal class TopBarActions(
     val onOpenLayers: () -> Unit,
     val onToggleLayer: (TextLayer) -> Unit,
     val onToggleTranslation: (TranslationId) -> Unit,
+    val onToggleTafsir: (TranslationId) -> Unit,
+    /** Opens the tafsir downloads: the Tafsir row of the layers menu, when none is on the phone. */
+    val onOpenTafsirDownloads: () -> Unit,
     val onToggleNight: () -> Unit,
     val onOpenTextSize: () -> Unit,
     val onOpenOverflow: () -> Unit,

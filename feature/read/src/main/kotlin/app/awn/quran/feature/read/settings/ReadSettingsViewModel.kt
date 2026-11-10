@@ -76,6 +76,9 @@ class ReadSettingsViewModel(private val store: ReadSettingsStore) : ViewModel() 
         it.copy(translations = it.translations.withTranslation(id, enabled))
     }
 
+    /** Shows the tafsir [id] under each ayah in place of the one shown before; null shows none. */
+    fun setTafsir(id: TranslationId?) = change { it.copy(tafsir = id) }
+
     fun moveTranslationUp(id: TranslationId) = change {
         it.copy(translations = it.translations.withTranslationMovedUp(id))
     }
