@@ -12,6 +12,7 @@ import app.awn.quran.core.data.WordKey
 import app.awn.quran.core.data.fakes.FakeQuranTextRepository
 import app.awn.quran.feature.learn.data.LearnDatabase
 import app.awn.quran.feature.learn.session.FakeFrequency
+import app.awn.quran.feature.learn.session.RoundTripFrequency
 import app.awn.quran.feature.learn.words.PageWordsSource
 import app.awn.quran.feature.learn.words.WordCourseRepository
 import app.awn.quran.feature.learn.words.WordStatus
@@ -93,7 +94,8 @@ class PageWordsTest {
                 .allowMainThreadQueries()
                 .build()
         try {
-            val repository = WordCourseRepository(database)
+            val forms = RoundTripFrequency()
+            val repository = WordCourseRepository(database, frequency = { forms })
             repository.meet(1)
             val pageList =
                 PageWords.build(

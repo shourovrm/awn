@@ -8,8 +8,8 @@ import app.awn.quran.feature.learn.course.CoursePlanner
 import app.awn.quran.feature.learn.course.TodayCounts
 import app.awn.quran.feature.learn.course.fixtureContent
 import app.awn.quran.feature.learn.course.wordCard
-import app.awn.quran.feature.learn.data.WordCardEntity
 import app.awn.quran.feature.learn.words.CourseSnapshot
+import app.awn.quran.feature.learn.words.WordCard
 import app.awn.quran.feature.learn.words.WordProgress
 import app.awn.quran.feature.learn.words.toFsrsCard
 import java.time.Instant
@@ -47,7 +47,7 @@ class RetentionSimulationTest {
     private fun simulate(desiredRetention: Double, days: Int, seed: Int): Outcome {
         val scheduler = FsrsScheduler(desiredRetention = desiredRetention)
         val random = Random(seed)
-        val cards = mutableMapOf<Int, WordCardEntity>()
+        val cards = mutableMapOf<Int, WordCard>()
         var reviewsDone = 0
         var lapses = 0
         for (day in 0 until days) {
@@ -79,7 +79,7 @@ class RetentionSimulationTest {
         )
     }
 
-    private fun planDay(cards: Map<Int, WordCardEntity>, now: Instant): TodayQueue {
+    private fun planDay(cards: Map<Int, WordCard>, now: Instant): TodayQueue {
         val snapshot =
             CourseSnapshot(
                 wordCards = cards,
@@ -94,11 +94,11 @@ class RetentionSimulationTest {
 
     /** The card after [rating] at [now], written the way the repository writes it. */
     private fun answer(
-        card: WordCardEntity,
+        card: WordCard,
         rating: FsrsRating,
         scheduler: FsrsScheduler,
         now: Instant,
-    ): WordCardEntity {
+    ): WordCard {
         val nowMillis = now.toEpochMilli()
         val after = scheduler.reviewCard(card.toFsrsCard(), rating, nowMillis)
         val forgotten = card.state == FsrsState.Review.value && rating == FsrsRating.Again

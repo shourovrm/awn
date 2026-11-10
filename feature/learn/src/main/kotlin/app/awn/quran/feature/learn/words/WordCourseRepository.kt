@@ -30,7 +30,7 @@ import kotlinx.coroutines.flow.first
 
 /** Everything the course screens and the planner read, at one moment. */
 data class CourseSnapshot(
-    val wordCards: Map<Int, WordCardEntity>,
+    val wordCards: Map<Int, WordCard>,
     val queuedRanks: List<Int>,
     val grammarCards: Map<String, GrammarCardEntity>,
     val doneLessonIds: Set<String>,
@@ -69,11 +69,16 @@ data class FinishedStep(
  * answered right. Words and grammar points use FSRS with a desired retention of [DESIRED_RETENTION]
  * and the scheduler's default learning steps (one minute, then ten), so a word answered wrong comes
  * back within minutes and a word answered right in both steps leaves for days.
+ *
+ * The database keys a word by its packed key (see [PackedWordKey]), the key of the word that
+ * represents its form. The callers keep working with ranks, so this class converts between the two
+ * with [frequency], the list that ranks the forms.
  */
 // One entry point per thing a session or a screen records or reads.
 @Suppress("TooManyFunctions")
 class WordCourseRepository(
     private val database: LearnDatabase,
+    private val frequency: suspend () -> WordFrequency,
     private val clock: LearnClock = LearnClock.System,
     private val scheduler: FsrsScheduler = wordScheduler(clock.zone),
 ) {
@@ -88,8 +93,9 @@ class WordCourseRepository(
             dao.observeSets(),
         ) { cards, queued, grammar, done, sets ->
             CourseSnapshot(
-                wordCards = cards.associateBy { it.rank },
-                queuedRanks = queued.map { it.rank },
+                wordCards =
+                    cards.map { it.toWordCard() }.sortedBy { it.rank }.associateBy { it.rank },
+                queuedRanks = queued.map { rankOfWordKey(it.word) },
                 grammarCards = grammar.associateBy { it.lessonId },
                 doneLessonIds =
                     LegacyLessonProgress.withCarriedOver(done.map { it.lessonId }.toSet()),
@@ -101,7 +107,7 @@ class WordCourseRepository(
 
     /** When word [rank] would be due after each rating, without changing the card. */
     suspend fun previewWord(rank: Int): Map<FsrsRating, Long> {
-        val card = checkNotNull(dao.findWordCard(rank)) { "Word $rank was never met." }
+        val card = checkNotNull(cardOf(rank)) { "Word $rank was never met." }
         return dueAfterEachRating(card.toFsrsCard())
     }
 
@@ -126,7 +132,7 @@ class WordCourseRepository(
     suspend fun meet(rank: Int) {
         val nowMillis = clock.now().toEpochMilli()
         database.withTransaction {
-            if (dao.findWordCard(rank) != null) return@withTransaction
+            if (cardOf(rank) != null) return@withTransaction
             insertNewWordCard(rank, nowMillis)
         }
     }
@@ -138,15 +144,15 @@ class WordCourseRepository(
     suspend fun meetAsKnown(rank: Int, step: FinishedStep): Long {
         val nowMillis = clock.now().toEpochMilli()
         return database.withTransaction {
-            check(dao.findWordCard(rank) == null) { "Word $rank was already met." }
+            check(cardOf(rank) == null) { "Word $rank was already met." }
             val card = insertNewWordCard(rank, nowMillis)
             saveWordRating(card, FsrsRating.Easy, step, nowMillis)
         }
     }
 
-    private suspend fun insertNewWordCard(rank: Int, nowMillis: Long): WordCardEntity {
+    private suspend fun insertNewWordCard(rank: Int, nowMillis: Long): WordCard {
         val card =
-            WordCardEntity(
+            WordCard(
                 rank = rank,
                 stability = null,
                 difficulty = null,
@@ -159,8 +165,8 @@ class WordCourseRepository(
                 metAt = nowMillis,
                 lastQuestionType = null,
             )
-        dao.upsertWordCard(card)
-        dao.unqueueWord(rank)
+        dao.upsertWordCard(card.toEntity())
+        dao.unqueueWord(wordKeyOf(rank))
         updateSetOf(rank, nowMillis)
         return card
     }
@@ -168,8 +174,8 @@ class WordCourseRepository(
     /** Adds a word from the Quran screen to the words taught next, unless it is already met. */
     suspend fun queueWord(rank: Int) {
         database.withTransaction {
-            if (dao.findWordCard(rank) == null) {
-                dao.queueWord(QueuedWordEntity(rank, clock.now().toEpochMilli()))
+            if (cardOf(rank) == null) {
+                dao.queueWord(QueuedWordEntity(wordKeyOf(rank), clock.now().toEpochMilli()))
             }
         }
     }
@@ -180,9 +186,10 @@ class WordCourseRepository(
      * steps and set records stay, because they describe what happened and not what is scheduled.
      */
     suspend fun removeWord(rank: Int): RemovedWordRows = database.withTransaction {
-        val removed = RemovedWordRows(dao.findQueuedWord(rank), dao.findWordCard(rank))
-        dao.unqueueWord(rank)
-        dao.deleteWordCard(rank)
+        val key = wordKeyOf(rank)
+        val removed = RemovedWordRows(dao.findQueuedWord(key), dao.findWordCard(key))
+        dao.unqueueWord(key)
+        dao.deleteWordCard(key)
         removed
     }
 
@@ -201,21 +208,21 @@ class WordCourseRepository(
     suspend fun rateWord(rank: Int, rating: FsrsRating, step: FinishedStep): Long {
         val nowMillis = clock.now().toEpochMilli()
         return database.withTransaction {
-            val existing = checkNotNull(dao.findWordCard(rank)) { "Word $rank was never met." }
+            val existing = checkNotNull(cardOf(rank)) { "Word $rank was never met." }
             saveWordRating(existing, rating, step, nowMillis)
         }
     }
 
     /** Applies [rating] to the card of a word, saves the card and logs the step. */
     private suspend fun saveWordRating(
-        card: WordCardEntity,
+        card: WordCard,
         rating: FsrsRating,
         step: FinishedStep,
         nowMillis: Long,
     ): Long {
         val after = scheduler.reviewCard(card.toFsrsCard(), rating, nowMillis)
         val wasReview = card.state == FsrsState.Review.value
-        dao.upsertWordCard(
+        val saved =
             card.copy(
                 stability = after.stability,
                 difficulty = after.difficulty,
@@ -226,8 +233,8 @@ class WordCourseRepository(
                 state = after.state.value,
                 step = after.step,
                 lastQuestionType = step.questionType?.stored ?: card.lastQuestionType,
-            ),
-        )
+            )
+        dao.upsertWordCard(saved.toEntity())
         dao.insertStep(step.toEntity(nowMillis))
         return after.dueMillis
     }
@@ -305,7 +312,7 @@ class WordCourseRepository(
         val number = LearnSets.numberOf(rank)
         val existing = dao.findSet(number)
         val range = LearnSets.ranksOf(number)
-        val metInSet = range.count { dao.findWordCard(it) != null }
+        val metInSet = range.count { cardOf(it) != null }
         val finishedAt = if (metInSet == range.count()) nowMillis else null
         dao.upsertSet(
             LearnSetEntity(
@@ -316,17 +323,66 @@ class WordCourseRepository(
         )
     }
 
-    private fun FinishedStep.toEntity(at: Long) =
+    /**
+     * The packed key that stores the word of [rank]: the key of the word that represents its form.
+     */
+    private suspend fun wordKeyOf(rank: Int): Int =
+        PackedWordKey.pack(frequency().representative(rank))
+
+    private suspend fun rankOfWordKey(word: Int): Int =
+        frequency().rankOf(PackedWordKey.unpack(word))
+
+    private suspend fun cardOf(rank: Int): WordCard? =
+        dao.findWordCard(wordKeyOf(rank))?.toWordCard()
+
+    private suspend fun WordCardEntity.toWordCard(): WordCard =
+        WordCard(
+            rank = rankOfWordKey(word),
+            stability = stability,
+            difficulty = difficulty,
+            due = due,
+            lastReview = lastReview,
+            reps = reps,
+            lapses = lapses,
+            state = state,
+            step = step,
+            metAt = metAt,
+            lastQuestionType = lastQuestionType,
+        )
+
+    private suspend fun WordCard.toEntity(): WordCardEntity =
+        WordCardEntity(
+            word = wordKeyOf(rank),
+            stability = stability,
+            difficulty = difficulty,
+            due = due,
+            lastReview = lastReview,
+            reps = reps,
+            lapses = lapses,
+            state = state,
+            step = step,
+            metAt = metAt,
+            lastQuestionType = lastQuestionType,
+        )
+
+    private suspend fun FinishedStep.toEntity(at: Long) =
         LearnStepEntity(
             at = at,
             kind = kind.stored,
             itemKind = itemKind,
-            item = item,
+            item = storedItem(),
             questionType = questionType?.stored,
             outcome = outcome,
             millis = millis,
             isOwnQuiz = isOwnQuiz,
         )
+
+    /** A word step names its word by rank above this class and by packed key in the database. */
+    private suspend fun FinishedStep.storedItem(): String {
+        if (itemKind != StepItemKind.WORD) return item
+        val rank = checkNotNull(item.toIntOrNull()) { "A word step needs its rank, not '$item'." }
+        return wordKeyOf(rank).toString()
+    }
 
     companion object {
         /** Gentler than FSRS's 0.90: see docs/decisions/learn.md for the simulation behind it. */

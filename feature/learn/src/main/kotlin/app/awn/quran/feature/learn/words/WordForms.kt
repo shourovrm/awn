@@ -14,10 +14,10 @@ object WordFormsAsset {
 
 /**
  * The Quran's words grouped by written form and ranked by how often the form occurs: rank 1 is the
- * most frequent. A form is the written word without vowel marks and stop signs, built by
- * `tools/build_learn_words.py` because no base-word data with a usable licence exists. Everything
- * the Learn tab needs about frequency goes through this interface, so base-word data can replace
- * the file without touching the planner or the screens.
+ * most frequent. A form is the written word with the vowel marks that tell words apart kept, built
+ * by `tools/build_learn_words.py` because no base-word data with a usable licence exists.
+ * Everything the Learn tab needs about frequency goes through this interface, so base-word data can
+ * replace the file without touching the planner or the screens.
  */
 interface WordFrequency {
 
@@ -136,19 +136,21 @@ private constructor(
 
     companion object {
         private const val MAGIC = "AWLW"
-        private const val SUPPORTED_VERSION = 1
+        private const val SUPPORTED_VERSION = 2
         private const val SURAH_COUNT = 114
         private const val UNSIGNED_SHORT_MASK = 0xFFFF
 
         private fun rankOfStored(stored: Short): Int = stored.toInt() and UNSIGNED_SHORT_MASK
 
-        /** Reads the file; throws with the reason when it is not a word forms file of version 1. */
+        /** Reads the file; throws with the reason when it is not a word forms file of version 2. */
         fun read(stream: InputStream): WordForms {
             val input = DataInputStream(stream.buffered())
             val magic = ByteArray(MAGIC.length).also { input.readFully(it) }
             require(String(magic, Charsets.US_ASCII) == MAGIC) { "Not a word forms file." }
             val version = input.readUnsignedByte()
-            require(version == SUPPORTED_VERSION) { "Unsupported word forms version $version." }
+            require(version == SUPPORTED_VERSION) {
+                "Unsupported word forms version $version; this app reads version $SUPPORTED_VERSION."
+            }
             val wordCount = input.readInt()
             val formCount = input.readUnsignedShort()
             val surahAyahCounts = IntArray(SURAH_COUNT) { input.readUnsignedShort() }

@@ -51,8 +51,8 @@ class SessionControllerTest {
                 .allowMainThreadQueries()
                 .build()
         val clock = LearnClock(now = { now }, zone = { ZoneOffset.UTC })
-        repository = WordCourseRepository(database, clock)
-        val frequency = FakeFrequency(formCount = 100)
+        val frequency = RoundTripFrequency(formCount = 100)
+        repository = WordCourseRepository(database, frequency = { frequency }, clock = clock)
         val quranText =
             FakeQuranTextRepository(
                 wordsByAyah =

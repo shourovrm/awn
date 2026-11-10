@@ -107,6 +107,37 @@ class BaseSpellingTest(unittest.TestCase):
         self.assertEqual("قَالَ", self.base("قَالَ"))
 
 
+class FormKeyTest(unittest.TestCase):
+    """Words written alike with different vowels are different forms; case endings are not."""
+
+    def key(self, text):
+        return build_learn_words.form_key(text)
+
+    def test_from_and_who_are_different_forms(self):
+        self.assertNotEqual(self.key("مِنْ"), self.key("مَنْ"))
+
+    def test_inna_and_in_are_different_forms(self):
+        self.assertNotEqual(self.key("إِنَّ"), self.key("إِنْ"))
+
+    def test_ala_with_and_without_dagger_alif_is_one_form(self):
+        self.assertEqual(self.key("عَلَى"), self.key("عَلَىٰ"))
+
+    def test_your_lord_in_three_cases_is_one_form(self):
+        self.assertEqual(self.key("رَبِّكَ"), self.key("رَبَّكَ"))
+        self.assertEqual(self.key("رَبِّكَ"), self.key("رَبُّكَ"))
+
+    def test_book_in_three_cases_is_one_form(self):
+        self.assertEqual(self.key("كِتَابُ"), self.key("كِتَابَ"))
+        self.assertEqual(self.key("كِتَابُ"), self.key("كِتَابِ"))
+
+    def test_sent_down_and_was_sent_down_are_different_forms(self):
+        self.assertNotEqual(self.key("أَنزَلَ"), self.key("أُنزِلَ"))
+
+    def test_a_first_letter_shadda_is_dropped(self):
+        # مِّن is مِنْ with the shadda of merging with the word before.
+        self.assertEqual(self.key("مِنْ"), self.key("مِّن"))
+
+
 class FileTest(unittest.TestCase):
     def build_fixture(self):
         with tempfile.TemporaryDirectory() as directory:

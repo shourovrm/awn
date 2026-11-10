@@ -7,21 +7,28 @@ text pack, so the output is not committed.
 
 Why forms and not base words: no base-word (lemma) data with a usable licence is available. The
 Quranic Arabic Corpus is GPL and forbids changes, and QUL's morphology states no licence. A form is
-the written word with every vowel mark, stop sign and tatweel removed and the alef wasla written as
-a plain alef. Before that, the one-letter words written joined to the front of a word (وَ "and",
-فَ "so", بِ "with", لِ and لَ "for" or "indeed", كَ "like") are split off when what remains,
-with its vowel marks, appears on its own somewhere in the Quran: وَقَالَ and فَقَالَ count as
-قَالَ, لِلنَّاسِ as ٱلنَّاسِ. The vowelled check keeps words whose own first letter is و or ف,
+the written word with the vowel marks that tell words apart kept: fatha, damma, kasra, shadda and
+dagger alif. Sukun, tanween, madda and the small tajweed signs are dropped, because the Uthmani text
+writes them differently by context. So are the vowel of the last letter (the case ending) and the
+shadda of the first letter (it comes from the word before). The letter before a pronoun ending and
+the ending lose their vowels, so رَبِّكَ, رَبَّكَ and رَبُّكَ ("your Lord" in three cases) are one
+form, while مِنْ ("from") and مَنْ ("who") are two. Stop signs and tatweel are dropped, and the alef
+wasla is written as a plain alef. Before that, the one-letter words written joined to the front of a
+word (وَ "and", فَ "so", بِ "with", لِ and لَ "for" or "indeed", كَ "like") are split off when what
+remains, with its vowel marks, appears on its own somewhere in the Quran: وَقَالَ and فَقَالَ count
+as قَالَ, لِلنَّاسِ as ٱلنَّاسِ. The vowelled check keeps words whose own first letter is و or ف,
 such as وَلِىٌّ (a guardian), which is not وَ + لِى. Two cases are kept whole although the rest
-stands alone: a doubled first letter (لَمَّا "when" is not لَ + مَّا) and a pronoun ending after
-a preposition (لَهُمْ "for them" is not لَ + هُمْ "they"). Endings (رَبُّكَ) and verb forms stay
-separate forms. Splitting cut the forms from 14,814 to 13,145 and raised the share of the Quran
-that the 1,000 commonest forms cover from 66.3% to 70.7% (measured 2026-10-24). The Kotlin side
-reads the result through one interface, so base-word data can replace this file later.
+stands alone: a doubled first letter (لَمَّا "when" is not لَ + مَّا) and a pronoun ending after a
+preposition (لَهُمْ "for them" is not لَ + هُمْ "they"). Verb forms stay separate forms. Prefix
+splitting cut the forms from 14,814 to 13,145 (measured 2026-10-24, with the old key). Measured
+2026-11-10 with the form key: 13,879 forms; the 300 commonest cover 55.6% of the Quran and the 1,000
+commonest 69.5% (the old key: 56.4% and 70.7%). The Kotlin side reads the result through one
+interface, so base-word data can replace this file later.
 
-File format, version 1, all numbers big-endian:
+File format, version 2, all numbers big-endian. Version 2 changed
+the ranking only; its layout is the same as version 1:
     4 bytes   magic "AWLW"
-    1 byte    format version (1)
+    1 byte    format version (2)
     4 bytes   word count (77,429)
     2 bytes   form count
     114 x 2   ayah count of each surah
@@ -43,7 +50,7 @@ import unicodedata
 from pathlib import Path
 
 MAGIC = b"AWLW"
-FORMAT_VERSION = 1
+FORMAT_VERSION = 2
 SURAH_COUNT = 114
 MAXIMUM_FORMS = 0xFFFF
 MAXIMUM_AYAH_WORDS = 0xFF
@@ -60,21 +67,77 @@ PREFIXES = ("وَ", "فَ", "بِ", "لِ", "لَ", "كَ")
 # لِ before the article drops the article's alef: لِ + ٱلنَّاسِ is written لِلنَّاسِ.
 LAM_BEFORE_ARTICLE = "لِل"
 SHADDA = "\u0651"
+FATHA = "\u064E"
+DAMMA = "\u064F"
+KASRA = "\u0650"
+DAGGER_ALIF = "\u0670"
+# The marks that tell words apart. Sukun, tanween, madda and the small tajweed signs are left out
+# because the Uthmani text writes them differently by context.
+KEPT_MARKS = {FATHA, DAMMA, KASRA, SHADDA, DAGGER_ALIF}
+# Pronoun endings, unvowelled. A word with at least two letters before one of them loses the vowels
+# of the letter before the ending and of the ending itself, so the three cases of "your Lord" match.
+PRONOUN_ENDINGS = ("كما", "هما", "كم", "هم", "هن", "كن", "نا", "ها", "ك", "ه")
+MINIMUM_LETTERS_BEFORE_ENDING = 2
 # After لَ, لِ or بِ these are pronoun endings (لَهُمْ "for them"), not the words "they" or "them".
 PRONOUN_ENDING_FORMS = {"هم", "هن", "هما"}
 PREPOSITIONS_BEFORE_ENDINGS = ("لَ", "لِ", "بِ")
 
 
-def normalise(text):
-    """Returns the written form of [text]: letters only, alef wasla as alef."""
+def letters_with_marks(text):
+    """Returns [letter, marks] for each letter of [text], with the marks written on it.
+
+    Tatweel, stop signs and the other ignored code points are dropped, and the alef wasla is written
+    as alef. A mark belongs to the letter before it.
+    """
     letters = []
     for character in text:
-        if unicodedata.category(character) in IGNORED_CATEGORIES:
-            continue
         if ord(character) in IGNORED_CODE_POINTS or character.isspace():
             continue
-        letters.append(ALEF if character == ALEF_WASLA else character)
-    return "".join(letters)
+        if unicodedata.category(character) in IGNORED_CATEGORIES:
+            if letters:
+                letters[-1][1].append(character)
+            continue
+        letters.append([ALEF if character == ALEF_WASLA else character, []])
+    return letters
+
+
+def normalise(text):
+    """Returns [text] as its letters only: no marks, and the alef wasla written as alef."""
+    return "".join(letter for letter, _ in letters_with_marks(text))
+
+
+def kept_marks(marks):
+    """Returns the marks of [marks] that tell words apart (see KEPT_MARKS)."""
+    return [mark for mark in marks if mark in KEPT_MARKS]
+
+
+def pronoun_ending_start(unvowelled):
+    """Returns the index of the first letter of a pronoun ending in [unvowelled], or None."""
+    for ending in PRONOUN_ENDINGS:
+        start = len(unvowelled) - len(ending)
+        if unvowelled.endswith(ending) and start >= MINIMUM_LETTERS_BEFORE_ENDING:
+            return start
+    return None
+
+
+def form_key(base):
+    """Returns the form of [base]: its letters with the marks that tell words apart.
+
+    The shadda of the first letter is dropped, since it comes from merging with the word before.
+    The last letter keeps only its shadda, since its vowel is the case ending. The letter before a
+    pronoun ending and the ending keep only their shadda.
+    """
+    letters = [[letter, kept_marks(marks)] for letter, marks in letters_with_marks(base)]
+    if not letters:
+        return ""
+    first, last = letters[0], letters[-1]
+    first[1] = [mark for mark in first[1] if mark != SHADDA]
+    last[1] = [mark for mark in last[1] if mark == SHADDA]
+    start = pronoun_ending_start(normalise(base))
+    if start is not None:
+        for letter in letters[start - 1 :]:
+            letter[1] = [mark for mark in letter[1] if mark == SHADDA]
+    return "".join(letter + "".join(sorted(marks)) for letter, marks in letters)
 
 
 def read_words(quran_database):
@@ -153,7 +216,7 @@ def rank_forms(words, bases):
     [bases] holds each word's base spelling. Equal counts are ordered by the first appearance in
     reading order, so the order is stable.
     """
-    form_of_word = [normalise(base) for base in bases]
+    form_of_word = [form_key(base) for base in bases]
     counts = collections.Counter(form_of_word)
     first_index = {}
     for index, form in enumerate(form_of_word):

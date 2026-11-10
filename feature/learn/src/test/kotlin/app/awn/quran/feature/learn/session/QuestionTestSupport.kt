@@ -16,6 +16,18 @@ class FakeFrequency(override val formCount: Int = 200) : WordFrequency {
     override fun occurrences(rank: Int): List<WordKey> = listOf(representative(rank))
 }
 
+/**
+ * [FakeFrequency] whose [rankOf] reads the rank back from the representative, as the real list
+ * does. A word stored by its key is then read back as the same rank, which the repository tests
+ * need.
+ */
+class RoundTripFrequency(formCount: Int = 200) : WordFrequency by FakeFrequency(formCount) {
+    // A representative is (2, rank, 1); any other word keeps FakeFrequency's rule, so lesson
+    // fixtures that name a word by its position still mean the same rank.
+    override fun rankOf(key: WordKey): Int =
+        if (key.wordPosition == 1) key.ayah else key.wordPosition
+}
+
 /** Meanings come from [meanings] by rank; a rank without an entry has no meaning installed. */
 class FakeInfoSource(
     private val meanings: Map<Int, String> = (1..200).associateWith { "meaning $it" },

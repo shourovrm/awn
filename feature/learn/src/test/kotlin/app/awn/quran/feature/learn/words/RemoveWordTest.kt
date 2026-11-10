@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.awn.quran.feature.learn.data.LearnDatabase
+import app.awn.quran.feature.learn.session.RoundTripFrequency
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -23,6 +24,10 @@ class RemoveWordTest {
     private lateinit var repository: WordCourseRepository
 
     private val rank = 7
+    private val frequency = RoundTripFrequency()
+
+    /** The key the database stores the word of [rank] under. */
+    private fun keyOf(rank: Int) = PackedWordKey.pack(frequency.representative(rank))
 
     @Before
     fun setUp() {
@@ -31,7 +36,7 @@ class RemoveWordTest {
             Room.inMemoryDatabaseBuilder(context, LearnDatabase::class.java)
                 .allowMainThreadQueries()
                 .build()
-        repository = WordCourseRepository(database)
+        repository = WordCourseRepository(database, frequency = { frequency })
     }
 
     @After
@@ -42,33 +47,33 @@ class RemoveWordTest {
     @Test
     fun aQueuedWordIsRemovedAndUndoPutsTheSameRowBack() = runBlocking {
         repository.queueWord(rank)
-        val queuedBefore = database.wordDao().findQueuedWord(rank)
+        val queuedBefore = database.wordDao().findQueuedWord(keyOf(rank))
 
         val removed = repository.removeWord(rank)
 
-        assertNull(database.wordDao().findQueuedWord(rank))
+        assertNull(database.wordDao().findQueuedWord(keyOf(rank)))
         assertNull(removed.card)
 
         repository.restoreWord(removed)
 
-        assertEquals(queuedBefore, database.wordDao().findQueuedWord(rank))
-        assertNull(database.wordDao().findWordCard(rank))
+        assertEquals(queuedBefore, database.wordDao().findQueuedWord(keyOf(rank)))
+        assertNull(database.wordDao().findWordCard(keyOf(rank)))
     }
 
     @Test
     fun aMetWordLosesItsCardAndUndoRestoresTheExactCard() = runBlocking {
         repository.meet(rank)
-        val cardBefore = database.wordDao().findWordCard(rank)
+        val cardBefore = database.wordDao().findWordCard(keyOf(rank))
         assertNotNull(cardBefore)
 
         val removed = repository.removeWord(rank)
 
-        assertNull(database.wordDao().findWordCard(rank))
+        assertNull(database.wordDao().findWordCard(keyOf(rank)))
         assertFalse(repository.snapshot().wordCards.containsKey(rank))
 
         repository.restoreWord(removed)
 
-        assertEquals(cardBefore, database.wordDao().findWordCard(rank))
+        assertEquals(cardBefore, database.wordDao().findWordCard(keyOf(rank)))
         assertTrue(repository.snapshot().wordCards.containsKey(rank))
     }
 
@@ -81,8 +86,8 @@ class RemoveWordTest {
 
         repository.restoreWord(removed)
 
-        assertNull(database.wordDao().findQueuedWord(rank))
-        assertNull(database.wordDao().findWordCard(rank))
+        assertNull(database.wordDao().findQueuedWord(keyOf(rank)))
+        assertNull(database.wordDao().findWordCard(keyOf(rank)))
     }
 
     @Test
@@ -92,6 +97,6 @@ class RemoveWordTest {
 
         repository.removeWord(rank)
 
-        assertNotNull(database.wordDao().findWordCard(rank + 1))
+        assertNotNull(database.wordDao().findWordCard(keyOf(rank + 1)))
     }
 }

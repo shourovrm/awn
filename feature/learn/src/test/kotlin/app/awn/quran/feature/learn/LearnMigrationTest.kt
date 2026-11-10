@@ -1,6 +1,7 @@
 package app.awn.quran.feature.learn
 
 import androidx.room.testing.MigrationTestHelper
+import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.platform.app.InstrumentationRegistry
 import app.awn.quran.feature.learn.data.LearnDatabase
@@ -83,4 +84,57 @@ class LearnMigrationTest {
         }
         migrated.close()
     }
+
+    @Test
+    fun versionFourClearsTheWordProgressAndKeepsLessonsAndGrammar() {
+        val databaseName = "migration-clears-words"
+        migrationHelper.createDatabase(databaseName, 3).apply {
+            execSQL(
+                "INSERT INTO word_card (rank, due, reps, lapses, state, step, met_at) " +
+                    "VALUES (5, 1000, 1, 0, 2, 0, 500)",
+            )
+            execSQL("INSERT INTO queued_word (rank, added_at) VALUES (6, 500)")
+            execSQL("INSERT INTO learn_set (number, started_at) VALUES (1, 500)")
+            execSQL(
+                "INSERT INTO learn_step (at, kind, item_kind, item, outcome, millis, is_own_quiz) " +
+                    "VALUES (500, 'review', 'word', '5', 'correct', 1000, 0)",
+            )
+            execSQL(
+                "INSERT INTO learn_step (at, kind, item_kind, item, outcome, millis, is_own_quiz) " +
+                    "VALUES (500, 'lesson', 'lesson', 'basics-01', 'seen', 1000, 0)",
+            )
+            execSQL("INSERT INTO lesson_done (lesson_id, done_at) VALUES ('basics-01', 500)")
+            execSQL(
+                "INSERT INTO grammar_card (lesson_id, stability, difficulty, due, last_review, " +
+                    "reps, lapses, state, step) " +
+                    "VALUES ('grammar-03', 3.0, 5.0, 1000, 500, 2, 0, 2, 0)",
+            )
+            close()
+        }
+
+        val migrated =
+            migrationHelper.runMigrationsAndValidate(
+                databaseName,
+                4,
+                true,
+                *LearnDatabase.migrations.toTypedArray(),
+            )
+
+        assertEquals(0, countRows(migrated, "word_card"))
+        assertEquals(0, countRows(migrated, "queued_word"))
+        assertEquals(0, countRows(migrated, "learn_set"))
+        assertEquals(0, countRows(migrated, "learn_step WHERE item_kind = 'word'"))
+        assertEquals(0, countRows(migrated, "sqlite_master WHERE name = 'session_log'"))
+        assertEquals(1, countRows(migrated, "learn_step"))
+        assertEquals(1, countRows(migrated, "lesson_done"))
+        assertEquals(1, countRows(migrated, "grammar_card"))
+        migrated.close()
+    }
+
+    /** The number of rows of [source], a table name or a table name with a WHERE clause. */
+    private fun countRows(database: SupportSQLiteDatabase, source: String): Int =
+        database.query("SELECT COUNT(*) FROM $source").use {
+            it.moveToFirst()
+            it.getInt(0)
+        }
 }

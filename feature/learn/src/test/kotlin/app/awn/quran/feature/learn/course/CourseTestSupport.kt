@@ -1,7 +1,7 @@
 package app.awn.quran.feature.learn.course
 
-import app.awn.quran.feature.learn.data.WordCardEntity
 import app.awn.quran.feature.learn.words.CourseSnapshot
+import app.awn.quran.feature.learn.words.WordCard
 
 /** A course with basics 1 and 2, letters 2 and a grammar lesson brought by form 25 (set 3). */
 fun fixtureContent(): CourseContent {
@@ -30,7 +30,7 @@ fun fixtureContent(): CourseContent {
 }
 
 fun wordCard(rank: Int, due: Long = 0, stability: Double? = null, state: Int = 1, lapses: Int = 0) =
-    WordCardEntity(
+    WordCard(
         rank = rank,
         stability = stability,
         difficulty = stability?.let { 5.0 },
@@ -45,7 +45,7 @@ fun wordCard(rank: Int, due: Long = 0, stability: Double? = null, state: Int = 1
     )
 
 fun snapshotOf(
-    cards: List<WordCardEntity> = emptyList(),
+    cards: List<WordCard> = emptyList(),
     queued: List<Int> = emptyList(),
     doneLessons: Set<String> = emptySet(),
 ) =

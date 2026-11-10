@@ -3,7 +3,6 @@ package app.awn.quran.feature.learn.words
 import app.awn.quran.core.data.fsrs.FsrsCard
 import app.awn.quran.core.data.fsrs.FsrsState
 import app.awn.quran.feature.learn.data.GrammarCardEntity
-import app.awn.quran.feature.learn.data.WordCardEntity
 
 /** What the word list says about a word. */
 enum class WordStatus {
@@ -34,14 +33,14 @@ object WordProgress {
 
     private const val MILLIS_PER_DAY = 86_400_000L
 
-    fun statusOf(card: WordCardEntity?): WordStatus =
+    fun statusOf(card: WordCard?): WordStatus =
         when {
             card == null -> WordStatus.NotMet
             isKnown(card) -> WordStatus.Known
             else -> WordStatus.Learning
         }
 
-    fun isKnown(card: WordCardEntity): Boolean {
+    fun isKnown(card: WordCard): Boolean {
         val lastReview = card.lastReview ?: return false
         val intervalMillis = card.due - lastReview
         return card.state == FsrsState.Review.value &&
@@ -49,7 +48,7 @@ object WordProgress {
     }
 
     /** A word forgotten [WEAK_LAPSES] times or more and not known now. */
-    fun isWeak(card: WordCardEntity): Boolean = card.lapses >= WEAK_LAPSES && !isKnown(card)
+    fun isWeak(card: WordCard): Boolean = card.lapses >= WEAK_LAPSES && !isKnown(card)
 
     /** The share of all Quran words that the forms in [knownRanks] cover, from 0.0 to 1.0. */
     fun coverage(knownRanks: Collection<Int>, frequency: WordFrequency): Double {
@@ -63,7 +62,7 @@ object WordProgress {
 }
 
 /** The FSRS card of a word, for the scheduler. */
-fun WordCardEntity.toFsrsCard(): FsrsCard =
+fun WordCard.toFsrsCard(): FsrsCard =
     FsrsCard(
         state = FsrsState.entries.first { it.value == state },
         step = step,

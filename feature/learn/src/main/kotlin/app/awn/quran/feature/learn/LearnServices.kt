@@ -40,7 +40,7 @@ class LearnServices private constructor(context: Context) {
     val settings = LearnSettings(context.learnDataStore)
     val progress = LearnProgress(database, settings)
     val snippets = SnippetRepository(context.assets)
-    val courseRepository = WordCourseRepository(database)
+    val courseRepository = WordCourseRepository(database, frequency = { courseAssets().forms })
     val unitProgress = UnitProgressStore(database.unitProgressDao()) { System.currentTimeMillis() }
 
     // Reading the lesson file and the word ranking takes tens of milliseconds, so it happens once,

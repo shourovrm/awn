@@ -89,8 +89,8 @@ class UnitProgressStoreTest {
     }
 
     @Test
-    fun `the database is at version three`() {
-        assertEquals(3, LearnDatabase.CURRENT_VERSION)
+    fun `the database is at version four`() {
+        assertEquals(4, LearnDatabase.CURRENT_VERSION)
     }
 
     @Test

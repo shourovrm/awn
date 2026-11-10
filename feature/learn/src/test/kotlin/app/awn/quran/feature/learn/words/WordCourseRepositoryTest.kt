@@ -3,12 +3,14 @@ package app.awn.quran.feature.learn.words
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import app.awn.quran.core.data.WordKey
 import app.awn.quran.core.data.fsrs.FsrsRating
 import app.awn.quran.core.data.fsrs.FsrsState
 import app.awn.quran.feature.learn.data.LearnDatabase
 import app.awn.quran.feature.learn.data.StepItemKind
 import app.awn.quran.feature.learn.data.StepOutcome
 import app.awn.quran.feature.learn.progress.LearnClock
+import app.awn.quran.feature.learn.session.RoundTripFrequency
 import app.awn.quran.feature.learn.session.StepKind
 import java.time.Instant
 import java.time.ZoneOffset
@@ -16,6 +18,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -30,6 +33,8 @@ class WordCourseRepositoryTest {
     private val minuteMillis = 60_000L
     private val dayMillis = 86_400_000L
     private var now = Instant.parse("2026-10-21T08:00:00Z")
+    private val clock = LearnClock(now = { now }, zone = { ZoneOffset.UTC })
+    private val frequency = RoundTripFrequency()
     private lateinit var database: LearnDatabase
     private lateinit var repository: WordCourseRepository
 
@@ -40,8 +45,7 @@ class WordCourseRepositoryTest {
             Room.inMemoryDatabaseBuilder(context, LearnDatabase::class.java)
                 .allowMainThreadQueries()
                 .build()
-        val clock = LearnClock(now = { now }, zone = { ZoneOffset.UTC })
-        repository = WordCourseRepository(database, clock)
+        repository = WordCourseRepository(database, frequency = { frequency }, clock = clock)
     }
 
     @After
@@ -64,7 +68,9 @@ class WordCourseRepositoryTest {
             isOwnQuiz = isOwnQuiz,
         )
 
-    private suspend fun card() = checkNotNull(database.wordDao().findWordCard(rank))
+    private fun keyOf(rank: Int) = PackedWordKey.pack(frequency.representative(rank))
+
+    private suspend fun card() = repository.snapshot().wordCards.getValue(rank)
 
     @Test
     fun aNewWordAnsweredGoodTwiceWithinMinutesEndsInReviewWithALongWait() = runBlocking {
@@ -118,5 +124,40 @@ class WordCourseRepositoryTest {
         repeat(5) { repository.logStep(step(StepKind.Review, millis = 100_000, isOwnQuiz = true)) }
 
         assertEquals(10.0, repository.pace().secondsPerReview, 0.001)
+    }
+
+    @Test
+    fun aWordIsStoredUnderThePackedKeyOfItsRepresentative() = runBlocking {
+        repository.meet(5)
+
+        assertNotNull(database.wordDao().findWordCard(keyOf(5)))
+    }
+
+    @Test
+    fun aWordStepIsStoredWithThePackedKeyAsItsItem() = runBlocking {
+        repository.meet(rank)
+        repository.rateWord(rank, FsrsRating.Good, step(StepKind.NewWord))
+
+        database.openHelper.readableDatabase.query("SELECT item FROM learn_step").use {
+            assertTrue(it.moveToFirst())
+            assertEquals(keyOf(rank).toString(), it.getString(0))
+        }
+    }
+
+    @Test
+    fun aWordKeepsItsCardWhenTheFrequencyListGivesItANewRank() = runBlocking {
+        repository.meet(5)
+        val cardAtFive = repository.snapshot().wordCards.getValue(5)
+        val movedFrequency =
+            object : WordFrequency by frequency {
+                override fun rankOf(key: WordKey): Int =
+                    if (key == frequency.representative(5)) 9 else key.ayah
+            }
+        val reopened = WordCourseRepository(database, frequency = { movedFrequency }, clock = clock)
+
+        val cards = reopened.snapshot().wordCards
+
+        assertEquals(listOf(9), cards.keys.toList())
+        assertEquals(cardAtFive.copy(rank = 9), cards.getValue(9))
     }
 }

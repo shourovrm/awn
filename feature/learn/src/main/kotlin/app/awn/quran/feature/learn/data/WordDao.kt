@@ -17,10 +17,10 @@ interface WordDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertWordCard(card: WordCardEntity)
 
-    @Query("SELECT * FROM word_card WHERE rank = :rank")
-    suspend fun findWordCard(rank: Int): WordCardEntity?
+    @Query("SELECT * FROM word_card WHERE word = :word")
+    suspend fun findWordCard(word: Int): WordCardEntity?
 
-    @Query("SELECT * FROM word_card ORDER BY rank ASC")
+    @Query("SELECT * FROM word_card ORDER BY word ASC")
     fun observeWordCards(): Flow<List<WordCardEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -34,14 +34,14 @@ interface WordDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun queueWord(word: QueuedWordEntity)
 
-    @Query("DELETE FROM queued_word WHERE rank = :rank") suspend fun unqueueWord(rank: Int)
+    @Query("DELETE FROM queued_word WHERE word = :word") suspend fun unqueueWord(word: Int)
 
-    @Query("SELECT * FROM queued_word WHERE rank = :rank")
-    suspend fun findQueuedWord(rank: Int): QueuedWordEntity?
+    @Query("SELECT * FROM queued_word WHERE word = :word")
+    suspend fun findQueuedWord(word: Int): QueuedWordEntity?
 
-    @Query("DELETE FROM word_card WHERE rank = :rank") suspend fun deleteWordCard(rank: Int)
+    @Query("DELETE FROM word_card WHERE word = :word") suspend fun deleteWordCard(word: Int)
 
-    @Query("SELECT * FROM queued_word ORDER BY added_at ASC, rank ASC")
+    @Query("SELECT * FROM queued_word ORDER BY added_at ASC, word ASC")
     fun observeQueuedWords(): Flow<List<QueuedWordEntity>>
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)

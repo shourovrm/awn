@@ -6,14 +6,15 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 
 /**
- * The memory state of one word form, keyed by its rank in the frequency list. A row exists once the
- * user has met the word. [stability], [difficulty] and [lastReview] are null until the first
- * rating. [state] holds `FsrsState.value`; [step] is the learning step the scheduler needs.
- * [lastQuestionType] is the type the word was last asked in, so the next question differs.
+ * The memory state of one word, keyed by the packed key of the word (see `PackedWordKey`), not by
+ * its rank, which moves when the frequency list changes. A row exists once the user has met the
+ * word. [stability], [difficulty] and [lastReview] are null until the first rating. [state] holds
+ * `FsrsState.value`; [step] is the learning step the scheduler needs. [lastQuestionType] is the
+ * type the word was last asked in, so the next question differs.
  */
 @Entity(tableName = "word_card")
 data class WordCardEntity(
-    @PrimaryKey val rank: Int,
+    @PrimaryKey val word: Int,
     val stability: Double?,
     val difficulty: Double?,
     /** Epoch milliseconds. */
@@ -45,7 +46,7 @@ data class GrammarCardEntity(
 /** A word the user added from the Quran screen; it is taught before words that follow by rank. */
 @Entity(tableName = "queued_word")
 data class QueuedWordEntity(
-    @PrimaryKey val rank: Int,
+    @PrimaryKey val word: Int,
     @ColumnInfo(name = "added_at") val addedAt: Long,
 )
 
@@ -77,7 +78,7 @@ object StepOutcome {
     const val SEEN = "seen"
 }
 
-/** What a [LearnStepEntity] concerns: a word by rank, or a lesson by id. */
+/** What a [LearnStepEntity] concerns: a word by its packed key, or a lesson by id. */
 object StepItemKind {
     const val WORD = "word"
     const val LESSON = "lesson"
@@ -85,8 +86,8 @@ object StepItemKind {
 
 /**
  * One finished step of a session or a self-started quiz: the quiz history and the timing the
- * planner measures a user's pace from. [item] is the rank as text for a word, else the lesson id.
- * [isOwnQuiz] is true for a quiz the user started, which never changes a revision date.
+ * planner measures a user's pace from. [item] is the packed word key as text for a word, else the
+ * lesson id. [isOwnQuiz] is true for a quiz the user started, which never changes a revision date.
  */
 @Entity(tableName = "learn_step", indices = [Index("at")])
 data class LearnStepEntity(
@@ -101,18 +102,4 @@ data class LearnStepEntity(
     val outcome: String,
     val millis: Long,
     @ColumnInfo(name = "is_own_quiz") val isOwnQuiz: Boolean,
-)
-
-/** One finished daily session; [elapsedMillis] is the time from first step to last. */
-@Entity(tableName = "session_log", indices = [Index("started_at")])
-data class SessionLogEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    @ColumnInfo(name = "started_at") val startedAt: Long,
-    @ColumnInfo(name = "planned_seconds") val plannedSeconds: Int,
-    @ColumnInfo(name = "elapsed_millis") val elapsedMillis: Long,
-    val reviews: Int,
-    @ColumnInfo(name = "new_words") val newWords: Int,
-    val lessons: Int,
-    @ColumnInfo(name = "words_known_before") val wordsKnownBefore: Int,
-    @ColumnInfo(name = "words_met_before") val wordsMetBefore: Int,
 )

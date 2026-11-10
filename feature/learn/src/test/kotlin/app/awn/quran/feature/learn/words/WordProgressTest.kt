@@ -2,7 +2,6 @@ package app.awn.quran.feature.learn.words
 
 import app.awn.quran.core.data.fsrs.FsrsState
 import app.awn.quran.feature.learn.course.wordCard
-import app.awn.quran.feature.learn.data.WordCardEntity
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -16,7 +15,7 @@ class WordProgressTest {
         intervalDays: Int,
         state: Int = FsrsState.Review.value,
         lapses: Int = 0,
-    ): WordCardEntity =
+    ): WordCard =
         wordCard(1, due = intervalDays * millisPerDay, state = state, lapses = lapses)
             .copy(lastReview = 0L)
 

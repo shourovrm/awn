@@ -19,7 +19,7 @@ class CoverageBarsTest {
 
         val shares = CoverageBars.milestones(real).map { (it.share * 1_000).roundToInt() / 10.0 }
 
-        assertEquals(listOf(43.0, 51.5, 56.4, 62.6, 70.7, 78.6, 88.8), shares)
+        assertEquals(listOf(42.3, 50.7, 55.6, 61.6, 69.5, 77.4, 87.7), shares)
     }
 
     @Test

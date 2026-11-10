@@ -18,7 +18,6 @@ import androidx.sqlite.db.SupportSQLiteDatabase
             LessonDoneEntity::class,
             LearnSetEntity::class,
             LearnStepEntity::class,
-            SessionLogEntity::class,
             UnitProgressEntity::class,
         ],
     version = LearnDatabase.CURRENT_VERSION,
@@ -33,7 +32,7 @@ abstract class LearnDatabase : RoomDatabase() {
     abstract fun unitProgressDao(): UnitProgressDao
 
     companion object {
-        const val CURRENT_VERSION = 3
+        const val CURRENT_VERSION = 4
         const val FILE_NAME = "learn.db"
 
         /** Version 2 adds the tables of the word course; the ayah tables are untouched. */
@@ -53,10 +52,24 @@ abstract class LearnDatabase : RoomDatabase() {
             }
 
         /**
+         * Version 4 keys the word rows by the packed word key instead of the rank, so a change to
+         * the frequency list no longer moves progress to other words. The word progress is cleared
+         * once by this version: the word cards, the queue, the word steps and the sets of ten.
+         * Finished lessons, grammar points and ayah revision are kept. Nothing reads the session
+         * log, so it is dropped.
+         */
+        val MIGRATION_3_4 =
+            object : Migration(3, 4) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    WORD_KEY_STATEMENTS.forEach(db::execSQL)
+                }
+            }
+
+        /**
          * Every schema change, oldest first. A migration moves forward by exactly one version and
          * only adds to the schema, so a database written by an older app opens in a newer one.
          */
-        val migrations: List<Migration> = listOf(MIGRATION_1_2, MIGRATION_2_3)
+        val migrations: List<Migration> = listOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
 
         /**
          * Opens the learning database. There is deliberately no destructive-migration fallback:
@@ -75,6 +88,24 @@ abstract class LearnDatabase : RoomDatabase() {
             "CREATE TABLE IF NOT EXISTS `unit_progress` (`lesson_id` TEXT NOT NULL, " +
                 "`page` INTEGER NOT NULL, `furthest_page` INTEGER NOT NULL, " +
                 "`updated_at` INTEGER NOT NULL, PRIMARY KEY(`lesson_id`))"
+
+        // The word tables are written as Room writes them for version 4 (schemas/.../4.json); the
+        // migration test runs these statements and lets Room compare the result with that schema.
+        private val WORD_KEY_STATEMENTS =
+            listOf(
+                "DROP TABLE IF EXISTS `word_card`",
+                "CREATE TABLE IF NOT EXISTS `word_card` (`word` INTEGER NOT NULL, " +
+                    "`stability` REAL, `difficulty` REAL, `due` INTEGER NOT NULL, " +
+                    "`last_review` INTEGER, `reps` INTEGER NOT NULL, `lapses` INTEGER NOT NULL, " +
+                    "`state` INTEGER NOT NULL, `step` INTEGER NOT NULL, " +
+                    "`met_at` INTEGER NOT NULL, `last_question_type` TEXT, PRIMARY KEY(`word`))",
+                "DROP TABLE IF EXISTS `queued_word`",
+                "CREATE TABLE IF NOT EXISTS `queued_word` (`word` INTEGER NOT NULL, " +
+                    "`added_at` INTEGER NOT NULL, PRIMARY KEY(`word`))",
+                "DELETE FROM `learn_step` WHERE `item_kind` = 'word'",
+                "DELETE FROM `learn_set`",
+                "DROP TABLE IF EXISTS `session_log`",
+            )
 
         // The statements below equal the createSql of schemas/.../2.json; the migration test opens
         // a version 1 file, runs them and lets Room compare the result with that schema.

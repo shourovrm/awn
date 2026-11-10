@@ -20,7 +20,7 @@ class WordFormsTest {
      * Writes the format of tools/build_learn_words.py: surah 1 has two ayahs and surah 2 one, each
      * with two words; form 1 has four words and form 2 has two.
      */
-    private fun fixture(version: Int = 1, trailing: Int? = null): ByteArray {
+    private fun fixture(version: Int = 2, trailing: Int? = null): ByteArray {
         val bytes = ByteArrayOutputStream()
         DataOutputStream(bytes).use { out ->
             out.writeBytes("AWLW")
@@ -82,10 +82,13 @@ class WordFormsTest {
     }
 
     @Test
-    fun aFileOfAnotherVersionIsRefused() {
-        assertThrows(IllegalArgumentException::class.java) {
-            WordForms.read(ByteArrayInputStream(fixture(version = 2)))
-        }
+    fun aFileOfAnotherVersionIsRefusedAndTheErrorNamesIt() {
+        val error =
+            assertThrows(IllegalArgumentException::class.java) {
+                WordForms.read(ByteArrayInputStream(fixture(version = 1)))
+            }
+
+        assertEquals("Unsupported word forms version 1; this app reads version 2.", error.message)
     }
 
     @Test
@@ -120,8 +123,9 @@ class WordFormsTest {
         val assets = ApplicationProvider.getApplicationContext<Context>().assets
         val real = WordForms.read(assets.open(WordFormsAsset.PATH))
 
-        // من: مِن and مَن, with the joined و, ف and لِ split off (وَمَن counts as مَن).
-        assertEquals(3285, real.occurrenceCount(1))
+        // مِن "from", with the joined و and ف split off (وَمِن counts as مِن); مَن "who" is its own
+        // form.
+        assertEquals(2538, real.occurrenceCount(1))
         for (rank in 2..real.formCount) {
             assertTrue(real.occurrenceCount(rank - 1) >= real.occurrenceCount(rank))
         }
