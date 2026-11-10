@@ -28,8 +28,8 @@
 - `CatalogueModel` (state, space check, install, cancel, remove) is shared by the Reading settings, the Downloads page and `FontPackController`.
 - Manifests are read from the bundled JSON only; PackEntry.licence is "Not stated by the source" because manifests carry none.
 - Bangla surah names: `chapter.name_bangla` is the spoken name and `name_bangla_meaning` the meaning, from `tools/data/surah_names_bn.tsv` (Bangla Wikipedia, CC BY-SA). Search folds spellings in `BanglaSpelling` (also used by ayah search) and `SurahNameFolding` (names only).
-- Tafsir packs `tafsir/en_mukhtasar` and `bn_mukhtasar` (manifest kind `tafsir`, Al-Mukhtasar) are both built from QuranEnc by `tools/build_tafsir_pack.py` in awn-data/next; the Bangla one is repaired by the build tool's rules for the old-font symbols, and the build stops if one survives. Unpublished until the licence is confirmed (`publishable` "no").
-- Word roots pack `roots.sqlite` (kind `word-roots`, group `CatalogueGroup.WordRoots`, read by `RootRepository`) is its own download, not in the APK, and unpublished (built in awn-data/next; docs/packs.md).
+- Tafsir packs `tafsir/en_mukhtasar` and `bn_mukhtasar` (manifest kind `tafsir`, Al-Mukhtasar) are both built from QuranEnc by `tools/build_tafsir_pack.py` in awn-data/next; the Bangla one is repaired by the build tool's rules for the old-font symbols, and the build stops if one survives. Published on data-v1 on 2026-11-11 by the maintainer's decision; licence not confirmed (`terms_known` "no").
+- Word roots pack `roots.sqlite` (kind `word-roots`, group `CatalogueGroup.WordRoots`, read by `RootRepository`) is its own download, not in the APK, published on data-v1 on 2026-11-11 by the maintainer's decision; licence not confirmed (docs/packs.md).
 
 ## Open items
 - Nothing from awn-data/next is released except the IndoPak entries in the bundled scripts.json: indopak.sqlite must be uploaded to data-v1 (CI fetches it for IndoPakLayoutTest), 22 packs have no publication permission, and the app's DATA_RELEASE_URL points at data-v1 (tools/write_release_plan.py writes the plan). The font's author is to be contacted; the user plans to do it.

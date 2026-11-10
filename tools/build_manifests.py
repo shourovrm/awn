@@ -345,7 +345,7 @@ def build_translations_manifest(allowed_publishable):
 def tafsir_entries():
     """The Al-Mukhtasar tafsir packs (build_tafsir_pack.py), kind "tafsir", in translations.json.
 
-    The licence is not confirmed, so the entries say publishable "no" and a release leaves them out.
+    The licence is not confirmed (terms_known "no"); the maintainer chose to publish them anyway.
     """
     entries = []
     for pack in build_tafsir_pack.PACKS:
@@ -359,7 +359,7 @@ def tafsir_entries():
                 source_url=build_tafsir_pack.SOURCE_URLS[pack["source"]],
                 terms_file=relative_path(path[: -len(".sqlite")] + ".TERMS.md"),
                 rights_holder="Tafsir Center for Quranic Studies, Riyadh",
-                terms_known="no", publishable="no"))
+                terms_known="no", publishable="yes"))
     return entries
 
 
