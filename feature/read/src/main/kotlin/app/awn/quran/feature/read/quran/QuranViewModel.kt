@@ -1305,8 +1305,7 @@ class QuranViewModel(
                             playback !is PlaybackState.Idle &&
                             playback !is PlaybackState.Error,
                     // A new playback is followed from its first ayah, wherever the reader is.
-                    isFollowing =
-                        if (hasStarted || resumesNow) true else it.isFollowing,
+                    isFollowing = if (hasStarted || resumesNow) true else it.isFollowing,
                     resumesFollowingAtNextAyah = it.resumesFollowingAtNextAyah && !isNextAyah,
                 )
             }
