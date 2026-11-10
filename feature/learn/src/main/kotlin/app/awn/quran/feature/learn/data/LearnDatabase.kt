@@ -32,7 +32,7 @@ abstract class LearnDatabase : RoomDatabase() {
     abstract fun unitProgressDao(): UnitProgressDao
 
     companion object {
-        const val CURRENT_VERSION = 4
+        const val CURRENT_VERSION = 5
         const val FILE_NAME = "learn.db"
 
         /** Version 2 adds the tables of the word course; the ayah tables are untouched. */
@@ -66,10 +66,24 @@ abstract class LearnDatabase : RoomDatabase() {
             }
 
         /**
+         * Version 5 clears the word progress once more, because the word list is now grouped by
+         * dictionary word and a word's representative can change. The word cards, the queue, the
+         * sets of ten and the word steps go; lessons, grammar points and ayah revision stay. The
+         * schema is the same as version 4.
+         */
+        val MIGRATION_4_5 =
+            object : Migration(4, 5) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    WORD_PROGRESS_CLEARS.forEach(db::execSQL)
+                }
+            }
+
+        /**
          * Every schema change, oldest first. A migration moves forward by exactly one version and
          * only adds to the schema, so a database written by an older app opens in a newer one.
          */
-        val migrations: List<Migration> = listOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+        val migrations: List<Migration> =
+            listOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
 
         /**
          * Opens the learning database. There is deliberately no destructive-migration fallback:
@@ -105,6 +119,14 @@ abstract class LearnDatabase : RoomDatabase() {
                 "DELETE FROM `learn_step` WHERE `item_kind` = 'word'",
                 "DELETE FROM `learn_set`",
                 "DROP TABLE IF EXISTS `session_log`",
+            )
+
+        private val WORD_PROGRESS_CLEARS =
+            listOf(
+                "DELETE FROM `word_card`",
+                "DELETE FROM `queued_word`",
+                "DELETE FROM `learn_set`",
+                "DELETE FROM `learn_step` WHERE `item_kind` = 'word'",
             )
 
         // The statements below equal the createSql of schemas/.../2.json; the migration test opens

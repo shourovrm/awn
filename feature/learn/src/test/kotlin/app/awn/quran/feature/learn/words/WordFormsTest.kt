@@ -20,7 +20,7 @@ class WordFormsTest {
      * Writes the format of tools/build_learn_words.py: surah 1 has two ayahs and surah 2 one, each
      * with two words; form 1 has four words and form 2 has two.
      */
-    private fun fixture(version: Int = 2, trailing: Int? = null): ByteArray {
+    private fun fixture(version: Int = 3, trailing: Int? = null): ByteArray {
         val bytes = ByteArrayOutputStream()
         DataOutputStream(bytes).use { out ->
             out.writeBytes("AWLW")
@@ -88,7 +88,17 @@ class WordFormsTest {
                 WordForms.read(ByteArrayInputStream(fixture(version = 1)))
             }
 
-        assertEquals("Unsupported word forms version 1; this app reads version 2.", error.message)
+        assertEquals("Unsupported word forms version 1; this app reads version 3.", error.message)
+    }
+
+    @Test
+    fun aFileOfTheOlderVersionTwoIsRefused() {
+        val error =
+            assertThrows(IllegalArgumentException::class.java) {
+                WordForms.read(ByteArrayInputStream(fixture(version = 2)))
+            }
+
+        assertEquals("Unsupported word forms version 2; this app reads version 3.", error.message)
     }
 
     @Test
@@ -123,9 +133,9 @@ class WordFormsTest {
         val assets = ApplicationProvider.getApplicationContext<Context>().assets
         val real = WordForms.read(assets.open(WordFormsAsset.PATH))
 
-        // مِن "from", with the joined و and ف split off (وَمِن counts as مِن); مَن "who" is its own
-        // form.
-        assertEquals(2538, real.occurrenceCount(1))
+        // The count of the commonest unit depends on the list: the forms give 2,538 words for
+        // ٱللَّهِ, the dictionary words 3,938 for مِن. Both lists are ranked the same way.
+        assertTrue(real.occurrenceCount(1) >= 2_000)
         for (rank in 2..real.formCount) {
             assertTrue(real.occurrenceCount(rank - 1) >= real.occurrenceCount(rank))
         }

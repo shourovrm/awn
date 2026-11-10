@@ -131,6 +131,50 @@ class LearnMigrationTest {
         migrated.close()
     }
 
+    @Test
+    fun versionFiveClearsTheWordProgressAgainAndKeepsTheRest() {
+        val databaseName = "migration-clears-words-again"
+        migrationHelper.createDatabase(databaseName, 4).apply {
+            execSQL(
+                "INSERT INTO word_card (word, due, reps, lapses, state, step, met_at) " +
+                    "VALUES (1000005, 1000, 1, 0, 2, 0, 500)",
+            )
+            execSQL("INSERT INTO queued_word (word, added_at) VALUES (1000006, 500)")
+            execSQL("INSERT INTO learn_set (number, started_at) VALUES (1, 500)")
+            execSQL(
+                "INSERT INTO learn_step (at, kind, item_kind, item, outcome, millis, is_own_quiz) " +
+                    "VALUES (500, 'review', 'word', '1000005', 'correct', 1000, 0)",
+            )
+            execSQL(
+                "INSERT INTO learn_step (at, kind, item_kind, item, outcome, millis, is_own_quiz) " +
+                    "VALUES (500, 'lesson', 'lesson', 'basics-01', 'seen', 1000, 0)",
+            )
+            execSQL("INSERT INTO lesson_done (lesson_id, done_at) VALUES ('basics-01', 500)")
+            execSQL(
+                "INSERT INTO card (surah, ayah, stability, difficulty, due, last_review, " +
+                    "reps, lapses, state, step) VALUES (2, 255, 3.5, 5.0, 1000, 500, 4, 1, 2, 0)",
+            )
+            close()
+        }
+
+        val migrated =
+            migrationHelper.runMigrationsAndValidate(
+                databaseName,
+                5,
+                true,
+                *LearnDatabase.migrations.toTypedArray(),
+            )
+
+        assertEquals(0, countRows(migrated, "word_card"))
+        assertEquals(0, countRows(migrated, "queued_word"))
+        assertEquals(0, countRows(migrated, "learn_set"))
+        assertEquals(0, countRows(migrated, "learn_step WHERE item_kind = 'word'"))
+        assertEquals(1, countRows(migrated, "learn_step"))
+        assertEquals(1, countRows(migrated, "lesson_done"))
+        assertEquals(1, countRows(migrated, "card"))
+        migrated.close()
+    }
+
     /** The number of rows of [source], a table name or a table name with a WHERE clause. */
     private fun countRows(database: SupportSQLiteDatabase, source: String): Int =
         database.query("SELECT COUNT(*) FROM $source").use {

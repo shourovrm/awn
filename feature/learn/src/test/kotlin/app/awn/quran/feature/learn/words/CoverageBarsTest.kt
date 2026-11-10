@@ -3,8 +3,8 @@ package app.awn.quran.feature.learn.words
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import app.awn.quran.feature.learn.session.FakeFrequency
-import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -12,14 +12,18 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class CoverageBarsTest {
 
+    // The shares differ by the list: forms give 69.5% at 1,000 and 87.7% at 5,000, dictionary words
+    // 87.8% and 99.4%. Both lists must grow with each level end and pass these floors.
     @Test
-    fun theRealWordFormsGiveTheShareOfEachLevelEnd() {
+    fun theRealWordFormsCoverMoreAtEachLevelEnd() {
         val assets = ApplicationProvider.getApplicationContext<Context>().assets
         val real = WordForms.read(assets.open(WordFormsAsset.PATH))
 
-        val shares = CoverageBars.milestones(real).map { (it.share * 1_000).roundToInt() / 10.0 }
+        val shares = CoverageBars.milestones(real).map { it.share }
 
-        assertEquals(listOf(42.3, 50.7, 55.6, 61.6, 69.5, 77.4, 87.7), shares)
+        assertEquals(shares.sorted(), shares)
+        assertTrue(shares[4] >= 0.69)
+        assertTrue(shares.last() >= 0.87)
     }
 
     @Test

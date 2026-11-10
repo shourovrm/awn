@@ -5,12 +5,20 @@ Run with `python3 -I tools/build_learn_words.py --quran quran.sqlite --out word_
 Gradle task `generateLearnContent` of :feature:learn runs it at build time from the bundled Quran
 text pack, so the output is not committed.
 
-Why forms and not base words: no base-word (lemma) data with a usable licence is available. The
-Quranic Arabic Corpus is GPL and forbids changes, and QUL's morphology states no licence. A form is
-the written word with the vowel marks that tell words apart kept: fatha, damma, kasra, shadda and
-dagger alif. Sukun, tanween, madda and the small tajweed signs are dropped, because the Uthmani text
-writes them differently by context. So are the vowel of the last letter (the case ending) and the
-shadda of the first letter (it comes from the word before). The letter before a pronoun ending and
+Two modes. Without `--dictionary-words` a word's unit is its form (below). With `--dictionary-words
+word-lemma.db` (Tarteel QUL's word-lemma file) a word's unit is its QUL dictionary word when QUL
+gives it one, so every spelling of one dictionary word shares a rank, and a word with no dictionary
+word keeps its form. A joined prefix never makes a unit of its own in either mode; in the second
+mode QUL's grouping decides for the words it covers. The QUL file's licence is not confirmed, so the
+form-only mode must keep building when the file is absent. The representative word is the same in
+both modes.
+
+Why forms and not base words: no base-word (lemma) data with a usable licence was known when the
+form rule was written. The Quranic Arabic Corpus is GPL and forbids changes, and QUL's morphology
+states no licence. A form is the written word with the vowel marks that tell words apart kept:
+fatha, damma, kasra, shadda and dagger alif. Sukun, tanween, madda and the small tajweed signs are
+dropped, because the Uthmani text writes them differently by context. So are the vowel of the last
+letter (the case ending) and the shadda of the first letter (it comes from the word before). The letter before a pronoun ending and
 the ending lose their vowels, so رَبِّكَ, رَبَّكَ and رَبُّكَ ("your Lord" in three cases) are one
 form, while مِنْ ("from") and مَنْ ("who") are two. Stop signs and tatweel are dropped, and the alef
 wasla is written as a plain alef. Before that, the one-letter words written joined to the front of a
@@ -22,23 +30,25 @@ stands alone: a doubled first letter (لَمَّا "when" is not لَ + مَّا
 preposition (لَهُمْ "for them" is not لَ + هُمْ "they"). Verb forms stay separate forms. Prefix
 splitting cut the forms from 14,814 to 13,145 (measured 2026-10-24, with the old key). Measured
 2026-11-10 with the form key: 13,879 forms; the 300 commonest cover 55.6% of the Quran and the 1,000
-commonest 69.5% (the old key: 56.4% and 70.7%). The Kotlin side reads the result through one
-interface, so base-word data can replace this file later.
+commonest 69.5% (the old key: 56.4% and 70.7%). With the dictionary words (2026-11-10): 5,439
+units; the 100 commonest cover 56.1%, the 300 commonest 72.3%, and 70% needs 258 units. The
+Kotlin side reads the result through one interface, so base-word data can replace this file later.
 
-File format, version 2, all numbers big-endian. Version 2 changed
-the ranking only; its layout is the same as version 1:
+File format, version 3, all numbers big-endian. Versions 2 and 3 changed the ranking only; the
+layout is the same as version 1:
     4 bytes   magic "AWLW"
-    1 byte    format version (2)
+    1 byte    format version (3)
     4 bytes   word count (77,429)
-    2 bytes   form count
+    2 bytes   form count (units: forms, or dictionary words and forms)
     114 x 2   ayah count of each surah
     A x 1     word count of each ayah, in reading order (A is the sum of the ayah counts)
     W x 2     form rank (1 is the most frequent) of each word, in reading order
     F x 4     representative word of each form, in rank order: its index among all words, from 0
 
-The representative word of a form is the first occurrence of its commonest spelling; the app shows
-it as the word and reads its meaning from the installed word-by-word pack. The word-by-word packs
-are downloads, so this script does not read them.
+The representative word of a form is the first occurrence of its commonest spelling among the
+words written without a joined prefix (of all the words when none is); the app shows it as the word
+and reads its meaning from the installed word-by-word pack. The word-by-word packs are downloads, so
+this script does not read them.
 """
 
 import argparse
@@ -50,7 +60,7 @@ import unicodedata
 from pathlib import Path
 
 MAGIC = b"AWLW"
-FORMAT_VERSION = 2
+FORMAT_VERSION = 3
 SURAH_COUNT = 114
 MAXIMUM_FORMS = 0xFFFF
 MAXIMUM_AYAH_WORDS = 0xFF
@@ -158,6 +168,46 @@ def read_words(quran_database):
     return ayah_counts, words
 
 
+def parse_location(location):
+    """Returns (surah, ayah, position) of a QUL location written "surah:ayah:word"."""
+    parts = location.split(":")
+    if len(parts) != 3 or not all(part.isdigit() for part in parts):
+        raise ValueError(f"QUL location {location!r} is not written surah:ayah:word.")
+    return tuple(int(part) for part in parts)
+
+
+def is_ayah_end(key, last_positions):
+    """True for the location one past the last word of its ayah: QUL counts the ayah-end sign."""
+    surah, ayah, position = key
+    return (surah, ayah) in last_positions and position == last_positions[(surah, ayah)] + 1
+
+
+def read_dictionary_words(dictionary_database, words):
+    """Returns {(surah, ayah, position): dictionary word id} for each Quran word QUL gives one.
+
+    A location that is not a word of the Quran text is an error, except the ayah-end position (see
+    is_ayah_end), which is skipped. A word with two dictionary words is an error too.
+    """
+    positions = {word[:3] for word in words}
+    last_positions = {}
+    for surah, ayah, position, _ in words:
+        last_positions[(surah, ayah)] = max(last_positions.get((surah, ayah), 0), position)
+    dictionary_words = {}
+    uri = Path(dictionary_database).resolve().as_uri() + "?mode=ro"
+    database = sqlite3.connect(uri, uri=True)
+    for lemma_id, location in database.execute("SELECT lemma_id, word_location FROM lemma_words"):
+        key = parse_location(location)
+        if is_ayah_end(key, last_positions):
+            continue
+        if key not in positions:
+            raise ValueError(f"QUL location {location!r} is not a word of the Quran text.")
+        if key in dictionary_words:
+            raise ValueError(f"QUL gives the word at {location!r} two dictionary words.")
+        dictionary_words[key] = lemma_id
+    database.close()
+    return dictionary_words
+
+
 def base_spelling(text, spellings):
     """Returns [text] without its joined one-letter words, or [text] itself.
 
@@ -210,35 +260,50 @@ def base_spellings(words):
     return [base_spelling(word[3], spellings) for word in words]
 
 
-def rank_forms(words, bases):
-    """Returns (form_of_word, order): the form text of each word and the forms by rank.
+def units_of_words(words, bases, dictionary_words):
+    """Returns the unit of each word: its dictionary word when it has one, else its form.
 
-    [bases] holds each word's base spelling. Equal counts are ordered by the first appearance in
-    reading order, so the order is stable.
+    A dictionary word and a form are kept apart even when their texts match. [bases] holds each
+    word's base spelling.
     """
-    form_of_word = [form_key(base) for base in bases]
-    counts = collections.Counter(form_of_word)
+    units = []
+    for index, word in enumerate(words):
+        dictionary_word = dictionary_words.get(word[:3])
+        if dictionary_word is None:
+            units.append(("form", form_key(bases[index])))
+        else:
+            units.append(("dictionary word", dictionary_word))
+    return units
+
+
+def rank_units(unit_of_word):
+    """Returns the units by rank, the most words first.
+
+    Equal counts are ordered by the first appearance in reading order, so the order is stable.
+    """
+    counts = collections.Counter(unit_of_word)
     first_index = {}
-    for index, form in enumerate(form_of_word):
-        first_index.setdefault(form, index)
-    order = sorted(counts, key=lambda form: (-counts[form], first_index[form]))
-    return form_of_word, order
+    for index, unit in enumerate(unit_of_word):
+        first_index.setdefault(unit, index)
+    return sorted(counts, key=lambda unit: (-counts[unit], first_index[unit]))
 
 
-def representative_indexes(words, bases, form_of_word, order):
-    """Returns the representative word index of each form, in rank order.
+def representative_indexes(words, bases, unit_of_word, order):
+    """Returns the representative word index of each unit, in rank order.
 
-    Only words written without a joined prefix can represent a form, so the app shows قَالَ, not
-    وَقَالَ, for the form قال. Every form has one: a prefix is split off only when the base spelling
-    stands on its own somewhere.
+    Only words written without a joined prefix can represent a unit, so the app shows قَالَ, not
+    وَقَالَ, for the form قال. A unit whose words all carry a prefix (possible for a dictionary
+    word) takes its commonest spelling from all of them.
     """
-    indexes_of_form = collections.defaultdict(list)
-    for index, form in enumerate(form_of_word):
+    indexes_of_unit = collections.defaultdict(list)
+    unprefixed_indexes_of_unit = collections.defaultdict(list)
+    for index, unit in enumerate(unit_of_word):
+        indexes_of_unit[unit].append(index)
         if words[index][3] == bases[index]:
-            indexes_of_form[form].append(index)
+            unprefixed_indexes_of_unit[unit].append(index)
     representatives = []
-    for form in order:
-        indexes = indexes_of_form[form]
+    for unit in order:
+        indexes = unprefixed_indexes_of_unit[unit] or indexes_of_unit[unit]
         spelling_counts = collections.Counter(words[index][3] for index in indexes)
         best_count = max(spelling_counts.values())
         # The earliest word of the commonest spelling decides a tie between spellings.
@@ -248,11 +313,11 @@ def representative_indexes(words, bases, form_of_word, order):
     return representatives
 
 
-def encode(ayah_counts, words, form_of_word, order, representatives):
+def encode(ayah_counts, words, unit_of_word, order, representatives):
     """Returns the bytes of the file described in the module docstring."""
     if len(order) > MAXIMUM_FORMS:
-        raise ValueError(f"{len(order)} forms do not fit in two bytes.")
-    rank_of_form = {form: rank for rank, form in enumerate(order, start=1)}
+        raise ValueError(f"{len(order)} units do not fit in two bytes.")
+    rank_of_unit = {unit: rank for rank, unit in enumerate(order, start=1)}
     words_of_ayah = collections.Counter((word[0], word[1]) for word in words)
     ayah_keys = sorted(words_of_ayah)
     if sum(ayah_counts) != len(ayah_keys):
@@ -266,8 +331,8 @@ def encode(ayah_counts, words, form_of_word, order, representatives):
         if count > MAXIMUM_AYAH_WORDS:
             raise ValueError(f"Ayah {key} has {count} words; the file allows {MAXIMUM_AYAH_WORDS}.")
         buffer += struct.pack(">B", count)
-    for form in form_of_word:
-        buffer += struct.pack(">H", rank_of_form[form])
+    for unit in unit_of_word:
+        buffer += struct.pack(">H", rank_of_unit[unit])
     for index in representatives:
         buffer += struct.pack(">I", index)
     return bytes(buffer)
@@ -295,20 +360,30 @@ def decode(data):
     return list(ayah_counts), words_per_ayah, list(form_ranks), list(representatives)
 
 
-def build(quran_database):
+def build(quran_database, dictionary_database=None):
+    """Returns the file bytes; without [dictionary_database] every unit is a form."""
     ayah_counts, words = read_words(quran_database)
     bases = base_spellings(words)
-    form_of_word, order = rank_forms(words, bases)
-    representatives = representative_indexes(words, bases, form_of_word, order)
-    return encode(ayah_counts, words, form_of_word, order, representatives)
+    dictionary_words = {}
+    if dictionary_database is not None:
+        dictionary_words = read_dictionary_words(dictionary_database, words)
+    units = units_of_words(words, bases, dictionary_words)
+    order = rank_units(units)
+    representatives = representative_indexes(words, bases, units, order)
+    return encode(ayah_counts, words, units, order, representatives)
 
 
 def main(arguments):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--quran", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument(
+        "--dictionary-words",
+        type=Path,
+        help="QUL's word-lemma.db: a word's unit becomes its dictionary word where QUL gives one.",
+    )
     options = parser.parse_args(arguments)
-    data = build(options.quran)
+    data = build(options.quran, options.dictionary_words)
     options.out.parent.mkdir(parents=True, exist_ok=True)
     options.out.write_bytes(data)
     print(f"Wrote {options.out} ({len(data)} bytes).")

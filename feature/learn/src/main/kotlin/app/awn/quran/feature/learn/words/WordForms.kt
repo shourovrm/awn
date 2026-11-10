@@ -15,9 +15,10 @@ object WordFormsAsset {
 /**
  * The Quran's words grouped by written form and ranked by how often the form occurs: rank 1 is the
  * most frequent. A form is the written word with the vowel marks that tell words apart kept, built
- * by `tools/build_learn_words.py` because no base-word data with a usable licence exists.
- * Everything the Learn tab needs about frequency goes through this interface, so base-word data can
- * replace the file without touching the planner or the screens.
+ * by `tools/build_learn_words.py` because no base-word data with a usable licence exists. A unit is
+ * a dictionary word when the list was built with them, and a form otherwise. Everything the Learn
+ * tab needs about frequency goes through this interface, so base-word data can replace the file
+ * without touching the planner or the screens.
  */
 interface WordFrequency {
 
@@ -136,7 +137,7 @@ private constructor(
 
     companion object {
         private const val MAGIC = "AWLW"
-        private const val SUPPORTED_VERSION = 2
+        private const val SUPPORTED_VERSION = 3
         private const val SURAH_COUNT = 114
         private const val UNSIGNED_SHORT_MASK = 0xFFFF
 

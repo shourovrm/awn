@@ -40,6 +40,9 @@ constructor(private val execOperations: ExecOperations) : DefaultTask() {
 
     @get:InputFile abstract val wordScript: RegularFileProperty
 
+    // QUL's word-lemma file. Optional: without it the word list is built from forms alone.
+    @get:Optional @get:InputFile abstract val dictionaryWords: RegularFileProperty
+
     @get:OutputDirectory abstract val outputDirectory: DirectoryProperty
 
     @TaskAction
@@ -59,8 +62,10 @@ constructor(private val execOperations: ExecOperations) : DefaultTask() {
                 File(learnFolder, "lessons.json").path,
             )
         }
-        execOperations.exec {
-            commandLine(
+        val dictionary = dictionaryWords.orNull?.asFile
+        logger.lifecycle(wordListMode(dictionary))
+        val wordCommand =
+            listOf(
                 "python3",
                 "-I",
                 wordScript.get().asFile.path,
@@ -68,12 +73,38 @@ constructor(private val execOperations: ExecOperations) : DefaultTask() {
                 quranDatabase.get().asFile.path,
                 "--out",
                 File(learnFolder, "word_forms.bin").path,
-            )
-        }
+            ) + dictionaryArguments(dictionary)
+        execOperations.exec { commandLine(*wordCommand.toTypedArray()) }
     }
+
+    private fun wordListMode(dictionary: File?): String =
+        if (dictionary == null) {
+            "Learn word list: built from forms (no word-lemma.db found)."
+        } else {
+            "Learn word list: built from dictionary words in ${dictionary.path}."
+        }
+
+    private fun dictionaryArguments(dictionary: File?): List<String> =
+        if (dictionary == null) emptyList() else listOf("--dictionary-words", dictionary.path)
 }
 
 val bundledPackFolder = project(":core:data").layout.projectDirectory.dir("src/main/assets/packs")
+
+// The dictionary words file: -PdictionaryWords=<path> names one explicitly and must exist (the
+// build
+// fails otherwise). Without it, the first of awn-data/raw (the local data folder) and the same file
+// under AWN_DATA_DIR (the main checkout's folder for a worktree) that exists is used. The file's
+// licence is not confirmed, so CI has none and builds the forms list.
+val dictionaryWordsFile =
+    providers.gradleProperty("dictionaryWords").map { file(it) }.orNull
+        ?: listOfNotNull(
+                rootProject.file("awn-data/raw/qul/morphology/word-lemma/word-lemma.db"),
+                providers
+                    .environmentVariable("AWN_DATA_DIR")
+                    .map { file("$it/raw/qul/morphology/word-lemma/word-lemma.db") }
+                    .orNull,
+            )
+            .firstOrNull { it.isFile }
 
 val generateLearnContent =
     tasks.register<GenerateLearnContent>("generateLearnContent") {
@@ -83,6 +114,9 @@ val generateLearnContent =
         quranDatabase = bundledPackFolder.file("quran.sqlite")
         lessonScript = rootProject.layout.projectDirectory.file("tools/build_learn_content.py")
         wordScript = rootProject.layout.projectDirectory.file("tools/build_learn_words.py")
+        if (dictionaryWordsFile != null) {
+            dictionaryWords.set(dictionaryWordsFile)
+        }
         outputDirectory = layout.buildDirectory.dir("generated/learnAssets")
         dependsOn(":core:data:fetchBundledPacks")
     }

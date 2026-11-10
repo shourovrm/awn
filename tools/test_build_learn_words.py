@@ -181,6 +181,105 @@ class FileTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             build_learn_words.decode(b"nope" + bytes(20))
 
+    def test_the_file_carries_format_version_3(self):
+        self.assertEqual(3, self.build_fixture()[4])
+
+
+# Dictionary words: lemma 7 is قال (say), lemma 8 and the forms of من are not in the dictionary.
+DICTIONARY_WORDS = [
+    (1, 1, 1, "قَالَ"),
+    (1, 1, 2, "وَقَالَ"),
+    (1, 2, 1, "قَالُوا"),
+    (1, 2, 2, "مِنْ"),
+    (2, 1, 1, "مَنْ"),
+    (2, 1, 2, "مِنْ"),
+]
+DICTIONARY_ROWS = [
+    (7, "1:1:1"),
+    (7, "1:1:2"),
+    (7, "1:2:1"),
+]
+
+
+def write_dictionary_database(directory, rows):
+    path = os.path.join(directory, "word-lemma.db")
+    database = sqlite3.connect(path)
+    database.execute("CREATE TABLE lemma_words (lemma_id INTEGER, word_location TEXT)")
+    for row in rows:
+        database.execute("INSERT INTO lemma_words VALUES (?, ?)", row)
+    database.commit()
+    database.close()
+    return path
+
+
+def build_with_dictionary(words, rows):
+    with tempfile.TemporaryDirectory() as directory:
+        quran = write_database(directory, words)
+        dictionary = write_dictionary_database(directory, rows)
+        return build_learn_words.build(quran, dictionary)
+
+
+class DictionaryWordsTest(unittest.TestCase):
+    def test_spellings_of_one_dictionary_word_share_a_unit(self):
+        _, _, form_ranks, _ = build_learn_words.decode(
+            build_with_dictionary(DICTIONARY_WORDS, DICTIONARY_ROWS)
+        )
+        # The three words of lemma 7 are one unit, the commonest of the list. The forms of من
+        # follow: مِنْ twice, then مَنْ once.
+        self.assertEqual([1, 1, 1, 2, 3, 2], form_ranks)
+
+    def test_a_word_without_a_dictionary_word_keeps_its_form_unit(self):
+        _, _, form_ranks, _ = build_learn_words.decode(
+            build_with_dictionary(DICTIONARY_WORDS, DICTIONARY_ROWS)
+        )
+        self.assertEqual(2, form_ranks[3])
+        self.assertNotEqual(form_ranks[0], form_ranks[3])
+
+    def test_a_prefixed_word_follows_its_dictionary_word(self):
+        # وَقَالَ is lemma 7 as well, so it counts towards the unit and does not start one.
+        _, _, form_ranks, _ = build_learn_words.decode(
+            build_with_dictionary(DICTIONARY_WORDS, DICTIONARY_ROWS)
+        )
+        self.assertEqual(form_ranks[0], form_ranks[1])
+
+    def test_a_dictionary_word_of_prefixed_words_only_takes_its_commonest_spelling(self):
+        words = [
+            (1, 1, 1, "وَقَالَ"),
+            (1, 1, 2, "وَقَالَ"),
+            (1, 2, 1, "فَقَالَ"),
+            (2, 1, 1, "قَالَ"),
+        ]
+        rows = [(7, "1:1:1"), (7, "1:1:2"), (7, "1:2:1")]
+        _, _, form_ranks, representatives = build_learn_words.decode(
+            build_with_dictionary(words, rows)
+        )
+        self.assertEqual([1, 1, 1, 2], form_ranks)
+        # The commonest spelling of lemma 7 is وَقَالَ, first at word 0.
+        self.assertEqual(0, representatives[0])
+
+    def test_a_location_one_past_the_last_word_of_its_ayah_is_skipped(self):
+        rows = DICTIONARY_ROWS + [(7, "2:1:3")]
+        ayah_counts, words_per_ayah, form_ranks, _ = build_learn_words.decode(
+            build_with_dictionary(DICTIONARY_WORDS, rows)
+        )
+        self.assertEqual(6, len(form_ranks))
+        self.assertEqual([2, 2, 2], words_per_ayah[:3])
+
+    def test_a_location_that_is_not_a_word_of_the_quran_fails(self):
+        rows = DICTIONARY_ROWS + [(7, "9:9:9")]
+        with self.assertRaisesRegex(ValueError, "9:9:9"):
+            build_with_dictionary(DICTIONARY_WORDS, rows)
+
+    def test_a_malformed_location_fails(self):
+        rows = DICTIONARY_ROWS + [(7, "1:1")]
+        with self.assertRaisesRegex(ValueError, "surah:ayah:word"):
+            build_with_dictionary(DICTIONARY_WORDS, rows)
+
+    def test_a_word_with_two_dictionary_words_fails(self):
+        rows = DICTIONARY_ROWS + [(8, "1:1:1")]
+        with self.assertRaisesRegex(ValueError, "two dictionary words"):
+            build_with_dictionary(DICTIONARY_WORDS, rows)
+
 
 if __name__ == "__main__":
     unittest.main()
