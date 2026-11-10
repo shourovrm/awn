@@ -2,10 +2,13 @@
 <resources>
   <string name="recite_start">Start</string>
   <string name="recite_stop">Stop</string>
-  <string name="recite_speed">Strictness</string>
+  <string name="recite_strictness">Strictness</string>
 
-  <string name="recite_status_no_text">Can\'t load these ayahs</string>
-  <string name="recite_status_no_microphone">Can\'t use the microphone. Close other recording apps.</string>
+  <string name="recite_status_no_text">Can\'t read the Quran text. Try again in a moment.</string>
+  <string name="recite_status_no_microphone">Can\'t use the microphone. Try again in a moment.</string>
+  <string name="recite_status_no_recitation_files">The recitation checker is not ready. Try again in a moment.</string>
+  <string name="recite_status_listening">Listening</string>
+  <string name="recite_status_start_on_screen">Start from the ayah on screen</string>
   <string name="recite_status_skipped">Missed: ayah %1$d, word %2$d</string>
   <string name="recite_status_inserted">Extra words: ayah %1$d, after word %2$d</string>
   <string name="recite_status_anchored">Found your place: ayah %1$d, word %2$d</string>
@@ -30,7 +33,7 @@
   <string name="recite_hint_hold_longer">Hold it a little longer</string>
   <string name="recite_hint_hold_shorter">Hold it a little shorter</string>
   <string name="recite_hint_duration_ok">Well held</string>
-  <string name="recite_finding_pronunciation">Pronunciation</string>
+  <string name="recite_finding_sounded_different">Sounded different</string>
   <string name="recite_yours">Yours</string>
   <string name="recite_correct">Correct</string>
   <string name="recite_hint_clear_letter">Say the letter clearly</string>
@@ -45,9 +48,9 @@
 
   <string name="recite_close">Close</string>
   <string name="recite_hide_words">Hide words</string>
-  <string name="recite_speed_slowest">Lenient</string>
-  <string name="recite_speed_normal">Normal</string>
-  <string name="recite_speed_fastest">Strict</string>
+  <string name="recite_strictness_lenient">Lenient</string>
+  <string name="recite_strictness_normal">Normal</string>
+  <string name="recite_strictness_strict">Strict</string>
   <string name="recite_status_preparing">Preparing…</string>
   <string name="recite_status_allow_microphone">Allow the microphone to recite</string>
   <string name="recite_status_microphone_off">Microphone is off for Awn</string>

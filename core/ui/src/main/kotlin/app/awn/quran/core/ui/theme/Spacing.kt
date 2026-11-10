@@ -17,6 +17,9 @@ object AwnSpacing {
     val sectionGap: Dp = extraLarge
 
     val touchTarget: Dp = 48.dp
+
+    /** The line of a small progress ring drawn inside a button. */
+    val spinnerStroke: Dp = 2.dp
     val buttonHeight: Dp = 48.dp
     val posterBandHeight: Dp = 80.dp
     val settingsRowHeight: Dp = 48.dp

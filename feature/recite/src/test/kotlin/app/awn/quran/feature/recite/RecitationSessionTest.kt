@@ -109,24 +109,24 @@ class RecitationSessionTest {
     }
 
     @Test
-    fun setSpeedReachesTheTracker() = runTest {
+    fun setStrictnessReachesTheTracker() = runTest {
         val fixture = SessionFixture()
         fixture.session.load(fixture.range)
 
-        fixture.session.setSpeed(0.8f)
+        fixture.session.setStrictness(0.8f)
 
-        assertEquals(TrackerConfig.fromSpeed(0.8f), fixture.tracker.config)
-        assertEquals(0.8f, fixture.session.speed.value)
+        assertEquals(TrackerConfig.fromStrictness(0.8f), fixture.tracker.config)
+        assertEquals(0.8f, fixture.session.strictness.value)
     }
 
     @Test
-    fun speedIsClampedToTheSliderRange() = runTest {
+    fun strictnessIsClampedToTheSliderRange() = runTest {
         val fixture = SessionFixture()
         fixture.session.load(fixture.range)
 
-        fixture.session.setSpeed(3f)
+        fixture.session.setStrictness(3f)
 
-        assertEquals(1f, fixture.session.speed.value)
+        assertEquals(1f, fixture.session.strictness.value)
         assertEquals(Strictness.Strict, fixture.tracker.config.strictness)
     }
 

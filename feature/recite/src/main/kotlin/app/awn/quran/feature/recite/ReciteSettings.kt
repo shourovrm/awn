@@ -19,10 +19,10 @@ class ReciteSettings(private val dataStore: DataStore<Preferences>) {
 
     constructor(context: Context) : this(context.applicationContext.reciteDataStore)
 
-    /** 0 patient to 1 eager, the value the Speed slider shows. */
-    val speed: Flow<Float> =
+    /** 0 lenient to 1 strict, the value the Strictness slider shows. */
+    val strictness: Flow<Float> =
         dataStore.data.map { preferences ->
-            preferences[SPEED_KEY] ?: RecitationSession.DEFAULT_SPEED
+            preferences[STRICTNESS_KEY] ?: RecitationSession.DEFAULT_STRICTNESS
         }
 
     /** Whether the words of the range are hidden until the user recites them. */
@@ -38,8 +38,8 @@ class ReciteSettings(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[RECITER_KEY] = reciterId }
     }
 
-    suspend fun setSpeed(speed: Float) {
-        dataStore.edit { it[SPEED_KEY] = speed.coerceIn(0f, 1f) }
+    suspend fun setStrictness(strictness: Float) {
+        dataStore.edit { it[STRICTNESS_KEY] = strictness.coerceIn(0f, 1f) }
     }
 
     suspend fun setHifzEnabled(enabled: Boolean) {
@@ -53,7 +53,9 @@ class ReciteSettings(private val dataStore: DataStore<Preferences>) {
     companion object {
         const val DEFAULT_RECITER_ID = "husary"
 
-        private val SPEED_KEY = floatPreferencesKey("speed")
+        // The key keeps the name "speed" it was saved under, so a choice made before the rename
+        // still applies.
+        private val STRICTNESS_KEY = floatPreferencesKey("speed")
         private val HIFZ_KEY = booleanPreferencesKey("hifz_enabled")
         private val HINT_KEY = booleanPreferencesKey("hint_enabled")
         private val RECITER_KEY = stringPreferencesKey("reciter_id")

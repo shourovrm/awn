@@ -39,7 +39,15 @@ internal sealed interface ReciteStripMessage {
 
     data class Revising(val remaining: Int) : ReciteStripMessage
 
+    /** Shown while the microphone listens and nothing else needs saying. */
+    data object Listening : ReciteStripMessage
+
+    /** Shown while listening has heard a while and no word is matched yet. */
+    data object StartOnScreen : ReciteStripMessage
+
     data object NoText : ReciteStripMessage
+
+    data object NoRecitationFiles : ReciteStripMessage
 
     data object NoMicrophone : ReciteStripMessage
 }
@@ -52,17 +60,20 @@ internal data class ReciteStripInputs(
     val status: ReciteStatus?,
     val isRevising: Boolean,
     val revisionRemaining: Int,
-    val hasMicrophoneFailure: Boolean,
+    val failure: ReciteFailure?,
+    val notAtExpectedPlace: Boolean,
 )
 
 /**
  * The one message to show above the bar, or null when there is none. The order is the order of
  * need: a missing permission blocks everything, then the ayah waiting for a grade, what the last
- * run found and the revision count; a failed start comes last because the microphone button also
- * shows it.
+ * run found and the revision count; a failure comes before the plain listening line.
  */
 internal fun reciteStripMessageOf(inputs: ReciteStripInputs): ReciteStripMessage? =
-    permissionMessage(inputs) ?: progressMessage(inputs) ?: failureMessage(inputs)
+    permissionMessage(inputs)
+        ?: progressMessage(inputs)
+        ?: failureMessage(inputs)
+        ?: listeningMessage(inputs)
 
 private fun permissionMessage(inputs: ReciteStripInputs): ReciteStripMessage? {
     val isListening = inputs.phase == RecitationPhase.Listening
@@ -87,11 +98,21 @@ private fun progressMessage(inputs: ReciteStripInputs): ReciteStripMessage? {
 }
 
 private fun failureMessage(inputs: ReciteStripInputs): ReciteStripMessage? =
-    when {
-        inputs.phase != RecitationPhase.Error -> null
-        inputs.hasMicrophoneFailure -> ReciteStripMessage.NoMicrophone
-        else -> ReciteStripMessage.NoText
+    when (inputs.failure) {
+        null -> null
+        ReciteFailure.Microphone -> ReciteStripMessage.NoMicrophone
+        ReciteFailure.RecitationFiles -> ReciteStripMessage.NoRecitationFiles
+        ReciteFailure.QuranText -> ReciteStripMessage.NoText
     }
+
+private fun listeningMessage(inputs: ReciteStripInputs): ReciteStripMessage? {
+    val isListening = inputs.phase == RecitationPhase.Listening
+    return when {
+        !isListening -> null
+        inputs.notAtExpectedPlace -> ReciteStripMessage.StartOnScreen
+        else -> ReciteStripMessage.Listening
+    }
+}
 
 /** Collects what the message depends on, so only the strip recomposes when it changes. */
 @Composable
@@ -103,6 +124,8 @@ internal fun rememberReciteStripMessage(
     val session = controller.session
     val status by session.status.collectAsState()
     val gradePrompt by session.gradePrompt.collectAsState()
+    val failure by session.failure.collectAsState()
+    val notAtExpectedPlace by session.notAtExpectedPlace.collectAsState()
     val isRevising by controller.isRevising.collectAsState()
     val revisionRemaining by controller.revisionRemaining.collectAsState()
     return reciteStripMessageOf(
@@ -113,7 +136,8 @@ internal fun rememberReciteStripMessage(
             status = status,
             isRevising = isRevising,
             revisionRemaining = revisionRemaining,
-            hasMicrophoneFailure = session.lastFailure != null,
+            failure = failure,
+            notAtExpectedPlace = notAtExpectedPlace,
         ),
     )
 }
@@ -176,7 +200,7 @@ private fun StripAction(text: String, onClick: () -> Unit, tag: String, colors: 
         style = AwnTypography.bodyStrong,
         color = colors.content,
         modifier =
-            Modifier.defaultMinSize(minHeight = AwnSpacing.compactButton)
+            Modifier.defaultMinSize(minHeight = AwnSpacing.touchTarget)
                 .clickable(role = Role.Button, onClick = onClick)
                 .wrapContentHeight(Alignment.CenterVertically)
                 .padding(horizontal = AwnSpacing.small)
@@ -198,7 +222,11 @@ private fun stripText(message: ReciteStripMessage): String =
                 message.remaining,
                 message.remaining,
             )
+        ReciteStripMessage.Listening -> stringResource(R.string.recite_status_listening)
+        ReciteStripMessage.StartOnScreen -> stringResource(R.string.recite_status_start_on_screen)
         ReciteStripMessage.NoText -> stringResource(R.string.recite_status_no_text)
+        ReciteStripMessage.NoRecitationFiles ->
+            stringResource(R.string.recite_status_no_recitation_files)
         ReciteStripMessage.NoMicrophone -> stringResource(R.string.recite_status_no_microphone)
     }
 

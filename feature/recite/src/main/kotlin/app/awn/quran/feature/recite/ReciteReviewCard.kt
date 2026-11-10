@@ -210,7 +210,7 @@ private fun FindingHint(hint: String) {
 
 @Composable
 private fun PronunciationBlock(substitution: TrackerEvent.Substitution) {
-    FindingTitle(stringResource(R.string.recite_finding_pronunciation))
+    FindingTitle(stringResource(R.string.recite_finding_sounded_different))
     Row(
         Modifier.fillMaxWidth().padding(vertical = TIGHT_GAP),
         horizontalArrangement = Arrangement.spacedBy(AwnSpacing.medium),

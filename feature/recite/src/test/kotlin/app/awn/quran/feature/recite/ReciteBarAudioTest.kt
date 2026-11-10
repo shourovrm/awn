@@ -228,7 +228,7 @@ class ReciteBarAudioTest {
         val tags =
             listOf(
                 RECITE_BAR_CLOSE_TAG,
-                RECITE_BAR_SPEED_TAG,
+                RECITE_BAR_STRICTNESS_TAG,
                 RECITE_BAR_HIDE_TAG,
                 RECITE_BAR_LISTEN_TAG,
                 RECITE_BAR_MIC_TAG,

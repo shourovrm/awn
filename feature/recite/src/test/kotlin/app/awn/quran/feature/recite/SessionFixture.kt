@@ -25,6 +25,12 @@ class ScriptedInput(private var blockCount: Int) : TrackerInput {
     override fun nextBlock(): FloatArray? = if (blockCount-- > 0) FloatArray(1) else null
 }
 
+/** A microphone that stops giving audio at once, as a failed read does. */
+class FailingInput : TrackerInput {
+    override fun nextBlock(): FloatArray? =
+        throw MicrophoneFailure("The microphone stopped giving audio.")
+}
+
 /** Reports one phoneme per block so the tracker is called once per block. */
 class OnePhonemePerBlockSource : PhonemeSource {
     override fun accept(block: FloatArray): List<PhonemeEvent> = listOf(PhonemeEvent("a", 0f, 1f))
@@ -51,6 +57,12 @@ class SessionFixture(inputBlocks: Int = 1) {
     private val dispatcher = UnconfinedTestDispatcher(TestCoroutineScheduler())
     var blocksPerStart = inputBlocks
 
+    /** When true, the grade write fails, as a database error would. */
+    var failGrades = false
+
+    /** When true, the microphone fails at the start of every run. */
+    var microphoneFails = false
+
     val session: RecitationSession
 
     init {
@@ -76,10 +88,15 @@ class SessionFixture(inputBlocks: Int = 1) {
                 trackerFactory = trackerFactory,
                 progressEvents = progress,
                 phonemeSourceFactory = { OnePhonemePerBlockSource() },
-                inputFactory = { ScriptedInput(blocksPerStart) },
+                inputFactory = {
+                    if (microphoneFails) FailingInput() else ScriptedInput(blocksPerStart)
+                },
                 scope = CoroutineScope(dispatcher),
                 recognitionDispatcher = dispatcher,
-                gradeSink = { ayah, grade -> graded += ayah to grade },
+                gradeSink = { ayah, grade ->
+                    check(!failGrades) { "The grade could not be saved." }
+                    graded += ayah to grade
+                },
             )
     }
 

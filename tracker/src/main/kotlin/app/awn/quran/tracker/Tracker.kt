@@ -68,7 +68,7 @@ enum class Strictness {
          * The level for the speed value the settings store, 0 (patient) to 1 (eager): a patient
          * reader wants forgiveness, an eager one wants every slip flagged.
          */
-        fun fromSpeed(speed: Float): Strictness =
+        fun fromStrictness(speed: Float): Strictness =
             when {
                 speed < LENIENT_BELOW_SPEED -> Lenient
                 speed > STRICT_ABOVE_SPEED -> Strict
@@ -80,7 +80,8 @@ enum class Strictness {
 data class TrackerConfig(val strictness: Strictness = Strictness.Normal) {
     companion object {
         /** The config for the speed the settings and the speed popup still store. */
-        fun fromSpeed(speed: Float): TrackerConfig = TrackerConfig(Strictness.fromSpeed(speed))
+        fun fromStrictness(speed: Float): TrackerConfig =
+            TrackerConfig(Strictness.fromStrictness(speed))
     }
 }
 

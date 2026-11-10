@@ -15,7 +15,8 @@ import app.awn.quran.tracker.TrackerInput
  *
  * [nextBlock] blocks until a full block was recorded, so the caller must run it on a thread of its
  * own; [RecitationSession] does. [close] may be called from any thread and makes a waiting
- * [nextBlock] return null.
+ * [nextBlock] return null. Any other end, such as a microphone that cannot be opened or stops
+ * giving audio, throws [MicrophoneFailure], so it is never taken for the end of the recitation.
  */
 class MicrophoneTrackerInput(private val context: Context) : TrackerInput, AutoCloseable {
 
@@ -23,21 +24,16 @@ class MicrophoneTrackerInput(private val context: Context) : TrackerInput, AutoC
     private var record: AudioRecord? = null
     @Volatile private var closed = false
 
-    // Three exits: no microphone, the read ended, or a full block; each is a plain guard.
-    @Suppress("ReturnCount")
     override fun nextBlock(): FloatArray? {
         val activeRecord = openRecord() ?: return null
         val samples = ShortArray(SAMPLES_PER_BLOCK)
-        var filled = 0
-        while (filled < SAMPLES_PER_BLOCK) {
-            val readCount = activeRecord.read(samples, filled, SAMPLES_PER_BLOCK - filled)
-            if (readCount <= 0 || closed) {
-                releaseRecord()
-                return null
-            }
-            filled += readCount
+        readBlock(activeRecord, samples)
+        return if (closed) {
+            releaseRecord()
+            null
+        } else {
+            samplesToFloats(samples)
         }
-        return samplesToFloats(samples)
     }
 
     override fun close() {
@@ -45,6 +41,22 @@ class MicrophoneTrackerInput(private val context: Context) : TrackerInput, AutoC
         synchronized(lock) {
             // stop() makes a read that is waiting on another thread return, which then releases.
             record?.stop()
+        }
+    }
+
+    // Fills [samples] unless the input is closed first. A read that gives nothing while the input
+    // is still open is a failure; the record is released before it is reported.
+    private fun readBlock(activeRecord: AudioRecord, samples: ShortArray) {
+        var filled = 0
+        while (filled < SAMPLES_PER_BLOCK && !closed) {
+            val readCount = activeRecord.read(samples, filled, SAMPLES_PER_BLOCK - filled)
+            // close() sets [closed] before it stops the record, so a read that ends for that reason
+            // is the normal end and is not a failure.
+            if (readCount <= 0 && !closed) {
+                releaseRecord()
+                microphoneFailure("The microphone stopped giving audio (read returned $readCount).")
+            }
+            if (readCount > 0) filled += readCount
         }
     }
 
@@ -57,8 +69,8 @@ class MicrophoneTrackerInput(private val context: Context) : TrackerInput, AutoC
             record?.let {
                 return it
             }
-            check(context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == GRANTED) {
-                "The microphone permission was not granted."
+            if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != GRANTED) {
+                microphoneFailure("The microphone permission was not granted.")
             }
             val minimumBufferBytes =
                 AudioRecord.getMinBufferSize(
@@ -66,22 +78,31 @@ class MicrophoneTrackerInput(private val context: Context) : TrackerInput, AutoC
                     AudioFormat.CHANNEL_IN_MONO,
                     AudioFormat.ENCODING_PCM_16BIT,
                 )
-            check(minimumBufferBytes > 0) { "This device cannot record 16 kHz mono audio." }
-            val created =
-                AudioRecord(
-                    MediaRecorder.AudioSource.VOICE_RECOGNITION,
-                    TrackerInput.SAMPLE_RATE_HZ,
-                    AudioFormat.CHANNEL_IN_MONO,
-                    AudioFormat.ENCODING_PCM_16BIT,
-                    maxOf(minimumBufferBytes, BYTES_PER_BLOCK * BLOCKS_OF_BUFFER),
-                )
-            check(created.state == AudioRecord.STATE_INITIALIZED) {
+            if (minimumBufferBytes <= 0) {
+                microphoneFailure("This device cannot record 16 kHz mono audio.")
+            }
+            val bufferBytes = maxOf(minimumBufferBytes, BYTES_PER_BLOCK * BLOCKS_OF_BUFFER)
+            val created = createRecord(bufferBytes)
+            if (created.state != AudioRecord.STATE_INITIALIZED) {
                 created.release()
-                "The microphone could not be opened."
+                microphoneFailure("The microphone could not be opened.")
             }
             created.startRecording()
             record = created
             created
+        }
+
+    private fun createRecord(bufferBytes: Int): AudioRecord =
+        try {
+            AudioRecord(
+                MediaRecorder.AudioSource.VOICE_RECOGNITION,
+                TrackerInput.SAMPLE_RATE_HZ,
+                AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT,
+                bufferBytes,
+            )
+        } catch (problem: IllegalArgumentException) {
+            microphoneFailure("The microphone rejected 16 kHz mono recording.", problem)
         }
 
     private fun releaseRecord() {
@@ -109,3 +130,9 @@ class MicrophoneTrackerInput(private val context: Context) : TrackerInput, AutoC
             FloatArray(samples.size) { index -> samples[index] / SHORT_RANGE }
     }
 }
+
+/** The microphone could not be opened or stopped giving audio; the message says which step. */
+class MicrophoneFailure(message: String, cause: Throwable? = null) : Exception(message, cause)
+
+private fun microphoneFailure(message: String, cause: Throwable? = null): Nothing =
+    throw MicrophoneFailure(message, cause)

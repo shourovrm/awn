@@ -23,7 +23,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import app.awn.quran.core.ui.theme.AwnShapes
@@ -37,7 +36,7 @@ const val RECITE_BAR_STATUS_TAG = "recite-bar-status"
 const val RECITE_BAR_PROGRESS_TAG = "recite-bar-progress"
 const val RECITE_BAR_REVIEW_TAG = "recite-bar-review"
 const val RECITE_BAR_NEXT_PAGE_TAG = "recite-bar-next-page"
-const val RECITE_BAR_SPEED_TAG = "recite-bar-speed"
+const val RECITE_BAR_STRICTNESS_TAG = "recite-bar-strictness"
 const val RECITE_BAR_HIDE_TAG = "recite-bar-hide-words"
 const val RECITE_BAR_REVEAL_WORD_TAG = "recite-bar-reveal-word"
 const val RECITE_BAR_REVEAL_AYAH_TAG = "recite-bar-reveal-ayah"
@@ -186,7 +185,7 @@ private fun PreparingRow(onClose: () -> Unit, colors: ReciteBarColors) {
             CircularProgressIndicator(
                 modifier = Modifier.size(AwnSpacing.large).testTag(RECITE_BAR_PROGRESS_TAG),
                 color = colors.content,
-                strokeWidth = 2.dp,
+                strokeWidth = AwnSpacing.spinnerStroke,
             )
             Text(
                 text = stringResource(R.string.recite_status_preparing),

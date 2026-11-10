@@ -14,15 +14,38 @@ class ReciteStripTest {
             status = null,
             isRevising = false,
             revisionRemaining = 0,
-            hasMicrophoneFailure = false,
+            failure = null,
+            notAtExpectedPlace = false,
         )
 
     @Test
-    fun readyListeningAndStoppedShowNoMessage() {
-        for (phase in
-            listOf(RecitationPhase.Idle, RecitationPhase.Listening, RecitationPhase.Stopped)) {
+    fun readyAndStoppedShowNoMessage() {
+        for (phase in listOf(RecitationPhase.Idle, RecitationPhase.Stopped)) {
             assertNull(reciteStripMessageOf(quiet.copy(phase = phase)))
         }
+    }
+
+    @Test
+    fun listeningSaysSoWhenNothingElseNeedsSaying() {
+        assertEquals(
+            ReciteStripMessage.Listening,
+            reciteStripMessageOf(quiet.copy(phase = RecitationPhase.Listening)),
+        )
+    }
+
+    @Test
+    fun listeningWithNoMatchAfterAWhileAsksForTheAyahOnScreen() {
+        val stuck = quiet.copy(phase = RecitationPhase.Listening, notAtExpectedPlace = true)
+
+        assertEquals(ReciteStripMessage.StartOnScreen, reciteStripMessageOf(stuck))
+    }
+
+    @Test
+    fun aFindingTakesThePlaceOfTheListeningLine() {
+        val finding = ReciteStatus.Skipped(ayah = 2, wordPosition = 4)
+        val listening = quiet.copy(phase = RecitationPhase.Listening, status = finding)
+
+        assertEquals(ReciteStripMessage.Finding(finding), reciteStripMessageOf(listening))
     }
 
     @Test
@@ -30,7 +53,10 @@ class ReciteStripTest {
         val asking = quiet.copy(access = MicrophoneAccess.CanAsk)
 
         assertEquals(ReciteStripMessage.AllowMicrophone, reciteStripMessageOf(asking))
-        assertNull(reciteStripMessageOf(asking.copy(phase = RecitationPhase.Listening)))
+        assertEquals(
+            ReciteStripMessage.Listening,
+            reciteStripMessageOf(asking.copy(phase = RecitationPhase.Listening)),
+        )
     }
 
     @Test
@@ -70,13 +96,35 @@ class ReciteStripTest {
     }
 
     @Test
-    fun aFailedRunSaysWhichPartFailed() {
+    fun eachFailureNamesItsOwnPart() {
         val failed = quiet.copy(phase = RecitationPhase.Error)
 
-        assertEquals(ReciteStripMessage.NoText, reciteStripMessageOf(failed))
         assertEquals(
             ReciteStripMessage.NoMicrophone,
-            reciteStripMessageOf(failed.copy(hasMicrophoneFailure = true)),
+            reciteStripMessageOf(failed.copy(failure = ReciteFailure.Microphone)),
         )
+        assertEquals(
+            ReciteStripMessage.NoRecitationFiles,
+            reciteStripMessageOf(failed.copy(failure = ReciteFailure.RecitationFiles)),
+        )
+        assertEquals(
+            ReciteStripMessage.NoText,
+            reciteStripMessageOf(failed.copy(failure = ReciteFailure.QuranText)),
+        )
+    }
+
+    @Test
+    fun aFailureShowsWhileListeningAndBeatsTheListeningLine() {
+        val failedWhileListening =
+            quiet.copy(phase = RecitationPhase.Listening, failure = ReciteFailure.QuranText)
+
+        assertEquals(ReciteStripMessage.NoText, reciteStripMessageOf(failedWhileListening))
+    }
+
+    @Test
+    fun aClearedFailureShowsNoMessage() {
+        val cleared = quiet.copy(phase = RecitationPhase.Stopped, failure = null)
+
+        assertNull(reciteStripMessageOf(cleared))
     }
 }

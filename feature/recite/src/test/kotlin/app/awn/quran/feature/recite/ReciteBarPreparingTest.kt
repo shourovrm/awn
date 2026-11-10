@@ -52,7 +52,7 @@ class ReciteBarPreparingTest {
     fun whilePreparingNoControlExceptCloseIsShown() {
         composeRule.onNodeWithTag(RECITE_BAR_CLOSE_TAG).assertIsDisplayed()
         composeRule.onNodeWithTag(RECITE_BAR_MIC_TAG).assertDoesNotExist()
-        composeRule.onNodeWithTag(RECITE_BAR_SPEED_TAG).assertDoesNotExist()
+        composeRule.onNodeWithTag(RECITE_BAR_STRICTNESS_TAG).assertDoesNotExist()
         composeRule.onNodeWithTag(RECITE_BAR_HIDE_TAG).assertDoesNotExist()
     }
 
@@ -76,7 +76,7 @@ class ReciteBarPreparingTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag(RECITE_BAR_MIC_TAG).assertIsDisplayed()
-        composeRule.onNodeWithTag(RECITE_BAR_SPEED_TAG).assertIsDisplayed()
+        composeRule.onNodeWithTag(RECITE_BAR_STRICTNESS_TAG).assertIsDisplayed()
         composeRule.onNodeWithTag(RECITE_BAR_PROGRESS_TAG).assertDoesNotExist()
         composeRule.onNodeWithTag(RECITE_BAR_STATUS_TAG).assertDoesNotExist()
     }

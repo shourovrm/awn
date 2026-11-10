@@ -19,6 +19,7 @@ import app.awn.quran.tracker.TrackerInput
 import app.awn.quran.tracker.WordProblem
 import app.awn.quran.tracker.WordState
 import java.util.concurrent.Executors
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -58,6 +59,18 @@ enum class RecitationPhase {
     Error,
 }
 
+/** What stopped the recitation from going on; the strip names the cause. */
+enum class ReciteFailure {
+    /** The microphone could not be opened or stopped giving audio. */
+    Microphone,
+
+    /** The speech model or the reference recitation text is not ready. */
+    RecitationFiles,
+
+    /** The Quran text could not be read from the database. */
+    QuranText,
+}
+
 /** The last thing worth telling the user; the screen turns it into a sentence. */
 sealed interface ReciteStatus {
     val ayah: Int
@@ -82,8 +95,9 @@ data class ReciteHint(val key: WordKey, val letter: String)
  * Call [load] first, then [start] and [stop] as often as needed; [reset] forgets what was heard.
  * While the user recites, the loaded words grow: when fewer than [EXTEND_BELOW_WORDS] words are
  * left, [nextAyahs] supplies the ayahs after the last loaded one (across a page or a surah) and
- * they are appended to the tracker without a reset. An empty answer means the Quran has ended. The
- * tracker is touched only while holding [lock], so [setSpeed] is safe from any thread.
+ * they are appended to the tracker without a reset. An empty answer means the Quran has ended; a
+ * failed read is kept as [failure] and tried again at the next extension. The tracker is touched
+ * only while holding [lock], so [setStrictness] is safe from any thread.
  */
 // One screen's whole behaviour is behind these entry points, and every constructor argument is a
 // separate collaborator that :app supplies.
@@ -99,12 +113,16 @@ class RecitationSession(
     private val recognitionDispatcher: CoroutineDispatcher = newRecognitionDispatcher(),
     private val nextAyahs: suspend (after: AyahRef) -> List<AyahRef> = { emptyList() },
     private val gradeSink: suspend (AyahRef, AyahGrade) -> Unit = { _, _ -> },
-    initialSpeed: Float = DEFAULT_SPEED,
+    initialStrictness: Float = DEFAULT_STRICTNESS,
 ) {
     private val lock = Any()
 
+    private val gradePrompts = GradePrompts(gradeSink)
+
     private val mutablePhase = MutableStateFlow(RecitationPhase.Idle)
-    private val mutableSpeed = MutableStateFlow(initialSpeed.coerceIn(0f, 1f))
+    private val mutableStrictness = MutableStateFlow(initialStrictness.coerceIn(0f, 1f))
+    private val failures = ReciteFailures()
+    private val mutableNotAtExpectedPlace = MutableStateFlow(false)
     private val mutableHifz = MutableStateFlow(false)
     private val mutableWords = MutableStateFlow<List<Word>>(emptyList())
     private val mutableWordStates = MutableStateFlow<Map<WordKey, WordState>>(emptyMap())
@@ -112,12 +130,22 @@ class RecitationSession(
     private val mutableStatus = MutableStateFlow<ReciteStatus?>(null)
     private val mutableHint = MutableStateFlow<ReciteHint?>(null)
     private val mutableSkippedWords = MutableStateFlow<Set<WordKey>>(emptySet())
-    private val mutableGradePrompt = MutableStateFlow<GradePrompt?>(null)
     private val mutableWordProblems = MutableStateFlow<Map<WordKey, WordProblem>>(emptyMap())
     private val mutableReviews = MutableStateFlow<Map<AyahRef, List<WordReview>>>(emptyMap())
 
     val phase: StateFlow<RecitationPhase> = mutablePhase.asStateFlow()
-    val speed: StateFlow<Float> = mutableSpeed.asStateFlow()
+
+    /** 0 lenient to 1 strict: how closely each word must match. */
+    val strictness: StateFlow<Float> = mutableStrictness.asStateFlow()
+
+    /** The last failure, or null; cleared when a load or a start begins. */
+    val failure: StateFlow<ReciteFailure?> = failures.failure
+
+    /**
+     * True once about [HINT_AFTER_HEARD_SECONDS] of audio with phonemes were heard in this run and
+     * no word is matched yet: the reader is probably not at the place the app expects.
+     */
+    val notAtExpectedPlace: StateFlow<Boolean> = mutableNotAtExpectedPlace.asStateFlow()
     val hifzEnabled: StateFlow<Boolean> = mutableHifz.asStateFlow()
 
     /** The words of the loaded range in reading order, for drawing. */
@@ -142,13 +170,18 @@ class RecitationSession(
     val skippedWords: StateFlow<Set<WordKey>> = mutableSkippedWords.asStateFlow()
 
     /** The ayah just finished in hide-words mode, waiting for [grade]; null when none waits. */
-    val gradePrompt: StateFlow<GradePrompt?> = mutableGradePrompt.asStateFlow()
+    val gradePrompt: StateFlow<GradePrompt?> = gradePrompts.first
 
     /** What went wrong with each flagged word, for the card that opens on a tap. */
     val wordProblems: StateFlow<Map<WordKey, WordProblem>> = mutableWordProblems.asStateFlow()
 
     /** The skipped and wrong words of each ayah that has any, in reading order. */
     val reviews: StateFlow<Map<AyahRef, List<WordReview>>> = mutableReviews.asStateFlow()
+
+    // The first and the latest phoneme onset heard in this run, in seconds. The span between them
+    // is the speech heard, so silence before the first word does not count. Guarded by [lock].
+    private var firstOnsetSeconds: Float? = null
+    private var latestOnsetSeconds = 0f
 
     private var tracker: Tracker? = null
     private var wordKeys: List<WordKey> = emptyList()
@@ -187,11 +220,6 @@ class RecitationSession(
     private var awaitingFirstConfirmedWord = false
     private var userSkippedContinuationAyah = false
 
-    /** Why the last run ended in [RecitationPhase.Error], for diagnostics and tests. */
-    @Volatile
-    var lastFailure: Exception? = null
-        private set
-
     private var recognitionJob: Job? = null
     @Volatile private var activeInput: TrackerInput? = null
 
@@ -206,23 +234,17 @@ class RecitationSession(
      */
     suspend fun load(ayahs: List<AyahRef>) {
         stopAndWait()
+        failures.clear()
         // Reading the reference phonemes can parse a large file the first time, so it must not
         // run on the caller's thread, which is the UI thread in the app.
-        val loaded =
-            try {
-                withContext(Dispatchers.Default) { readAyahs(ayahs) }
-            } catch (problem: IllegalStateException) {
-                // The speech files could not be prepared; the bar shows the error line.
-                lastFailure = problem
-                null
-            }
+        val loaded = failures.reading { withContext(Dispatchers.Default) { readAyahs(ayahs) } }
         if (loaded == null) {
-            synchronized(lock) { clearLoaded() }
-            mutablePhase.value = RecitationPhase.Error
+            endLoadWithError()
             return
         }
         val (referenceWords, displayWords) = loaded
-        val newTracker = trackerFactory.create(TrackerConfig.fromSpeed(mutableSpeed.value))
+        val newTracker =
+            trackerFactory.create(TrackerConfig.fromStrictness(mutableStrictness.value))
         newTracker.load(referenceWords, startIndex = 0)
         synchronized(lock) {
             tracker = newTracker
@@ -243,7 +265,7 @@ class RecitationSession(
             listenedIndexes = mutableSetOf()
             continuationIndex = null
             continuationExpectedAyah = null
-            mutableGradePrompt.value = null
+            gradePrompts.clear()
             mutableWords.value = displayWords
             mutableStatus.value = null
             mutableHint.value = null
@@ -253,14 +275,31 @@ class RecitationSession(
     }
 
     /**
-     * Returns the reference and display words of [ayahs], or null when an ayah has no reference.
+     * Ends a load that failed before the session could read its words, for example the revision
+     * queue or a page lookup in the controller. The loaded words are dropped and the bar shows
+     * [failure].
      */
-    private suspend fun readAyahs(ayahs: List<AyahRef>): Pair<List<ReferenceWord>, List<Word>>? {
+    fun failLoad(failure: ReciteFailure) {
+        stop()
+        failures.record(failure)
+        endLoadWithError()
+    }
+
+    private fun endLoadWithError() {
+        synchronized(lock) { clearLoaded() }
+        mutablePhase.value = RecitationPhase.Error
+    }
+
+    /**
+     * Returns the reference and display words of [ayahs]. An ayah without reference text fails the
+     * read, so a missing reference is never taken for the end of the Quran.
+     */
+    private suspend fun readAyahs(ayahs: List<AyahRef>): Pair<List<ReferenceWord>, List<Word>> {
         val referenceWords = mutableListOf<ReferenceWord>()
         val displayWords = mutableListOf<Word>()
         for (ayah in ayahs) {
             val reference = referencePhonemes.forAyah(ayah.surah, ayah.ayah)
-            if (reference.isEmpty()) return null
+            check(reference.isNotEmpty()) { "There is no recitation text for $ayah." }
             referenceWords += reference
             displayWords += quranText.wordsOfAyah(ayah)
         }
@@ -273,6 +312,7 @@ class RecitationSession(
      */
     fun start() {
         if (mutablePhase.value == RecitationPhase.Listening || tracker == null) return
+        failures.clear()
         val previousRun = recognitionJob
         mutablePhase.value = RecitationPhase.Listening
         recognitionJob =
@@ -386,7 +426,7 @@ class RecitationSession(
         listenedIndexes.clear()
         continuationIndex = null
         continuationExpectedAyah = null
-        mutableGradePrompt.value = null
+        gradePrompts.clear()
         durationFindings = emptyMap()
         substitutionFindings = emptyMap()
         greenAyahsReported.clear()
@@ -399,11 +439,14 @@ class RecitationSession(
     private fun hasResults(): Boolean =
         trackerStates.any { it != WordState.Neutral } || mutableStatus.value != null
 
-    /** Sets how eager the tracker is, 0 patient to 1 eager; applies to the next audio heard. */
-    fun setSpeed(speed: Float) {
-        val clamped = speed.coerceIn(0f, 1f)
-        mutableSpeed.value = clamped
-        synchronized(lock) { tracker?.setConfig(TrackerConfig.fromSpeed(clamped)) }
+    /**
+     * Sets how strictly each word must match, 0 lenient to 1 strict; applies to the next audio
+     * heard.
+     */
+    fun setStrictness(strictness: Float) {
+        val clamped = strictness.coerceIn(0f, 1f)
+        mutableStrictness.value = clamped
+        synchronized(lock) { tracker?.setConfig(TrackerConfig.fromStrictness(clamped)) }
     }
 
     /**
@@ -416,7 +459,7 @@ class RecitationSession(
             if (mutableHifz.value == enabled) return
             mutableHifz.value = enabled
             revealedIndexes.clear()
-            mutableGradePrompt.value = null
+            gradePrompts.clear()
             mutableHint.value = null
             publishStates()
         }
@@ -481,16 +524,10 @@ class RecitationSession(
     }
 
     /**
-     * Sends [grade] for the ayah waiting in [gradePrompt] to the revision schedule and clears the
-     * prompt. Returns the ayah that was graded, or null when none was waiting.
+     * Sends [grade] for the ayah waiting in [gradePrompt] to the revision schedule. Returns the
+     * ayah that was graded, or null when none was waiting.
      */
-    suspend fun grade(grade: AyahGrade): AyahRef? {
-        val prompt =
-            synchronized(lock) { mutableGradePrompt.value.also { mutableGradePrompt.value = null } }
-        if (prompt == null) return null
-        gradeSink(prompt.ayah, grade)
-        return prompt.ayah
-    }
+    suspend fun grade(grade: AyahGrade): AyahRef? = gradePrompts.grade(grade)
 
     /** Must be called with [lock] held. */
     private fun firstOpenIndex(): Int? = trackerStates.indices.firstOrNull { !isResolved(it) }
@@ -515,12 +552,17 @@ class RecitationSession(
         val source =
             try {
                 phonemeSourceFactory()
-            } catch (problem: IllegalStateException) {
-                // The speech files could not be put in place; the screen shows the error line.
-                failListening(problem)
+            } catch (_: IllegalStateException) {
+                // The speech files could not be put in place; the strip says so.
+                failListening(ReciteFailure.RecitationFiles)
                 (input as? AutoCloseable)?.close()
                 return
             }
+        synchronized(lock) {
+            firstOnsetSeconds = null
+            latestOnsetSeconds = 0f
+            publishStates()
+        }
         try {
             while (true) {
                 val block = input.nextBlock() ?: break
@@ -528,10 +570,15 @@ class RecitationSession(
             }
             handle(source.finish())
             closePendingWords()
-        } catch (problem: SecurityException) {
-            failListening(problem)
-        } catch (problem: IllegalStateException) {
-            failListening(problem)
+        } catch (problem: CancellationException) {
+            throw problem
+        } catch (_: MicrophoneFailure) {
+            failListening(ReciteFailure.Microphone)
+        } catch (_: SecurityException) {
+            failListening(ReciteFailure.Microphone)
+        } catch (_: IllegalStateException) {
+            // The speech process stopped while the user was reciting.
+            failListening(ReciteFailure.RecitationFiles)
         } finally {
             source.close()
             (input as? AutoCloseable)?.close()
@@ -541,14 +588,18 @@ class RecitationSession(
         }
     }
 
-    private fun failListening(problem: Exception) {
-        // The microphone is the only expected cause; the screen shows one message for it.
-        lastFailure = problem
+    private fun failListening(failure: ReciteFailure) {
+        failures.record(failure)
         mutablePhase.value = RecitationPhase.Error
     }
 
     private suspend fun handle(phonemes: List<PhonemeEvent>) {
         if (phonemes.isEmpty()) return
+        // Set before the events are applied, because the notice is published with them.
+        synchronized(lock) {
+            if (firstOnsetSeconds == null) firstOnsetSeconds = phonemes.minOf { it.onsetSeconds }
+            latestOnsetSeconds = phonemes.maxOf { it.onsetSeconds }
+        }
         applyTrackerEvents { it.onPhonemes(phonemes) }
         extendWhenNearTheEnd()
     }
@@ -572,26 +623,25 @@ class RecitationSession(
         notifications.forEach { notification -> notification() }
     }
 
-    // Reading the next ayahs happens off the lock, because it can touch the database.
+    // Reading the next ayahs happens off the lock, because it can touch the database. A failed read
+    // appends nothing, so the next extension tries again; only an empty answer means the Quran
+    // ended.
     private suspend fun extendWhenNearTheEnd() {
         val lastLoaded = synchronized(lock) { if (isNearTheEnd()) wordKeys.lastOrNull() else null }
         if (lastLoaded == null) return
-        val following = nextAyahs(AyahRef(lastLoaded.surah, lastLoaded.ayah))
+        val following = failures.reading {
+            nextAyahs(AyahRef(lastLoaded.surah, lastLoaded.ayah))
+        }
         val loaded =
-            try {
-                readAyahs(following)
-            } catch (problem: IllegalStateException) {
-                lastFailure = problem
-                null
-            }
+            if (following.isNullOrEmpty()) null else failures.reading { readAyahs(following) }
         synchronized(lock) {
             // A reveal button can ask for more words while the microphone loop does too, and a new
             // load can replace the words meanwhile: only the call that still sees the same last
             // word may append.
             if (wordKeys.lastOrNull() != lastLoaded) return
-            if (loaded == null || loaded.first.isEmpty()) {
+            if (following != null && following.isEmpty()) {
                 nothingToAppend = true
-            } else {
+            } else if (loaded != null) {
                 appendLoaded(loaded.first, loaded.second)
             }
         }
@@ -754,6 +804,10 @@ class RecitationSession(
                 substitutionFindings,
                 correctedIndexes,
             )
+        val heardSeconds = latestOnsetSeconds - (firstOnsetSeconds ?: latestOnsetSeconds)
+        mutableNotAtExpectedPlace.value =
+            heardSeconds >= HINT_AFTER_HEARD_SECONDS &&
+                trackerStates.none { it == WordState.Confirmed }
     }
 
     // The word being said now: the first word not yet said, or while the user goes back over
@@ -808,13 +862,13 @@ class RecitationSession(
     // the user is asked, and nothing is sent to the schedule until they answer.
     private fun finishHifzAyah(ayah: AyahRef, indexes: List<Int>): List<suspend () -> Unit> {
         if (indexes.any { it in revealedIndexes }) {
-            mutableGradePrompt.value = GradePrompt(ayah, suggested = null)
+            gradePrompts.ask(GradePrompt(ayah, suggested = null))
             return emptyList()
         }
         val skipCount = indexes.count {
             trackerStates[it] == WordState.Wrong || it in skippedIndexes
         }
-        mutableGradePrompt.value = GradePrompt(ayah, HifzRules.suggestedGrade(skipCount))
+        gradePrompts.ask(GradePrompt(ayah, HifzRules.suggestedGrade(skipCount)))
         return listOf { progressEvents.hifzCompleted(ayah, skipCount) }
     }
 
@@ -845,10 +899,17 @@ class RecitationSession(
         mutableReviews.value = emptyMap()
         mutableWordProblems.value = emptyMap()
         mutableSkippedWords.value = emptySet()
+        mutableNotAtExpectedPlace.value = false
     }
 
     companion object {
-        const val DEFAULT_SPEED = 0.5f
+        const val DEFAULT_STRICTNESS = 0.5f
+
+        /**
+         * Seconds of audio with phonemes heard in one run before the strip asks the user to start
+         * from the ayah on screen, if no word is matched by then.
+         */
+        const val HINT_AFTER_HEARD_SECONDS = 8f
 
         /** More words are loaded when fewer than this many are left to recite. */
         const val EXTEND_BELOW_WORDS = 15

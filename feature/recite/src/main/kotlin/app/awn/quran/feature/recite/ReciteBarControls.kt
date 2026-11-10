@@ -27,7 +27,7 @@ internal fun ReciteBarControls(
     onClose: () -> Unit,
 ) {
     val session = controller.session
-    val speed by session.speed.collectAsState()
+    val strictness by session.strictness.collectAsState()
     val hideWords by session.hifzEnabled.collectAsState()
     val phase by session.phase.collectAsState()
     val playback by controller.audioPlayer.state.collectAsState(initial = PlaybackState.Idle)
@@ -48,7 +48,11 @@ internal fun ReciteBarControls(
             tag = RECITE_BAR_CLOSE_TAG,
             colors = colors,
         )
-        SpeedButton(speed = speed, onSpeedChange = controller::setSpeed, colors = colors)
+        StrictnessButton(
+            strictness = strictness,
+            onStrictnessChange = controller::setStrictness,
+            colors = colors,
+        )
         BarToggleButton(
             icon = R.drawable.ic_recite_hide_words,
             description = stringResource(R.string.recite_hide_words),

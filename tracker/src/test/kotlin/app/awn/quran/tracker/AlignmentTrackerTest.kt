@@ -249,11 +249,11 @@ class AlignmentTrackerTest {
 
     @Test
     fun theOldSpeedValueMapsToTheThreeLevels() {
-        assertEquals(Strictness.Lenient, Strictness.fromSpeed(0f))
-        assertEquals(Strictness.Normal, Strictness.fromSpeed(0.5f))
-        assertEquals(Strictness.Strict, Strictness.fromSpeed(1f))
-        assertEquals(Strictness.Strict, Strictness.fromSpeed(7f))
-        assertEquals(Strictness.Lenient, Strictness.fromSpeed(-3f))
+        assertEquals(Strictness.Lenient, Strictness.fromStrictness(0f))
+        assertEquals(Strictness.Normal, Strictness.fromStrictness(0.5f))
+        assertEquals(Strictness.Strict, Strictness.fromStrictness(1f))
+        assertEquals(Strictness.Strict, Strictness.fromStrictness(7f))
+        assertEquals(Strictness.Lenient, Strictness.fromStrictness(-3f))
     }
 
     @Test

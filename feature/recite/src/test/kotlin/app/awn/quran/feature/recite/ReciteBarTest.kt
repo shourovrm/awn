@@ -175,12 +175,12 @@ class ReciteBarTest {
     }
 
     @Test
-    fun theSpeedPopupSetsTheSpeed() {
-        composeRule.onNodeWithTag(RECITE_BAR_SPEED_TAG).performClick()
+    fun theStrictnessPopupSetsTheStrictness() {
+        composeRule.onNodeWithTag(RECITE_BAR_STRICTNESS_TAG).performClick()
         composeRule.onNodeWithText("Strict").performClick()
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            fixture.controller.session.speed.value == 1f
+            fixture.controller.session.strictness.value == 1f
         }
     }
 

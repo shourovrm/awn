@@ -38,15 +38,15 @@ import kotlin.math.abs
 
 internal const val DISABLED_ALPHA = 0.38f
 
-// The speeds the popup offers, one for each strictness level of the tracker (Strictness.fromSpeed):
-// Lenient, Normal and Strict.
-private val speedSteps = listOf(0f, 0.5f, 1f)
+// The strictness levels the popup offers, one for each level of the tracker
+// (TrackerConfig.fromStrictness): Lenient, Normal and Strict.
+private val strictnessSteps = listOf(0f, 0.5f, 1f)
 
-private val speedLabels =
+private val strictnessLabels =
     listOf(
-        R.string.recite_speed_slowest,
-        R.string.recite_speed_normal,
-        R.string.recite_speed_fastest,
+        R.string.recite_strictness_lenient,
+        R.string.recite_strictness_normal,
+        R.string.recite_strictness_strict,
     )
 
 @Composable
@@ -82,15 +82,19 @@ internal fun MicrophoneButton(
 }
 
 @Composable
-internal fun SpeedButton(speed: Float, onSpeedChange: (Float) -> Unit, colors: ReciteBarColors) {
+internal fun StrictnessButton(
+    strictness: Float,
+    onStrictnessChange: (Float) -> Unit,
+    colors: ReciteBarColors,
+) {
     var open by remember { mutableStateOf(false) }
-    val nearestStep = speedSteps.indices.minBy { abs(speedSteps[it] - speed) }
+    val nearestStep = strictnessSteps.indices.minBy { abs(strictnessSteps[it] - strictness) }
     Box {
         BarIconButton(
-            icon = R.drawable.ic_recite_speed,
-            description = stringResource(R.string.recite_speed),
+            icon = R.drawable.ic_recite_strictness,
+            description = stringResource(R.string.recite_strictness),
             onClick = { open = true },
-            tag = RECITE_BAR_SPEED_TAG,
+            tag = RECITE_BAR_STRICTNESS_TAG,
             colors = colors,
         )
         DropdownMenu(
@@ -98,13 +102,13 @@ internal fun SpeedButton(speed: Float, onSpeedChange: (Float) -> Unit, colors: R
             onDismissRequest = { open = false },
             containerColor = Awn.field.background,
         ) {
-            // Fastest on top: the popup reads from faster down to slower as a vertical scale.
-            for (step in speedSteps.indices.reversed()) {
-                SpeedChoice(
-                    label = stringResource(speedLabels[step]),
+            // Strictest on top: the popup reads from strict down to lenient as a vertical scale.
+            for (step in strictnessSteps.indices.reversed()) {
+                StrictnessChoice(
+                    label = stringResource(strictnessLabels[step]),
                     selected = step == nearestStep,
                     onClick = {
-                        onSpeedChange(speedSteps[step])
+                        onStrictnessChange(strictnessSteps[step])
                         open = false
                     },
                 )
@@ -114,7 +118,7 @@ internal fun SpeedButton(speed: Float, onSpeedChange: (Float) -> Unit, colors: R
 }
 
 @Composable
-private fun SpeedChoice(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun StrictnessChoice(label: String, selected: Boolean, onClick: () -> Unit) {
     val field = Awn.field
     Row(
         Modifier.defaultMinSize(minHeight = AwnSpacing.touchTarget)

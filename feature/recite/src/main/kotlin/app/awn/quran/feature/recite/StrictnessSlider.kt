@@ -33,7 +33,7 @@ private val thumbShape = RoundedCornerShape(AwnSpacing.sliderThumbCorner)
  */
 @OptIn(ExperimentalMaterial3Api::class) // Custom thumb and track slots are still experimental.
 @Composable
-fun SpeedSlider(
+fun StrictnessSlider(
     value: Float,
     onValueChange: (Float) -> Unit,
     onValueChangeFinished: () -> Unit,

@@ -1,5 +1,6 @@
 package app.awn.quran.feature.recite
 
+import android.database.sqlite.SQLiteException
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -20,6 +21,7 @@ import app.awn.quran.tracker.TrackerFactory
 import app.awn.quran.tracker.TrackerInput
 import app.awn.quran.tracker.WordProblem
 import app.awn.quran.tracker.WordState
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -107,11 +109,13 @@ class ReciteController(
     private val mutableOpenPage = MutableStateFlow<Int?>(null)
     private val mutableNextPageAyah = MutableStateFlow<AyahRef?>(null)
 
-    // The current word changes many times a minute; the pages of its ayah are read once.
-    private val pagesOfAyah = mutableMapOf<AyahRef, AyahPages>()
+    // The current word changes many times a minute; the pages of its ayah are read once. Read from
+    // several coroutines of [scope], which may run on several threads.
+    private val pagesOfAyah = ConcurrentHashMap<AyahRef, AyahPages>()
 
-    // The ayahs still to revise in this run, in reading order; only touched on the controller's
-    // scope.
+    // The ayahs still to revise in this run, in reading order. The grade that moves the run on and
+    // the start of a revision run both change it, so each holds [revisionLock] while it does.
+    private val revisionLock = Any()
     private var revisionQueueLeft: List<AyahRef> = emptyList()
     private var loadJob: Job? = null
 
@@ -173,8 +177,10 @@ class ReciteController(
     val nextPageAyah: StateFlow<AyahRef?> = mutableNextPageAyah.asStateFlow()
 
     init {
-        // The settings page and the bar both write the speed; the session follows it.
-        scope.launch { settings.speed.distinctUntilChanged().collect { session.setSpeed(it) } }
+        // The settings page and the bar both write the strictness; the session follows it.
+        scope.launch {
+            settings.strictness.distinctUntilChanged().collect { session.setStrictness(it) }
+        }
         scope.launch { audioPlayer.state.collect(::followAudioWhileListeningOnward) }
         scope.launch {
             combine(session.currentWord, mutableOpenPage, ::Pair).collectLatest { (word, page) ->
@@ -318,10 +324,15 @@ class ReciteController(
             previous?.cancelAndJoin()
             // Before the settings read of [beforeLoad], so the model starts loading at once.
             speech.prepare()
-            beforeLoad()
-            session.load(boundedAyahs ?: ayahsFrom(ayah))
-            mutableOpenPage.value =
-                if (boundedAyahs == null) quranText.pageOf(ayah, pageScript) else null
+            try {
+                beforeLoad()
+                session.load(boundedAyahs ?: ayahsFrom(ayah))
+                mutableOpenPage.value =
+                    if (boundedAyahs == null) quranText.pageOf(ayah, pageScript) else null
+            } catch (_: SQLiteException) {
+                // The bar shows the error line instead of an empty recite bar.
+                session.failLoad(ReciteFailure.QuranText)
+            }
         }
     }
 
@@ -336,8 +347,11 @@ class ReciteController(
         mutableRevising.value = true
         runActive = true
         load(ayah) {
-            revisionQueueLeft = selectRevisionQueue(revisionQueue.dueAyahs(), ayah, limit)
-            mutableRevisionRemaining.value = revisionQueueLeft.size
+            val due = revisionQueue.dueAyahs()
+            synchronized(revisionLock) {
+                revisionQueueLeft = selectRevisionQueue(due, ayah, limit)
+                mutableRevisionRemaining.value = revisionQueueLeft.size
+            }
             session.setHifzEnabled(true)
         }
     }
@@ -374,20 +388,21 @@ class ReciteController(
     }
 
     private fun continueRevisionAfter(graded: AyahRef) {
-        revisionQueueLeft = revisionQueueLeft - graded
-        mutableRevisionRemaining.value = revisionQueueLeft.size
-        val next = revisionQueueLeft.firstOrNull { it > graded } ?: revisionQueueLeft.firstOrNull()
-        if (next == null) {
-            mutableRevising.value = false
-            return
+        synchronized(revisionLock) {
+            revisionQueueLeft = revisionQueueLeft - graded
+            mutableRevisionRemaining.value = revisionQueueLeft.size
+            val next =
+                revisionQueueLeft.firstOrNull { it > graded } ?: revisionQueueLeft.firstOrNull()
+            if (next == null) {
+                mutableRevising.value = false
+                return
+            }
+            val isLoaded = session.words.value.any { AyahRef(it.key.surah, it.key.ayah) == next }
+            // An ayah later on the loaded stretch needs no new load: the user is on the way to it.
+            if (next > graded && isLoaded) return
+            onOpenAyah(next)
+            load(next)
         }
-        // An ayah later on the loaded stretch needs no new load: the user is already on the way.
-        val alreadyLoaded =
-            next > graded &&
-                session.words.value.any { it.key.surah == next.surah && it.key.ayah == next.ayah }
-        if (alreadyLoaded) return
-        onOpenAyah(next)
-        load(next)
     }
 
     /**
@@ -665,9 +680,9 @@ class ReciteController(
     // The settings are the single source of truth: the session follows them (see init), so a stale
     // first read of the store can never overwrite a choice the user just made.
 
-    /** Sets the speed and keeps it for next time. */
-    fun setSpeed(speed: Float) {
-        scope.launch { settings.setSpeed(speed) }
+    /** Sets the strictness and keeps it for next time. */
+    fun setStrictness(strictness: Float) {
+        scope.launch { settings.setStrictness(strictness) }
     }
 
     /**

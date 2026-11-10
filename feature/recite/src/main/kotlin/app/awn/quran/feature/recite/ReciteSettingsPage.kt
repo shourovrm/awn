@@ -34,12 +34,13 @@ fun ReciteSettingsPage(
     memorisedAfterRow: @Composable () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
-    val storedSpeed by settings.speed.collectAsState(initial = RecitationSession.DEFAULT_SPEED)
+    val storedStrictness by
+        settings.strictness.collectAsState(initial = RecitationSession.DEFAULT_STRICTNESS)
     val hifzEnabled by settings.hifzEnabled.collectAsState(initial = false)
     val hintEnabled by settings.hintEnabled.collectAsState(initial = true)
 
     // The slider follows the finger at once and writes to storage only when the finger lifts.
-    var draggedSpeed by remember { mutableStateOf<Float?>(null) }
+    var draggedStrictness by remember { mutableStateOf<Float?>(null) }
 
     Column(modifier) {
         SettingsSwitchRow(
@@ -57,12 +58,12 @@ fun ReciteSettingsPage(
         )
         memorisedAfterRow()
         FollowPaceRow(
-            value = draggedSpeed ?: storedSpeed,
-            onValueChange = { draggedSpeed = it },
+            value = draggedStrictness ?: storedStrictness,
+            onValueChange = { draggedStrictness = it },
             onValueChangeFinished = {
-                val finalSpeed = draggedSpeed ?: return@FollowPaceRow
-                scope.launch { settings.setSpeed(finalSpeed) }
-                draggedSpeed = null
+                val finalStrictness = draggedStrictness ?: return@FollowPaceRow
+                scope.launch { settings.setStrictness(finalStrictness) }
+                draggedStrictness = null
             },
         )
     }
@@ -86,7 +87,7 @@ private fun FollowPaceRow(
             style = AwnTypography.small,
             color = Awn.field.mutedContent,
         )
-        SpeedSlider(
+        StrictnessSlider(
             value = value,
             onValueChange = onValueChange,
             onValueChangeFinished = onValueChangeFinished,
