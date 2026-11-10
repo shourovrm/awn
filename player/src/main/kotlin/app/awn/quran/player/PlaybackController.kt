@@ -35,8 +35,8 @@ class PlaybackController(
     private class Session(
         val reciterId: String,
         val schedule: PlaySchedule,
-        /** The word to play alone, or null to play every ayah in full. */
-        val singleWordPosition: Int?,
+        /** The words to play alone, first to last, or null to play every ayah in full. */
+        val words: IntRange?,
     ) {
         lateinit var position: PlaySchedule.Position
 
@@ -91,13 +91,16 @@ class PlaybackController(
                 return
             }
         val schedule = PlaySchedule(ayahs, cumulative = mutableOptions.value.cumulative)
-        beginSession(Session(reciterId, schedule, singleWordPosition = null))
+        beginSession(Session(reciterId, schedule, words = null))
         startCurrentTurn()
     }
 
-    suspend fun playWord(reciterId: String, ayah: AyahRef, position: Int) {
+    suspend fun playWord(reciterId: String, ayah: AyahRef, position: Int) =
+        playWords(reciterId, ayah, position, position)
+
+    suspend fun playWords(reciterId: String, ayah: AyahRef, first: Int, last: Int) {
         val schedule = PlaySchedule(listOf(ayah), cumulative = false, withBasmalah = false)
-        beginSession(Session(reciterId, schedule, singleWordPosition = position))
+        beginSession(Session(reciterId, schedule, words = first..last))
         startCurrentTurn()
     }
 
@@ -253,7 +256,7 @@ class PlaybackController(
 
     /** The options the schedule follows; a single word repeats itself but never its "range". */
     private fun effectiveOptions(active: Session): PlaybackOptions =
-        if (active.singleWordPosition == null) {
+        if (active.words == null) {
             mutableOptions.value
         } else {
             mutableOptions.value.copy(repeatRange = 1)
@@ -302,7 +305,7 @@ class PlaybackController(
         val timeline = WordTimeline(audio.words)
         val window =
             windowFor(active, audio, timeline)
-                ?: return "No word timing for ${active.singleWordPosition} of ${turn.ayah}"
+                ?: return "No word timing for words ${active.words} of ${turn.ayah}"
         currentFile = CurrentFile(audio, timeline, window, turn)
         silenceEndsAtMs = null
         engine.setSpeed(mutableOptions.value.speed)
@@ -319,18 +322,29 @@ class PlaybackController(
         audio: ResolvedAudio,
         timeline: WordTimeline,
     ): PlayWindow? {
-        val wordPosition = active.singleWordPosition ?: return PlayWindow(0L, null)
-        return timeline.timingOf(wordPosition)?.let { wordWindow(it, audio.durationMs) }
+        val words = active.words ?: return PlayWindow(0L, null)
+        val first = timeline.timingOf(words.first)
+        val last = timeline.timingOf(words.last)
+        return if (first == null || last == null) {
+            null
+        } else {
+            wordWindow(first, last, audio.durationMs)
+        }
     }
 
-    private fun wordWindow(timing: WordTiming, fileDurationMs: Long?): PlayWindow? {
-        val startMs = timing.startMs.toLong().coerceAtLeast(0L)
-        val endMs = minOf(timing.endMs.toLong(), fileDurationMs ?: Long.MAX_VALUE)
+    /** From the start of [first] to the end of [last]; both may be the same word. */
+    private fun wordWindow(
+        first: WordTiming,
+        last: WordTiming,
+        fileDurationMs: Long?,
+    ): PlayWindow? {
+        val startMs = first.startMs.toLong().coerceAtLeast(0L)
+        val endMs = minOf(last.endMs.toLong(), fileDurationMs ?: Long.MAX_VALUE)
         return if (endMs > startMs) PlayWindow(startMs, endMs) else null
     }
 
-    /** The running session when it plays a range of ayahs, not a single word. */
-    private fun rangeSession(): Session? = session?.takeIf { it.singleWordPosition == null }
+    /** The running session when it plays a range of ayahs, not words. */
+    private fun rangeSession(): Session? = session?.takeIf { it.words == null }
 
     /** Drops what is loading now and runs [block] on the controller's thread. */
     private fun restartSession(block: suspend () -> Unit) {
@@ -392,7 +406,7 @@ class PlaybackController(
     private fun silenceAfter(finished: Turn, active: Session): Long {
         val factor = mutableOptions.value.pauseAfterAyah.lengthFactor
         if (factor == 0.0 || finished.kind != TurnKind.Ayah) return 0L
-        if (active.singleWordPosition != null || wholeSurah()) return 0L
+        if (active.words != null || wholeSurah()) return 0L
         val file = currentFile ?: return 0L
         val fileMs = file.audio.durationMs ?: engine.durationMs() ?: engine.positionMs()
         val playedMs = fileMs / mutableOptions.value.speed
@@ -462,7 +476,7 @@ class PlaybackController(
     @Suppress("ReturnCount") // Guard clauses: each reason the engine must not move on by itself.
     private suspend fun sourceAfterCurrent(active: Session): AudioSource? {
         val file = currentFile ?: return null
-        if (active.singleWordPosition != null) return null
+        if (active.words != null) return null
         val options = effectiveOptions(active)
         if (file.turn.kind == TurnKind.Ayah && silenceAfter(file.turn, active) > 0L) return null
         val following =

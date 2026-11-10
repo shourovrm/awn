@@ -53,8 +53,8 @@ internal class UnitPlace(val track: LearnTrack, val number: Int, val next: Track
 /** What the unit screen does when the user leaves it, finishes it or moves between its pages. */
 internal class UnitActions(
     val onBack: () -> Unit,
-    /** Called once, when the closing page first shows; [rightCount] counts right first answers. */
-    val onFinished: (rightCount: Int) -> Unit,
+    /** Called once, when the closing page first shows with every check answered. */
+    val onFinished: (answers: UnitAnswers) -> Unit,
     val onNextUnit: (TrackUnit) -> Unit,
     /** Called with the page index each time a reading or check page is shown. */
     val onPageChange: (page: Int) -> Unit = {},
@@ -98,6 +98,9 @@ internal fun UnitScreen(
     }
     val practiceAgain =
         practiceAgainAction(pages, pagerState, scope) { practiceSeed = Random.nextLong() }
+    val backToCheck: (Int) -> Unit = { checkIndex ->
+        scope.launch { pagerState.animateScrollToPage(pageOfCheck(pages, checkIndex)) }
+    }
     ReportPage(pagerState, pages, lesson.id, answers, text.checks, actions)
     Column(modifier = modifier.fillMaxSize()) {
         PagerBar(
@@ -126,9 +129,15 @@ internal fun UnitScreen(
                 actions = actions,
                 onPracticeAgain = practiceAgain,
                 onContinue = { scope.launch { pagerState.animateScrollToPage(index + 1) } },
+                onCheckLeft = backToCheck,
             )
         }
     }
+}
+
+/** The pager page that shows the check with [checkIndex]. */
+private fun pageOfCheck(pages: List<UnitPage>, checkIndex: Int): Int = pages.indexOfFirst {
+    it is UnitPage.Check && it.index == checkIndex
 }
 
 /** Draws a fresh practice run and shows its page; null when the unit has no practice page. */
@@ -147,8 +156,9 @@ private fun practiceAgainAction(
 }
 
 /**
- * Tells the caller which page is on screen. The closing page is reported on every visit, so a unit
- * started again ends finished too; the finished step is recorded once.
+ * Tells the caller which page is on screen. The closing page ends the unit only when every check is
+ * answered; it is reported on every such visit, so a unit started again ends finished too. The
+ * finished step is recorded once.
  */
 @Composable
 private fun ReportPage(
@@ -165,10 +175,11 @@ private fun ReportPage(
             actions.onPageChange(pagerState.currentPage)
             return@LaunchedEffect
         }
+        if (answers.unanswered(checks.size).isNotEmpty()) return@LaunchedEffect
         actions.onDonePageShown()
         if (!finishReported) {
             finishReported = true
-            actions.onFinished(answers.rightCount(checks))
+            actions.onFinished(answers)
         }
     }
 }
@@ -185,6 +196,7 @@ private fun UnitPageContent(
     actions: UnitActions,
     onPracticeAgain: (() -> Unit)?,
     onContinue: () -> Unit,
+    onCheckLeft: (Int) -> Unit,
 ) {
     val pageModifier =
         Modifier.fillMaxSize()
@@ -201,15 +213,48 @@ private fun UnitPageContent(
                 onChoose = { onAnswersChange(answers.choose(page.index, it)) },
                 modifier = pageModifier,
             )
-        UnitPage.Done ->
-            DonePage(
-                rightCount = answers.rightCount(checks),
-                checkCount = checks.size,
-                place = place,
-                actions = actions,
-                onPracticeAgain = onPracticeAgain,
-                modifier = pageModifier,
-            )
+        UnitPage.Done -> {
+            val checksLeft = answers.unanswered(checks.size)
+            if (checksLeft.isEmpty()) {
+                DonePage(
+                    rightCount = answers.rightCount(checks),
+                    checkCount = checks.size,
+                    place = place,
+                    actions = actions,
+                    onPracticeAgain = onPracticeAgain,
+                    modifier = pageModifier,
+                )
+            } else {
+                ChecksLeftPage(
+                    checksLeft = checksLeft,
+                    onCheckLeft = { onCheckLeft(checksLeft.first()) },
+                    modifier = pageModifier,
+                )
+            }
+        }
+    }
+}
+
+/** The closing page while checks are unanswered: which ones, and a way back to the first. */
+@Composable
+private fun ChecksLeftPage(checksLeft: List<Int>, onCheckLeft: () -> Unit, modifier: Modifier) {
+    Column(
+        modifier,
+        verticalArrangement = Arrangement.spacedBy(AwnSpacing.medium, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = stringResource(R.string.unit_checks_left_title),
+            style = AwnTypography.title,
+            color = Awn.field.content,
+        )
+        val numbers = checksLeft.joinToString { (it + 1).toString() }
+        MutedLine(stringResource(R.string.unit_checks_left, numbers))
+        AwnButton(
+            label = stringResource(R.string.unit_back_to_check, checksLeft.first() + 1),
+            onClick = onCheckLeft,
+            modifier = Modifier.fillMaxWidth().testTag(UNIT_CHECK_LEFT_TAG),
+        )
     }
 }
 
@@ -346,3 +391,4 @@ internal fun trackName(track: LearnTrack): String =
 internal const val UNIT_PRACTICE_AGAIN_TAG = "unit-practice-again"
 internal const val UNIT_PAGER_TAG = "unit-pager"
 internal const val UNIT_NEXT_TAG = "unit-next"
+internal const val UNIT_CHECK_LEFT_TAG = "unit-check-left"

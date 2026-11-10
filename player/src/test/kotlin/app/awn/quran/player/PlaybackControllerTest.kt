@@ -157,6 +157,22 @@ class PlaybackControllerTest {
     }
 
     @Test
+    fun wordRangeStartsAtFirstWordAndStopsAtLastWordEnd() = runTest {
+        val controller = controller()
+        controller.playWords("alafasy", AyahRef(1, 1), 2, 3)
+        assertEquals(500L, engine.starts.single().startMs)
+        assertEquals(1500L, engine.starts.single().stopAtMs)
+    }
+
+    @Test
+    fun wordRangeWithoutTimingOfItsLastWordIsAnError() = runTest {
+        val controller = controller()
+        controller.playWords("alafasy", AyahRef(1, 1), 2, 9)
+        assertTrue(controller.state.value is PlaybackState.Error)
+        assertTrue(engine.starts.isEmpty())
+    }
+
+    @Test
     fun wordSeekWithoutTimingIsAnError() = runTest {
         val controller = controller()
         controller.playWord("alafasy", AyahRef(1, 1), 9)

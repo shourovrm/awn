@@ -28,20 +28,28 @@ class LearnWordSound(
     private val catalogue: CatalogueModel,
 ) : WordSound {
 
-    override suspend fun play(word: WordKey) {
+    override suspend fun play(word: WordKey): Boolean =
         audioPlayer.playWordToEnd(
             wordReciterIdNow(),
             AyahRef(word.surah, word.ayah),
             word.wordPosition,
         )
+
+    /** The listening reciter's own recitation, so the words sound as the ayah is read. */
+    override suspend fun playRecitation(ayah: AyahRef, first: Int, last: Int): Boolean {
+        val reciterId = listeningReciterId.first()
+        if (!hasTimings(reciterId, ayah)) return false
+        return audioPlayer.playWordsToEnd(reciterId, ayah, first, last)
     }
 
     override suspend fun status(word: WordKey): WordSoundStatus {
         val reciterId = wordReciterIdNow()
-        val ayah = AyahRef(word.surah, word.ayah)
-        val hasTimings = reciters.ayahAudio(reciterId, ayah)?.words.orEmpty().isNotEmpty()
+        val hasTimings = hasTimings(reciterId, AyahRef(word.surah, word.ayah))
         return wordSoundStatusOf(hasTimings, timingPackOf(reciterId))
     }
+
+    private suspend fun hasTimings(reciterId: String, ayah: AyahRef): Boolean =
+        reciters.ayahAudio(reciterId, ayah)?.words.orEmpty().isNotEmpty()
 
     override fun download(packId: String) = catalogue.install(packId)
 

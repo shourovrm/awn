@@ -51,7 +51,7 @@ class LessonContentTest {
         val forbidden = listOf("app ", "detect", "checks your", "অ্যাপ", "যাচাই করে")
         val units = CourseContentReader.read(assets).inCourse(LessonCourse.Tajweed)
 
-        assertEquals(9, units.size)
+        assertEquals(7, units.size)
         units.forEach { unit ->
             listOf("en", "bn").forEach { languageCode ->
                 val text = textOf(unit.text(languageCode))

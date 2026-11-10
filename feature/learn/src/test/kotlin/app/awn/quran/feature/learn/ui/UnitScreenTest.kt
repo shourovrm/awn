@@ -14,6 +14,7 @@ import app.awn.quran.feature.learn.course.LearnTrack
 import app.awn.quran.feature.learn.course.PathState
 import app.awn.quran.feature.learn.course.TrackUnit
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,11 +43,7 @@ class UnitScreenTest {
 
     private val next = TrackUnit("letters-02", 2, "Letter shapes", PathState.Next)
 
-    @Test
-    fun aUnitShowsOnePageAtATimeAndCountsTheRightAnswers() {
-        val finished = mutableListOf<Int>()
-        val opened = mutableListOf<TrackUnit>()
-
+    private fun showUnit(finished: MutableList<Int>, opened: MutableList<TrackUnit>) {
         composeRule.setContent {
             AwnTheme(field = LearnField) {
                 UnitScreen(
@@ -56,12 +53,38 @@ class UnitScreenTest {
                     actions =
                         UnitActions(
                             onBack = {},
-                            onFinished = { finished += it },
+                            onFinished = { finished += it.rightCount(lesson.text("en").checks) },
                             onNextUnit = { opened += it },
                         ),
                 )
             }
         }
+    }
+
+    @Test
+    fun aUnitWithAnUnansweredCheckIsNotFinishedOnItsClosingPage() {
+        val finished = mutableListOf<Int>()
+        showUnit(finished, mutableListOf())
+
+        composeRule.onNodeWithContentDescription("Page 3").performClick()
+        composeRule.onNodeWithText("Not finished yet").assertIsDisplayed()
+        composeRule.onNodeWithText("Checks not answered: 1").assertIsDisplayed()
+        assertTrue(finished.isEmpty())
+
+        composeRule.onNodeWithTag(UNIT_CHECK_LEFT_TAG).performClick()
+        composeRule.onNodeWithText("Right").performClick()
+        composeRule.onNodeWithContentDescription("Page 3").performClick()
+        composeRule.onNodeWithText("Finished unit 1").assertIsDisplayed()
+
+        assertEquals(listOf(1), finished)
+    }
+
+    @Test
+    fun aUnitShowsOnePageAtATimeAndCountsTheRightAnswers() {
+        val finished = mutableListOf<Int>()
+        val opened = mutableListOf<TrackUnit>()
+        showUnit(finished, opened)
+
         composeRule.onNodeWithText("The Arabic letters").assertIsDisplayed()
         composeRule.onNodeWithText("1 of 3").assertIsDisplayed()
 
