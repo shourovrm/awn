@@ -9,9 +9,6 @@ import kotlinx.coroutines.flow.Flow
 /** The time one step took, as stored. */
 data class StepTimingRow(val kind: String, val millis: Long)
 
-/** The outcomes of one word's recent questions, for finding the words a user often forgets. */
-data class WordOutcomeRow(val item: String, val outcome: String)
-
 // One query per screen or per step; the DAO is the list of them.
 @Suppress("TooManyFunctions")
 @Dao
@@ -62,25 +59,27 @@ interface WordDao {
 
     @Insert suspend fun insertStep(step: LearnStepEntity)
 
-    /** The timings of the latest [limit] steps of every kind, oldest first. */
+    /**
+     * The timings of the latest [limit] steps of every kind, oldest first. A self-started quiz is
+     * left out: its speed says nothing about a session.
+     */
     @Query(
         "SELECT kind, millis FROM (SELECT id, kind, millis FROM learn_step " +
-            "ORDER BY id DESC LIMIT :limit) ORDER BY id ASC",
+            "WHERE is_own_quiz = 0 ORDER BY id DESC LIMIT :limit) ORDER BY id ASC",
     )
     suspend fun recentTimings(limit: Int): List<StepTimingRow>
 
+    /** Words first met at or after [since], in epoch milliseconds. */
+    @Query("SELECT COUNT(*) FROM word_card WHERE met_at >= :since")
+    suspend fun countWordsMetSince(since: Long): Int
+
+    /** Reviews due by date answered at or after [since]; a self-started quiz is not counted. */
     @Query(
-        "SELECT item, outcome FROM learn_step WHERE item_kind = '" +
-            StepItemKind.WORD +
-            "' AND question_type IS NOT NULL ORDER BY id ASC",
+        "SELECT COUNT(*) FROM learn_step WHERE kind = 'review' AND is_own_quiz = 0 " +
+            "AND at >= :since",
     )
-    suspend fun wordOutcomes(): List<WordOutcomeRow>
+    suspend fun countReviewsSince(since: Long): Int
 
-    @Insert suspend fun insertSessionLog(log: SessionLogEntity)
-
-    @Query("SELECT * FROM session_log ORDER BY id DESC LIMIT 1")
-    suspend fun latestSessionLog(): SessionLogEntity?
-
-    @Query("SELECT * FROM session_log ORDER BY id DESC")
-    fun observeSessionLogs(): Flow<List<SessionLogEntity>>
+    @Query("SELECT COUNT(*) FROM lesson_done WHERE done_at >= :since")
+    suspend fun countLessonsDoneSince(since: Long): Int
 }

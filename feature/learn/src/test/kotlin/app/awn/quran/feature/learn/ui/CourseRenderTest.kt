@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import app.awn.quran.core.data.WordKey
+import app.awn.quran.core.data.fsrs.FsrsRating
 import app.awn.quran.core.ui.theme.AwnTheme
 import app.awn.quran.feature.learn.LearnField
 import app.awn.quran.feature.learn.course.LearnTrack
@@ -12,11 +13,17 @@ import app.awn.quran.feature.learn.course.PathState
 import app.awn.quran.feature.learn.course.TrackSummary
 import app.awn.quran.feature.learn.course.TrackUnit
 import app.awn.quran.feature.learn.session.FrameLabel
+import app.awn.quran.feature.learn.session.IntervalLabel
+import app.awn.quran.feature.learn.session.IntervalUnit
 import app.awn.quran.feature.learn.session.ItemRef
-import app.awn.quran.feature.learn.session.PlanStep
+import app.awn.quran.feature.learn.session.Question
+import app.awn.quran.feature.learn.session.QuestionPrompt
+import app.awn.quran.feature.learn.session.QuestionType
+import app.awn.quran.feature.learn.session.QueueItem
+import app.awn.quran.feature.learn.session.RatingChoices
 import app.awn.quran.feature.learn.session.SessionFrame
 import app.awn.quran.feature.learn.session.SessionState
-import app.awn.quran.feature.learn.session.TodayPlan
+import app.awn.quran.feature.learn.session.TodayQueue
 import app.awn.quran.feature.learn.session.WordInfo
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -41,17 +48,18 @@ class CourseRenderTest {
             onTrack = {},
             onReadingProgress = {},
             onReviseAyahs = {},
-            onSessionMinutes = {},
+            onNewWordsPerDay = {},
             onSources = {},
             onDownloadMeanings = {},
             onLesson = {},
             onChangeChoices = {},
         )
 
-    private fun hubState(plan: TodayPlan) =
+    private fun hubState(queue: TodayQueue) =
         HubState(
-            plan = plan,
-            sessionMinutes = 10,
+            queue = queue,
+            minutes = 10,
+            newWordsPerDay = 10,
             path = emptyList(),
             lessonTitles = emptyMap(),
             triggerMeanings = emptyMap(),
@@ -66,20 +74,28 @@ class CourseRenderTest {
     @Test
     fun theHubShowsTodayAndStartsTheDay() {
         var starts = 0
-        val plan =
-            TodayPlan(
-                steps =
-                    List(10) { PlanStep.NewWord(rank = it + 1) } +
-                        List(3) { PlanStep.Review(ItemRef.Word(rank = 100 + it)) },
-                plannedSeconds = 600,
+        val queue =
+            TodayQueue(
+                lessonId = null,
+                repeating = emptyList(),
+                reviews =
+                    List(3) {
+                        QueueItem.Ask(
+                            ItemRef.Word(rank = 100 + it),
+                            dueMillis = 0,
+                            isRepeating = false,
+                        )
+                    },
+                newWords = (1..10).toList(),
             )
 
         composeRule.setContent {
             AwnTheme(field = LearnField) {
-                CourseHub(hubState(plan), noHubActions.withStart { starts += 1 })
+                CourseHub(hubState(queue), noHubActions.withStart { starts += 1 })
             }
         }
-        composeRule.onNodeWithText("Today · 10 min").assertIsDisplayed()
+        composeRule.onNodeWithText("to review").assertIsDisplayed()
+        composeRule.onNodeWithText("minutes").assertIsDisplayed()
         composeRule.onNodeWithText("Start").performClick()
 
         assertEquals(1, starts)
@@ -97,12 +113,11 @@ class CourseRenderTest {
                 opensAfterReadingUnit = null,
             )
         val tajweed = TrackSummary(LearnTrack.Tajweed, 0, 12, null, opensAfterReadingUnit = 7)
-        val plan = TodayPlan(steps = emptyList(), plannedSeconds = 0)
 
         composeRule.setContent {
             AwnTheme(field = LearnField) {
                 CourseHub(
-                    hubState(plan).copy(tracks = listOf(reading, tajweed)),
+                    hubState(TodayQueue.Empty).copy(tracks = listOf(reading, tajweed)),
                     noHubActions.withTrack { opened += it },
                 )
             }
@@ -129,7 +144,7 @@ class CourseRenderTest {
             SessionState(
                 frame = SessionFrame.NewWord(info, emptyList(), FrameLabel.NewWord(1, 10)),
                 progress = 0f,
-                secondsLeft = 600,
+                remaining = 14,
             )
 
         composeRule.setContent {
@@ -141,7 +156,6 @@ class CourseRenderTest {
                             onClose = {},
                             onNext = { nexts += 1 },
                             onAnswer = {},
-                            onDone = {},
                         ),
                 )
             }
@@ -152,6 +166,84 @@ class CourseRenderTest {
         assertEquals(1, nexts)
     }
 
+    @Test
+    fun aWrongAnswerOffersNextAndSaysItComesBackWithoutGrades() {
+        var nexts = 0
+        showAnswer(
+            answerFrame(ratingChoices = null, returnsSoon = true),
+            onNext = { nexts += 1 },
+        )
+
+        composeRule.onNodeWithText("Comes back in a few minutes").assertIsDisplayed()
+        composeRule.onNodeWithText("Good").assertDoesNotExist()
+        composeRule.onNodeWithText("Next").performClick()
+
+        assertEquals(1, nexts)
+    }
+
+    @Test
+    fun aRightAnswerOffersTheGradesAndTappingOneRatesIt() {
+        val rated = mutableListOf<FsrsRating>()
+        showAnswer(
+            answerFrame(ratingChoices = rightChoices(), returnsSoon = false),
+            onRate = { rated += it },
+        )
+
+        composeRule.onNodeWithText("Next").assertDoesNotExist()
+        composeRule.onNodeWithText("Easy").performClick()
+
+        assertEquals(listOf(FsrsRating.Easy), rated)
+    }
+
+    private fun showAnswer(
+        frame: SessionFrame.Answer,
+        onNext: () -> Unit = {},
+        onRate: (FsrsRating) -> Unit = {},
+    ) {
+        composeRule.setContent {
+            AwnTheme(field = LearnField) {
+                SessionScreen(
+                    state = SessionState(frame = frame, progress = 1f, remaining = 0),
+                    actions =
+                        SessionActions(
+                            onClose = {},
+                            onNext = onNext,
+                            onRate = onRate,
+                            onAnswer = {},
+                        ),
+                )
+            }
+        }
+    }
+
+    private fun answerFrame(ratingChoices: RatingChoices?, returnsSoon: Boolean) =
+        SessionFrame.Answer(
+            question =
+                Question(
+                    type = QuestionType.Meaning,
+                    subject = ItemRef.Word(rank = 1),
+                    prompt = QuestionPrompt.Markup("Lord"),
+                    options = listOf("Lord", "day"),
+                    correctIndex = 0,
+                    answerWord = null,
+                ),
+            chosenIndex = 1,
+            ratingChoices = ratingChoices,
+            returnsSoon = returnsSoon,
+            label = FrameLabel.None,
+        )
+
+    private fun rightChoices() =
+        RatingChoices(
+            suggested = FsrsRating.Good,
+            waitByRating =
+                mapOf(
+                    FsrsRating.Hard to IntervalLabel(2, IntervalUnit.Day),
+                    FsrsRating.Good to IntervalLabel(4, IntervalUnit.Day),
+                    FsrsRating.Easy to IntervalLabel(9, IntervalUnit.Day),
+                ),
+        )
+
     private fun HubActions.withTrack(onTrack: (LearnTrack) -> Unit) =
         HubActions(
             onStart = onStart,
@@ -161,7 +253,7 @@ class CourseRenderTest {
             onTrack = onTrack,
             onReadingProgress = onReadingProgress,
             onReviseAyahs = onReviseAyahs,
-            onSessionMinutes = onSessionMinutes,
+            onNewWordsPerDay = onNewWordsPerDay,
             onSources = onSources,
             onDownloadMeanings = onDownloadMeanings,
             onLesson = onLesson,
@@ -177,7 +269,7 @@ class CourseRenderTest {
             onTrack = onTrack,
             onReadingProgress = onReadingProgress,
             onReviseAyahs = onReviseAyahs,
-            onSessionMinutes = onSessionMinutes,
+            onNewWordsPerDay = onNewWordsPerDay,
             onSources = onSources,
             onDownloadMeanings = onDownloadMeanings,
             onLesson = onLesson,

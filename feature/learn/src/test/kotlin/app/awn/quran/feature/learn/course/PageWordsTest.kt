@@ -29,7 +29,10 @@ class PageWordsTest {
 
     private fun key(position: Int, ayah: Int = 1) = WordKey(2, ayah, position)
 
-    private val knownCard = wordCard(rank = 1, stability = 10.0, state = 2)
+    // Known: the next review is 21 days after the last one.
+    private val knownCard =
+        wordCard(rank = 1, stability = 10.0, state = 2)
+            .copy(lastReview = 0, due = 21 * MILLIS_PER_DAY)
     private val learningCard = wordCard(rank = 2, stability = 1.0, state = 1)
 
     // Form 3 is written twice on the page; form 1 is known, 2 is being learned, 3 and 4 are new.
@@ -147,3 +150,5 @@ class PageWordsTest {
         assertTrue(found.keys.isEmpty())
     }
 }
+
+private const val MILLIS_PER_DAY = 86_400_000L

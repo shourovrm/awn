@@ -37,7 +37,7 @@ class CourseChoicesTest {
 
     @Test
     fun theScreenOpensWithTheCurrentChoicesTicked() {
-        showChoices(FirstChoices(includeLetters = true, minutes = 15))
+        showChoices(FirstChoices(includeLetters = true, newWordsPerDay = 15))
 
         composeRule.onNodeWithText("Not yet").assertIsSelected()
         composeRule.onNodeWithText("I can read them").assertIsNotSelected()
@@ -45,22 +45,22 @@ class CourseChoicesTest {
 
     @Test
     fun someoneWhoChoseLetterLessonsCanSwitchToWords() {
-        showChoices(FirstChoices(includeLetters = true, minutes = 15))
+        showChoices(FirstChoices(includeLetters = true, newWordsPerDay = 15))
 
         composeRule.onNodeWithText("I can read them").performClick()
         composeRule.onNodeWithText("Continue").performClick()
 
-        assertEquals(FirstChoices(includeLetters = false, minutes = 15), saved)
+        assertEquals(FirstChoices(includeLetters = false, newWordsPerDay = 15), saved)
     }
 
     @Test
     fun someoneWhoChoseWordsCanSwitchToLetterLessons() {
-        showChoices(FirstChoices(includeLetters = false, minutes = 10))
+        showChoices(FirstChoices(includeLetters = false, newWordsPerDay = 10))
 
         composeRule.onNodeWithText("Not yet").performClick()
         composeRule.onNodeWithText("Continue").performClick()
 
-        assertEquals(FirstChoices(includeLetters = true, minutes = 10), saved)
+        assertEquals(FirstChoices(includeLetters = true, newWordsPerDay = 10), saved)
     }
 
     @Test

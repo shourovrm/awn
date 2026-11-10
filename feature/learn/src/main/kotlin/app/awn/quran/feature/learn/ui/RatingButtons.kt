@@ -37,19 +37,18 @@ internal const val RATING_BUTTON_TAG_PREFIX = "rating_"
 private const val LARGE_FONT_SCALE = 1.3f
 private const val UNEARNED_FILL_ALPHA = 0.12f
 
-// Worst to best, left to right. "Forgot" is the learner's word for FSRS "Again".
+// Worst to best, left to right. A wrong answer is never graded here; it comes back on its own.
 private val ratingLabels =
     listOf(
-        FsrsRating.Again to R.string.revision_forgot,
         FsrsRating.Hard to R.string.revision_hard,
         FsrsRating.Good to R.string.revision_good,
         FsrsRating.Easy to R.string.revision_easy,
     )
 
 /**
- * The four ratings of an answer, each with the time until the word returns under its name. The
- * rating the answer earned is filled, so one plain tap on it is the quick way on. From a large font
- * scale the buttons sit two by two, so that no label is cut.
+ * The grades of a right answer, each with the time until the word returns under its name. The
+ * suggested grade is filled, so one plain tap on it is the quick way on. From a large font scale
+ * the buttons sit two by two, so that no label is cut.
  */
 @Composable
 internal fun RatingButtons(
@@ -67,8 +66,8 @@ internal fun RatingButtons(
                 for ((rating, label) in rowRatings) {
                     RatingButton(
                         label = label,
-                        days = choices.daysByRating.getValue(rating),
-                        isEarned = rating == choices.earned,
+                        wait = choices.waitByRating.getValue(rating),
+                        isSuggested = rating == choices.suggested,
                         onClick = { onRate(rating) },
                         modifier = Modifier.weight(1f).testTag(RATING_BUTTON_TAG_PREFIX + rating),
                     )
@@ -81,21 +80,22 @@ internal fun RatingButtons(
 @Composable
 private fun RatingButton(
     @StringRes label: Int,
-    days: Int,
-    isEarned: Boolean,
+    wait: IntervalLabel,
+    isSuggested: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val field = Awn.field
-    val fill = if (isEarned) field.buttonFill else field.content.copy(alpha = UNEARNED_FILL_ALPHA)
-    val textColor = if (isEarned) field.onButton else field.content
+    val fill =
+        if (isSuggested) field.buttonFill else field.content.copy(alpha = UNEARNED_FILL_ALPHA)
+    val textColor = if (isSuggested) field.onButton else field.content
     Column(
         modifier =
             modifier
                 .heightIn(min = AwnSpacing.touchTarget)
                 .clip(AwnShapes.control)
                 .background(fill)
-                .semantics { selected = isEarned }
+                .semantics { selected = isSuggested }
                 .clickable(role = Role.Button, onClick = onClick)
                 .padding(vertical = AwnSpacing.small),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -108,7 +108,7 @@ private fun RatingButton(
             textAlign = TextAlign.Center,
         )
         Text(
-            text = intervalText(IntervalLabel.of(days)),
+            text = intervalText(wait),
             style = AwnTypography.small,
             color = textColor,
             textAlign = TextAlign.Center,
@@ -116,10 +116,12 @@ private fun RatingButton(
     }
 }
 
+/** An interval as the short label under a grade or a word: "10 min", "4 d", "2 wk". */
 @Composable
-private fun intervalText(label: IntervalLabel): String {
+internal fun intervalText(label: IntervalLabel): String {
     val plural =
         when (label.unit) {
+            IntervalUnit.Minute -> R.plurals.interval_minutes
             IntervalUnit.Day -> R.plurals.interval_days
             IntervalUnit.Week -> R.plurals.interval_weeks
             IntervalUnit.Month -> R.plurals.interval_months

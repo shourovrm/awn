@@ -33,22 +33,24 @@ import app.awn.quran.core.ui.theme.mutedContent
 import app.awn.quran.feature.learn.LearnBar
 import app.awn.quran.feature.learn.R
 import app.awn.quran.feature.learn.course.LessonReference
+import app.awn.quran.feature.learn.progress.LearnSettings
 
 /** The choices the first screen of the course collects. */
-internal data class FirstChoices(val includeLetters: Boolean, val minutes: Int)
+internal data class FirstChoices(val includeLetters: Boolean, val newWordsPerDay: Int)
 
 /** What the course starts with before the user has chosen anything. */
-internal val DEFAULT_FIRST_CHOICES = FirstChoices(includeLetters = false, minutes = 10)
+internal val DEFAULT_FIRST_CHOICES =
+    FirstChoices(
+        includeLetters = false,
+        newWordsPerDay = LearnSettings.DEFAULT_NEW_WORDS_PER_DAY,
+    )
 
-private const val SHORT_DAY_MINUTES = 5
-private const val MEDIUM_DAY_MINUTES = 10
 private const val SHORT_QUIZ_QUESTIONS = 10
 private const val LONG_QUIZ_QUESTIONS = 20
 
-private val TIME_CHOICES = listOf(5, 10, 15)
-
 /**
- * The first screen of the word course: whether the user reads Arabic yet, and the time each day.
+ * The first screen of the word course: whether the user reads Arabic yet, and how many new words a
+ * day.
  */
 @Composable
 internal fun FirstOpenScreen(
@@ -57,7 +59,7 @@ internal fun FirstOpenScreen(
     initial: FirstChoices = DEFAULT_FIRST_CHOICES,
 ) {
     var includeLetters by remember { mutableStateOf(initial.includeLetters) }
-    var minutes by remember { mutableStateOf(initial.minutes) }
+    var newWordsPerDay by remember { mutableStateOf(initial.newWordsPerDay) }
     Column(modifier = modifier.fillMaxSize()) {
         Column(
             modifier =
@@ -90,32 +92,22 @@ internal fun FirstOpenScreen(
                 onClick = { includeLetters = true },
             )
             GroupHeading(stringResource(R.string.first_time_heading))
-            TIME_CHOICES.forEach { choice ->
+            LearnSettings.NEW_WORD_CHOICES.forEach { choice ->
                 RadioChoiceRow(
-                    title = stringResource(R.string.course_minutes, choice),
-                    detail = timeDetail(choice),
-                    isSelected = minutes == choice,
-                    onClick = { minutes = choice },
+                    title = pluralStringResource(R.plurals.first_new_words, choice, choice),
+                    detail = null,
+                    isSelected = newWordsPerDay == choice,
+                    onClick = { newWordsPerDay = choice },
                 )
             }
         }
         AwnButton(
             label = stringResource(R.string.first_continue),
-            onClick = { onContinue(FirstChoices(includeLetters, minutes)) },
+            onClick = { onContinue(FirstChoices(includeLetters, newWordsPerDay)) },
             modifier = Modifier.fillMaxWidth().padding(AwnSpacing.screenMargin),
         )
     }
 }
-
-@Composable
-private fun timeDetail(minutes: Int): String =
-    stringResource(
-        when (minutes) {
-            SHORT_DAY_MINUTES -> R.string.first_time_5_detail
-            MEDIUM_DAY_MINUTES -> R.string.first_time_10_detail
-            else -> R.string.first_time_15_detail
-        },
-    )
 
 @Composable
 internal fun GroupHeading(text: String) {

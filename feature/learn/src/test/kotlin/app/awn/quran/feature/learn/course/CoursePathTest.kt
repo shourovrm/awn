@@ -24,7 +24,7 @@ class CoursePathTest {
                 knownRanks = known,
                 doneLessonIds = done,
                 includeLetters = letters,
-                plan = null,
+                queue = null,
             ),
         )
 
@@ -108,7 +108,7 @@ class CoursePathTest {
                 knownRanks = emptySet(),
                 doneLessonIds = done,
                 includeLetters = false,
-                plan = null,
+                queue = null,
                 includeStartLessons = false,
             ),
         )

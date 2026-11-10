@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -47,14 +48,17 @@ import app.awn.quran.feature.learn.course.PathRow
 import app.awn.quran.feature.learn.course.PathState
 import app.awn.quran.feature.learn.course.TrackSummary
 import app.awn.quran.feature.learn.formatCount
-import app.awn.quran.feature.learn.session.TodayPlan
+import app.awn.quran.feature.learn.progress.LearnSettings
+import app.awn.quran.feature.learn.session.TodayQueue
 import app.awn.quran.feature.learn.settings.LessonLanguageSettingsRow
 import kotlin.math.roundToInt
 
 /** Everything the hub shows, already worked out. */
 internal data class HubState(
-    val plan: TodayPlan,
-    val sessionMinutes: Int,
+    val queue: TodayQueue,
+    /** Estimated minutes for [queue] at the user's pace. */
+    val minutes: Int,
+    val newWordsPerDay: Int,
     val path: List<PathRow>,
     val lessonTitles: Map<String, String>,
     /** For each lesson that follows a set: the word that brought it and its meaning. */
@@ -89,7 +93,7 @@ internal class HubActions(
     val onTrack: (LearnTrack) -> Unit,
     val onReadingProgress: () -> Unit,
     val onReviseAyahs: () -> Unit,
-    val onSessionMinutes: (Int) -> Unit,
+    val onNewWordsPerDay: (Int) -> Unit,
     val onSources: () -> Unit,
     val onDownloadMeanings: () -> Unit,
     val onLesson: (String) -> Unit,
@@ -97,7 +101,6 @@ internal class HubActions(
     val onContinueUnit: (ContinueUnit) -> Unit = {},
 )
 
-private val SESSION_MINUTES = listOf(5, 10, 15)
 private const val PERCENT = 100
 
 /**
@@ -217,8 +220,8 @@ private fun TodayCard(state: HubState, actions: HubActions) {
 @Composable
 private fun TodayReady(state: HubState, actions: HubActions) {
     val field = Awn.field
-    val plan = state.plan
-    if (plan.isEmpty) {
+    val queue = state.queue
+    if (queue.isEmpty) {
         Text(
             text = stringResource(R.string.course_today_done_heading),
             style = AwnTypography.lead,
@@ -232,11 +235,34 @@ private fun TodayReady(state: HubState, actions: HubActions) {
         return
     }
     Text(
-        text = stringResource(R.string.course_today_heading, state.sessionMinutes),
+        text = stringResource(R.string.course_today_done_heading),
         style = AwnTypography.lead,
         color = field.onBar,
     )
-    Text(text = planSummary(plan), style = AwnTypography.body, color = field.onBar)
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        CountFigure(
+            count = queue.reviewCount,
+            label = stringResource(R.string.figure_to_review),
+            color = field.onBar,
+        )
+        CountFigure(
+            count = queue.newWordCount,
+            label = stringResource(R.string.figure_new),
+            color = field.onBar,
+        )
+        CountFigure(
+            count = state.minutes,
+            label = pluralStringResource(R.plurals.figure_minutes, state.minutes),
+            color = field.onBar,
+        )
+    }
+    if (queue.lessonIds.isNotEmpty()) {
+        Text(
+            text = stringResource(R.string.course_today_lesson),
+            style = AwnTypography.body,
+            color = field.onBar,
+        )
+    }
     AwnButton(
         label = stringResource(R.string.course_start),
         onClick = actions.onStart,
@@ -272,17 +298,30 @@ internal fun MeaningsNeeded(meanings: MeaningsState, onDownload: () -> Unit) {
 }
 
 @Composable
-internal fun planSummary(plan: TodayPlan): String {
+internal fun planSummary(queue: TodayQueue): String {
     val parts = mutableListOf<String>()
-    if (plan.reviewCount > 0) {
+    if (queue.reviewCount > 0) {
         parts +=
-            pluralStringResource(R.plurals.course_today_reviews, plan.reviewCount, plan.reviewCount)
+            pluralStringResource(
+                R.plurals.course_today_reviews,
+                queue.reviewCount,
+                queue.reviewCount,
+            )
     }
-    if (plan.newWordCount > 0)
+    if (queue.newWordCount > 0)
         parts +=
-            pluralStringResource(R.plurals.course_today_new, plan.newWordCount, plan.newWordCount)
-    if (plan.lessonIds.isNotEmpty()) parts += stringResource(R.string.course_today_lesson)
+            pluralStringResource(R.plurals.course_today_new, queue.newWordCount, queue.newWordCount)
+    if (queue.lessonIds.isNotEmpty()) parts += stringResource(R.string.course_today_lesson)
     return parts.joinToString(", ")
+}
+
+/** A count as a large figure with its name under it. */
+@Composable
+internal fun CountFigure(count: Int, label: String, color: Color, modifier: Modifier = Modifier) {
+    Column(modifier = modifier) {
+        Text(text = formatCount(count), style = AwnTypography.title, color = color)
+        Text(text = label, style = AwnTypography.small, color = color)
+    }
 }
 
 /**
@@ -426,10 +465,10 @@ private fun MoreRows(state: HubState, actions: HubActions) {
     )
     AwnChoiceRow(
         label = stringResource(R.string.course_session_length),
-        options = SESSION_MINUTES,
-        selected = state.sessionMinutes,
-        optionLabel = { stringResource(R.string.course_minutes, it) },
-        onSelect = actions.onSessionMinutes,
+        options = LearnSettings.NEW_WORD_CHOICES,
+        selected = state.newWordsPerDay,
+        optionLabel = { formatCount(it) },
+        onSelect = actions.onNewWordsPerDay,
     )
     LessonLanguageSettingsRow()
     SettingsLinkRow(

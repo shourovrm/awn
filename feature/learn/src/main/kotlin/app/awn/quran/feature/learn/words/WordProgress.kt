@@ -10,10 +10,10 @@ enum class WordStatus {
     /** The word has not been shown yet. */
     NotMet,
 
-    /** Shown, but not yet recalled across a gap of several days. */
+    /** Shown, but its next review is not yet far enough away to count as known. */
     Learning,
 
-    /** Recalled correctly after at least two reviews spaced days apart. */
+    /** Its next review is at least [WordProgress.KNOWN_INTERVAL_DAYS] days after the last one. */
     Known,
 }
 
@@ -24,14 +24,15 @@ enum class WordStatus {
 object WordProgress {
 
     /**
-     * A word is known once its stability, the days FSRS expects it to stay in memory, is at least
-     * this and it is not being relearned. A first correct answer gives about two days and a second
-     * one, after that gap, about eight, so "known" means two correct answers on separate days.
+     * A word is known when it is in the Review state and its next review falls this many days or
+     * more after the last one. Words in the Learning or Relearning state are never known.
      */
-    const val KNOWN_STABILITY_DAYS = 4.0
+    const val KNOWN_INTERVAL_DAYS = 21
 
-    /** A word forgotten this many times is weak: it is asked in the easiest types only. */
-    const val WEAK_LAPSES = 2
+    /** A word forgotten this many times is weak, unless it is known now. */
+    const val WEAK_LAPSES = 3
+
+    private const val MILLIS_PER_DAY = 86_400_000L
 
     fun statusOf(card: WordCardEntity?): WordStatus =
         when {
@@ -40,10 +41,15 @@ object WordProgress {
             else -> WordStatus.Learning
         }
 
-    fun isKnown(card: WordCardEntity): Boolean =
-        card.state == FsrsState.Review.value && (card.stability ?: 0.0) >= KNOWN_STABILITY_DAYS
+    fun isKnown(card: WordCardEntity): Boolean {
+        val lastReview = card.lastReview ?: return false
+        val intervalMillis = card.due - lastReview
+        return card.state == FsrsState.Review.value &&
+            intervalMillis >= KNOWN_INTERVAL_DAYS * MILLIS_PER_DAY
+    }
 
-    fun isWeak(card: WordCardEntity): Boolean = card.lapses >= WEAK_LAPSES
+    /** A word forgotten [WEAK_LAPSES] times or more and not known now. */
+    fun isWeak(card: WordCardEntity): Boolean = card.lapses >= WEAK_LAPSES && !isKnown(card)
 
     /** The share of all Quran words that the forms in [knownRanks] cover, from 0.0 to 1.0. */
     fun coverage(knownRanks: Collection<Int>, frequency: WordFrequency): Double {

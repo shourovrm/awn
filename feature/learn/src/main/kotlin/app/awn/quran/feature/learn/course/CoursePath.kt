@@ -1,7 +1,6 @@
 package app.awn.quran.feature.learn.course
 
-import app.awn.quran.feature.learn.session.PlanStep
-import app.awn.quran.feature.learn.session.TodayPlan
+import app.awn.quran.feature.learn.session.TodayQueue
 import app.awn.quran.feature.learn.words.LearnSets
 import app.awn.quran.feature.learn.words.WordFrequency
 import app.awn.quran.feature.learn.words.WordLevels
@@ -60,7 +59,7 @@ data class PathInput(
     val doneLessonIds: Set<String>,
     /** True when the user chose to start with the letters course. */
     val includeLetters: Boolean,
-    val plan: TodayPlan?,
+    val queue: TodayQueue?,
     /** False on the Quran words page, which lists word sets and grammar lessons only. */
     val includeStartLessons: Boolean = true,
 )
@@ -119,14 +118,8 @@ object CoursePath {
         }
 
     private fun orderedSteps(input: PathInput, lastSet: Int): List<PathRow> {
-        val todaySets =
-            input.plan
-                ?.steps
-                ?.filterIsInstance<PlanStep.NewWord>()
-                ?.map { LearnSets.numberOf(it.rank) }
-                .orEmpty()
-                .toSet()
-        val todayLessons = input.plan?.lessonIds.orEmpty().toSet()
+        val todaySets = input.queue?.newWords.orEmpty().map(LearnSets::numberOf).toSet()
+        val todayLessons = input.queue?.lessonIds.orEmpty().toSet()
         val steps = mutableListOf<PathRow>()
         startLessons(input).forEach { steps += lessonStep(it, input, todayLessons, null, null) }
         val grammar = input.content.inCourse(LessonCourse.Grammar)

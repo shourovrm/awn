@@ -9,14 +9,15 @@ import app.awn.quran.feature.learn.course.LearnTracks
 import app.awn.quran.feature.learn.course.PathInput
 import app.awn.quran.feature.learn.course.PathRow
 import app.awn.quran.feature.learn.course.TrackInput
-import app.awn.quran.feature.learn.session.TodayPlan
+import app.awn.quran.feature.learn.session.IntervalLabel
+import app.awn.quran.feature.learn.session.TodayQueue
 import app.awn.quran.feature.learn.session.WordInfoSource
 import app.awn.quran.feature.learn.words.CourseSnapshot
 import app.awn.quran.feature.learn.words.WordFrequency
 import app.awn.quran.feature.learn.words.WordProgress
 import app.awn.quran.feature.learn.words.WordStatus
 import app.awn.quran.feature.learn.words.wordAyahsOf
-import java.time.Duration
+import java.time.ZoneId
 
 /** The generated course data and the figures every course screen builds its state from. */
 internal class CourseLookups(
@@ -31,7 +32,8 @@ internal class CourseLookups(
 internal suspend fun buildHubState(
     lookups: CourseLookups,
     snapshot: CourseSnapshot,
-    plan: TodayPlan,
+    queue: TodayQueue,
+    minutes: Int,
     choices: CourseChoices,
     dueAyahs: Int,
     meanings: MeaningsState,
@@ -45,12 +47,13 @@ internal suspend fun buildHubState(
                 knownRanks = snapshot.knownRanks.toSet(),
                 doneLessonIds = snapshot.doneLessonIds,
                 includeLetters = choices.includeLetters,
-                plan = plan,
+                queue = queue,
             ),
         )
     return HubState(
-        plan = plan,
-        sessionMinutes = choices.sessionMinutes,
+        queue = queue,
+        minutes = minutes,
+        newWordsPerDay = choices.newWordsPerDay,
         path = path,
         lessonTitles = lessonTitles(lookups),
         triggerMeanings = triggerMeanings(lookups, path),
@@ -107,11 +110,13 @@ internal suspend fun buildWordListRows(
     snapshot: CourseSnapshot,
 ): List<WordListRow> =
     (1..lookups.frequency.formCount).map { rank ->
+        val card = snapshot.wordCards[rank]
         WordListRow(
             rank = rank,
             key = lookups.frequency.representative(rank),
             meaning = lookups.infoSource.info(rank)?.meaning.orEmpty(),
-            status = WordProgress.statusOf(snapshot.wordCards[rank]),
+            status = WordProgress.statusOf(card),
+            isWeak = card != null && WordProgress.isWeak(card),
         )
     }
 
@@ -131,15 +136,13 @@ internal suspend fun buildWordDetails(
         key = lookups.frequency.representative(rank),
         meaning = lookups.infoSource.info(rank)?.meaning.orEmpty(),
         status = status,
+        isWeak = card != null && WordProgress.isWeak(card),
         occurrences = lookups.frequency.occurrenceCount(rank),
-        backInDays =
-            card?.takeIf { status == WordStatus.Known }?.let { daysUntil(it.due, nowMillis) },
+        returnsIn =
+            card
+                ?.takeIf { status == WordStatus.Known }
+                ?.let { IntervalLabel.between(nowMillis, it.due, ZoneId.systemDefault()) },
         ayahs = ayahs,
         isQueued = rank in snapshot.queuedRanks,
     )
-}
-
-private fun daysUntil(dueMillis: Long, nowMillis: Long): Int {
-    val days = Duration.ofMillis(dueMillis - nowMillis).toDays().toInt()
-    return days.coerceAtLeast(1)
 }

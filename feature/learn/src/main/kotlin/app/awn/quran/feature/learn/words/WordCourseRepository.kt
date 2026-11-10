@@ -5,14 +5,15 @@ import app.awn.quran.core.data.fsrs.FsrsCard
 import app.awn.quran.core.data.fsrs.FsrsRating
 import app.awn.quran.core.data.fsrs.FsrsScheduler
 import app.awn.quran.core.data.fsrs.FsrsState
+import app.awn.quran.core.data.fsrs.StudyDay
 import app.awn.quran.feature.learn.course.LegacyLessonProgress
+import app.awn.quran.feature.learn.course.TodayCounts
 import app.awn.quran.feature.learn.data.GrammarCardEntity
 import app.awn.quran.feature.learn.data.LearnDatabase
 import app.awn.quran.feature.learn.data.LearnSetEntity
 import app.awn.quran.feature.learn.data.LearnStepEntity
 import app.awn.quran.feature.learn.data.LessonDoneEntity
 import app.awn.quran.feature.learn.data.QueuedWordEntity
-import app.awn.quran.feature.learn.data.SessionLogEntity
 import app.awn.quran.feature.learn.data.StepItemKind
 import app.awn.quran.feature.learn.data.StepOutcome
 import app.awn.quran.feature.learn.data.WordCardEntity
@@ -22,6 +23,7 @@ import app.awn.quran.feature.learn.session.PaceMeasurement
 import app.awn.quran.feature.learn.session.QuestionType
 import app.awn.quran.feature.learn.session.StepKind
 import app.awn.quran.feature.learn.session.StepTiming
+import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -63,18 +65,17 @@ data class FinishedStep(
  * The word course in the learning database: which words the user has met and how well they are
  * remembered, the grammar points, the finished lessons, the sets and the timing of every step.
  *
- * A word is first rated in the set check at the end of the new words, so a user who leaves before
- * it leaves the card due at once and the word comes back as the first review of the next day. Words
- * and grammar points use FSRS with a desired retention of [DESIRED_RETENTION] and no minute-long
- * learning steps: revision happens once a day, so steps would only list a word as due again within
- * the hour.
+ * A met word is saved with its card due at once, so it repeats within the sitting until it is
+ * answered right. Words and grammar points use FSRS with a desired retention of [DESIRED_RETENTION]
+ * and the scheduler's default learning steps (one minute, then ten), so a word answered wrong comes
+ * back within minutes and a word answered right in both steps leaves for days.
  */
 // One entry point per thing a session or a screen records or reads.
 @Suppress("TooManyFunctions")
 class WordCourseRepository(
     private val database: LearnDatabase,
     private val clock: LearnClock = LearnClock.System,
-    private val scheduler: FsrsScheduler = wordScheduler(),
+    private val scheduler: FsrsScheduler = wordScheduler(clock.zone),
 ) {
     private val dao = database.wordDao()
 
@@ -119,31 +120,49 @@ class WordCourseRepository(
     }
 
     /**
-     * Records that [rank] was shown to the user for the first time. The card is due at once, so a
-     * word whose set check was never finished comes back in the next session.
+     * Records that [rank] was shown to the user for the first time. The card is due at once, so the
+     * word repeats within the sitting until it is answered.
      */
     suspend fun meet(rank: Int) {
         val nowMillis = clock.now().toEpochMilli()
         database.withTransaction {
             if (dao.findWordCard(rank) != null) return@withTransaction
-            dao.upsertWordCard(
-                WordCardEntity(
-                    rank = rank,
-                    stability = null,
-                    difficulty = null,
-                    due = nowMillis,
-                    lastReview = null,
-                    reps = 0,
-                    lapses = 0,
-                    state = FsrsState.Learning.value,
-                    step = 0,
-                    metAt = nowMillis,
-                    lastQuestionType = null,
-                ),
-            )
-            dao.unqueueWord(rank)
-            updateSetOf(rank, nowMillis)
+            insertNewWordCard(rank, nowMillis)
         }
+    }
+
+    /**
+     * The user says a new word is already known: it is met and rated [FsrsRating.Easy] in one
+     * transaction, so it is not asked again as new. Returns the epoch milliseconds it is due next.
+     */
+    suspend fun meetAsKnown(rank: Int, step: FinishedStep): Long {
+        val nowMillis = clock.now().toEpochMilli()
+        return database.withTransaction {
+            check(dao.findWordCard(rank) == null) { "Word $rank was already met." }
+            val card = insertNewWordCard(rank, nowMillis)
+            saveWordRating(card, FsrsRating.Easy, step, nowMillis)
+        }
+    }
+
+    private suspend fun insertNewWordCard(rank: Int, nowMillis: Long): WordCardEntity {
+        val card =
+            WordCardEntity(
+                rank = rank,
+                stability = null,
+                difficulty = null,
+                due = nowMillis,
+                lastReview = null,
+                reps = 0,
+                lapses = 0,
+                state = FsrsState.Learning.value,
+                step = 0,
+                metAt = nowMillis,
+                lastQuestionType = null,
+            )
+        dao.upsertWordCard(card)
+        dao.unqueueWord(rank)
+        updateSetOf(rank, nowMillis)
+        return card
     }
 
     /** Adds a word from the Quran screen to the words taught next, unless it is already met. */
@@ -183,25 +202,34 @@ class WordCourseRepository(
         val nowMillis = clock.now().toEpochMilli()
         return database.withTransaction {
             val existing = checkNotNull(dao.findWordCard(rank)) { "Word $rank was never met." }
-            val after = scheduler.reviewCard(existing.toFsrsCard(), rating, nowMillis)
-            val wasReview = existing.state == FsrsState.Review.value
-            dao.upsertWordCard(
-                existing.copy(
-                    stability = after.stability,
-                    difficulty = after.difficulty,
-                    due = after.dueMillis,
-                    lastReview = nowMillis,
-                    reps = existing.reps + 1,
-                    lapses =
-                        existing.lapses + if (wasReview && rating == FsrsRating.Again) 1 else 0,
-                    state = after.state.value,
-                    step = after.step,
-                    lastQuestionType = step.questionType?.stored ?: existing.lastQuestionType,
-                ),
-            )
-            dao.insertStep(step.toEntity(nowMillis))
-            after.dueMillis
+            saveWordRating(existing, rating, step, nowMillis)
         }
+    }
+
+    /** Applies [rating] to the card of a word, saves the card and logs the step. */
+    private suspend fun saveWordRating(
+        card: WordCardEntity,
+        rating: FsrsRating,
+        step: FinishedStep,
+        nowMillis: Long,
+    ): Long {
+        val after = scheduler.reviewCard(card.toFsrsCard(), rating, nowMillis)
+        val wasReview = card.state == FsrsState.Review.value
+        dao.upsertWordCard(
+            card.copy(
+                stability = after.stability,
+                difficulty = after.difficulty,
+                due = after.dueMillis,
+                lastReview = nowMillis,
+                reps = card.reps + 1,
+                lapses = card.lapses + if (wasReview && rating == FsrsRating.Again) 1 else 0,
+                state = after.state.value,
+                step = after.step,
+                lastQuestionType = step.questionType?.stored ?: card.lastQuestionType,
+            ),
+        )
+        dao.insertStep(step.toEntity(nowMillis))
+        return after.dueMillis
     }
 
     /**
@@ -248,9 +276,20 @@ class WordCourseRepository(
         }
     }
 
-    suspend fun logSession(log: SessionLogEntity) = dao.insertSessionLog(log)
+    /** What the database says about today: counted from the start of the study day. */
+    suspend fun todayCounts(): TodayCounts {
+        val since = studyDayStartMillis()
+        return TodayCounts(
+            newWordsMet = dao.countWordsMetSince(since),
+            reviewsDone = dao.countReviewsSince(since),
+            lessonsDone = dao.countLessonsDoneSince(since),
+        )
+    }
 
-    suspend fun latestSession(): SessionLogEntity? = dao.latestSessionLog()
+    private fun studyDayStartMillis(): Long {
+        val zone = clock.zone()
+        return StudyDay.startOf(StudyDay.of(clock.now(), zone), zone).toEpochMilli()
+    }
 
     /**
      * The user's pace from the timings of their latest steps, or the defaults when there are none.
@@ -261,10 +300,6 @@ class WordCourseRepository(
                 StepTiming(StepKind.fromStored(it.kind), it.millis)
             },
         )
-
-    /** The ranks of words forgotten at least [WordProgress.WEAK_LAPSES] times in sessions. */
-    suspend fun weakRanks(): List<Int> =
-        snapshot().wordCards.values.filter(WordProgress::isWeak).map { it.rank }
 
     private suspend fun updateSetOf(rank: Int, nowMillis: Long) {
         val number = LearnSets.numberOf(rank)
@@ -300,11 +335,16 @@ class WordCourseRepository(
         /** About 30 steps of each kind are enough for the median that measures a pace. */
         const val PACE_STEP_WINDOW = 120
 
-        fun wordScheduler() =
+        /**
+         * The course's scheduler. Its learning steps are the defaults, one minute then ten. A day
+         * is counted from 04:00 in [zone], see [StudyDay].
+         */
+        fun wordScheduler(zone: () -> ZoneId): FsrsScheduler =
             FsrsScheduler(
-                learningStepsMillis = emptyList(),
-                relearningStepsMillis = emptyList(),
                 desiredRetention = DESIRED_RETENTION,
+                elapsedDays = { fromMillis, toMillis ->
+                    StudyDay.daysBetween(fromMillis, toMillis, zone())
+                },
             )
 
         /** The step of a word shown with no question, such as a new word. */

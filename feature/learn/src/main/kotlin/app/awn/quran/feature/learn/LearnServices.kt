@@ -13,13 +13,12 @@ import app.awn.quran.feature.learn.data.LearnDatabase
 import app.awn.quran.feature.learn.progress.LearnProgress
 import app.awn.quran.feature.learn.progress.LearnSettings
 import app.awn.quran.feature.learn.progress.UnitProgressStore
-import app.awn.quran.feature.learn.session.TodayPlan
+import app.awn.quran.feature.learn.session.TodayQueue
 import app.awn.quran.feature.learn.words.CourseSnapshot
 import app.awn.quran.feature.learn.words.WordCourseRepository
 import app.awn.quran.feature.learn.words.WordForms
 import app.awn.quran.feature.learn.words.WordFormsAsset
-import java.time.Instant
-import java.time.ZoneId
+import java.time.ZonedDateTime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
@@ -55,11 +54,16 @@ class LearnServices private constructor(context: Context) {
 
     suspend fun courseAssets(): CourseAssets = loadingCourseAssets.await()
 
-    /** The plan for today from the current state, at the user's measured pace. */
-    suspend fun planToday(snapshot: CourseSnapshot, choices: CourseChoices): TodayPlan =
+    /** What is left for today, worked out from the database at this moment. */
+    suspend fun queueToday(snapshot: CourseSnapshot, choices: CourseChoices): TodayQueue =
         courseAssets()
             .planner
-            .plan(snapshot, courseRepository.pace(), choices, Instant.now(), ZoneId.systemDefault())
+            .queue(
+                snapshot,
+                courseRepository.todayCounts(),
+                choices,
+                ZonedDateTime.now(),
+            )
 
     companion object {
         @Volatile private var instance: LearnServices? = null

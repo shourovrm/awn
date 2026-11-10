@@ -35,6 +35,7 @@ import app.awn.quran.core.ui.theme.AwnTypography
 import app.awn.quran.core.ui.theme.mutedContent
 import app.awn.quran.feature.learn.LearnBar
 import app.awn.quran.feature.learn.R
+import app.awn.quran.feature.learn.session.IntervalLabel
 import app.awn.quran.feature.learn.sound.LocalUnitSounds
 import app.awn.quran.feature.learn.sound.WordSoundStatus
 import app.awn.quran.feature.learn.words.WordAyah
@@ -47,6 +48,8 @@ internal data class WordListRow(
     val key: WordKey,
     val meaning: String,
     val status: WordStatus,
+    /** Forgotten three times or more and not known now; shown as Weak. */
+    val isWeak: Boolean,
 )
 
 /** What the list shows. */
@@ -76,13 +79,15 @@ private fun filterLabel(filter: WordFilter): String =
         },
     )
 
+/** The chip name of a word: Weak wins over Learning, since a weak word is never known. */
 @Composable
-private fun statusLabel(status: WordStatus): String =
+private fun statusLabel(status: WordStatus, isWeak: Boolean): String =
     stringResource(
-        when (status) {
-            WordStatus.Known -> R.string.word_state_known
-            WordStatus.Learning -> R.string.word_state_learning
-            WordStatus.NotMet -> R.string.word_state_not_met
+        when {
+            isWeak -> R.string.word_state_weak
+            status == WordStatus.Known -> R.string.word_state_known
+            status == WordStatus.Learning -> R.string.word_state_learning
+            else -> R.string.word_state_not_met
         },
     )
 
@@ -156,7 +161,11 @@ internal fun WordRow(row: WordListRow, onClick: () -> Unit) {
             )
             Text(
                 text =
-                    stringResource(R.string.words_status_rank, statusLabel(row.status), row.rank),
+                    stringResource(
+                        R.string.words_status_rank,
+                        statusLabel(row.status, row.isWeak),
+                        row.rank,
+                    ),
                 style = AwnTypography.small,
                 color = Awn.field.mutedContent,
             )
@@ -177,8 +186,10 @@ internal data class WordDetails(
     val key: WordKey,
     val meaning: String,
     val status: WordStatus,
+    val isWeak: Boolean,
     val occurrences: Int,
-    val backInDays: Int?,
+    /** When a known word comes back for review; null for any other word. */
+    val returnsIn: IntervalLabel?,
     val ayahs: List<WordAyah>,
     val isQueued: Boolean,
 )
@@ -262,16 +273,11 @@ private fun TappableWord(key: WordKey) {
 }
 
 @Composable
-private fun stateText(details: WordDetails): String =
-    when {
-        details.status == WordStatus.Known && details.backInDays != null ->
-            pluralStringResource(
-                R.plurals.word_state_known_back,
-                details.backInDays,
-                details.backInDays,
-            )
-        else -> statusLabel(details.status)
-    }
+private fun stateText(details: WordDetails): String {
+    val label = statusLabel(details.status, details.isWeak)
+    val returnsIn = details.returnsIn ?: return label
+    return stringResource(R.string.word_state_back_in, label, intervalText(returnsIn))
+}
 
 @Composable
 private fun InfoLine(label: String, value: String, onClick: (() -> Unit)? = null) {

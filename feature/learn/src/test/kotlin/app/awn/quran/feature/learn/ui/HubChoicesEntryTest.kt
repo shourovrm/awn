@@ -6,7 +6,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import app.awn.quran.core.ui.theme.AwnTheme
-import app.awn.quran.feature.learn.session.TodayPlan
+import app.awn.quran.feature.learn.session.TodayQueue
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -31,7 +31,7 @@ class HubChoicesEntryTest {
                 onTrack = {},
                 onReadingProgress = {},
                 onReviseAyahs = {},
-                onSessionMinutes = {},
+                onNewWordsPerDay = {},
                 onSources = {},
                 onDownloadMeanings = {},
                 onLesson = {},
@@ -39,8 +39,9 @@ class HubChoicesEntryTest {
             )
         val state =
             HubState(
-                plan = TodayPlan(emptyList(), 0),
-                sessionMinutes = 10,
+                queue = TodayQueue.Empty,
+                minutes = 10,
+                newWordsPerDay = 10,
                 path = emptyList(),
                 lessonTitles = emptyMap(),
                 triggerMeanings = emptyMap(),

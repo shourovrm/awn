@@ -28,6 +28,9 @@ enum class QuestionType(val stored: String) {
 sealed interface QuestionPrompt {
     data class Markup(val text: String) : QuestionPrompt
 
+    /** [ayah] shown whole with the words in [marked] highlighted; the question is about them. */
+    data class WordInAyah(val ayah: AyahRef, val marked: List<WordKey>) : QuestionPrompt
+
     /** [ayah] with the word at [blankPosition] hidden. */
     data class AyahWithBlank(val ayah: AyahRef, val blankPosition: Int) : QuestionPrompt
 

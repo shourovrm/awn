@@ -6,7 +6,8 @@ import app.awn.quran.core.data.RemovedMyWord
 import app.awn.quran.core.data.WordKey
 import app.awn.quran.feature.learn.course.CourseChoices
 import app.awn.quran.feature.learn.course.PageWords
-import app.awn.quran.feature.learn.session.TodayPlan
+import app.awn.quran.feature.learn.session.Pace
+import app.awn.quran.feature.learn.session.TodayQueue
 import app.awn.quran.feature.learn.words.CourseSnapshot
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -18,19 +19,20 @@ import kotlinx.coroutines.flow.map
 /** What the Today row on the Quran tab says about the word course. */
 data class CourseTodayLine(val minutes: Int, val newWords: Int, val reviews: Int)
 
-private const val SECONDS_PER_MINUTE = 60
-
 /**
- * The course's line for the Today row, or null when the course has not started or has nothing
- * planned. Minutes round up so a short day never reads "0 min".
+ * The course's line for the Today row, or null when the course has not started or nothing is left
+ * for today.
  */
-internal fun courseTodayLine(plan: TodayPlan, courseStarted: Boolean): CourseTodayLine? {
-    if (!courseStarted || plan.isEmpty) return null
-    val minutes = (plan.plannedSeconds + SECONDS_PER_MINUTE - 1) / SECONDS_PER_MINUTE
+internal fun courseTodayLine(
+    queue: TodayQueue,
+    pace: Pace,
+    courseStarted: Boolean,
+): CourseTodayLine? {
+    if (!courseStarted || queue.isEmpty) return null
     return CourseTodayLine(
-        minutes = minutes.coerceAtLeast(1),
-        newWords = plan.newWordCount,
-        reviews = plan.reviewCount,
+        minutes = queue.minutes(pace),
+        newWords = queue.newWordCount,
+        reviews = queue.reviewCount,
     )
 }
 
@@ -40,17 +42,18 @@ fun learnCourseTodayLine(context: Context): Flow<CourseTodayLine?> {
     return combine(
             services.courseRepository.observeSnapshot(),
             services.settings.courseStarted,
-            services.settings.sessionMinutes,
+            services.settings.newWordsPerDay,
             services.settings.includeLetters,
-        ) { snapshot, courseStarted, sessionMinutes, includeLetters ->
-            CourseTodayInputs(snapshot, courseStarted, sessionMinutes, includeLetters)
+        ) { snapshot, courseStarted, newWordsPerDay, includeLetters ->
+            CourseTodayInputs(snapshot, courseStarted, newWordsPerDay, includeLetters)
         }
         .map { inputs ->
             if (!inputs.courseStarted) {
                 null
             } else {
-                val choices = CourseChoices(inputs.sessionMinutes, inputs.includeLetters)
-                courseTodayLine(services.planToday(inputs.snapshot, choices), inputs.courseStarted)
+                val choices = CourseChoices(inputs.newWordsPerDay, inputs.includeLetters)
+                val queue = services.queueToday(inputs.snapshot, choices)
+                courseTodayLine(queue, services.courseRepository.pace(), inputs.courseStarted)
             }
         }
         .distinctUntilChanged()
@@ -59,7 +62,7 @@ fun learnCourseTodayLine(context: Context): Flow<CourseTodayLine?> {
 private class CourseTodayInputs(
     val snapshot: CourseSnapshot,
     val courseStarted: Boolean,
-    val sessionMinutes: Int,
+    val newWordsPerDay: Int,
     val includeLetters: Boolean,
 )
 

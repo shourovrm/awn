@@ -23,8 +23,8 @@ import app.awn.quran.feature.learn.content.LearnLanguage
 import app.awn.quran.feature.learn.content.Snippet
 import app.awn.quran.feature.learn.content.SnippetSource
 import app.awn.quran.feature.learn.session.ItemRef
-import app.awn.quran.feature.learn.session.PlanStep
-import app.awn.quran.feature.learn.session.TodayPlan
+import app.awn.quran.feature.learn.session.QueueItem
+import app.awn.quran.feature.learn.session.TodayQueue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -58,7 +58,7 @@ class DailySayingTest {
             onTrack = {},
             onReadingProgress = {},
             onReviseAyahs = {},
-            onSessionMinutes = {},
+            onNewWordsPerDay = {},
             onSources = {},
             onDownloadMeanings = {},
             onLesson = {},
@@ -67,14 +67,18 @@ class DailySayingTest {
 
     private val hubState =
         HubState(
-            plan =
-                TodayPlan(
-                    steps =
-                        List(10) { PlanStep.NewWord(rank = it + 1) } +
-                            List(3) { PlanStep.Review(ItemRef.Word(rank = 100 + it)) },
-                    plannedSeconds = 600,
+            queue =
+                TodayQueue(
+                    lessonId = null,
+                    repeating = emptyList(),
+                    reviews =
+                        List(3) {
+                            QueueItem.Ask(ItemRef.Word(rank = 100 + it), 0, isRepeating = false)
+                        },
+                    newWords = (1..10).toList(),
                 ),
-            sessionMinutes = 10,
+            minutes = 10,
+            newWordsPerDay = 10,
             path = emptyList(),
             lessonTitles = emptyMap(),
             triggerMeanings = emptyMap(),
@@ -152,7 +156,7 @@ class DailySayingTest {
         composeRule.onNodeWithText(saying.translation).assertIsDisplayed()
         composeRule.onNodeWithText(saying.source).assertIsDisplayed()
         val sayingTop = composeRule.onNodeWithText(saying.arabic).getBoundsInRoot().top
-        val todayTop = composeRule.onNodeWithText("Today · 10 min").getBoundsInRoot().top
+        val todayTop = composeRule.onNodeWithText("to review").getBoundsInRoot().top
         assertTrue("saying $sayingTop above today $todayTop", sayingTop < todayTop)
     }
 
@@ -160,7 +164,7 @@ class DailySayingTest {
     fun withoutASayingTheHubShowsNoCardAndNoShareButton() {
         showHub(null)
 
-        composeRule.onNodeWithText("Today · 10 min").assertIsDisplayed()
+        composeRule.onNodeWithText("to review").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Share").assertDoesNotExist()
     }
 

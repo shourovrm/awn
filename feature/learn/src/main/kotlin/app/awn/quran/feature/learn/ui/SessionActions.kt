@@ -31,15 +31,20 @@ import app.awn.quran.feature.learn.session.SessionState
 import app.awn.quran.feature.learn.session.SessionSummary
 import app.awn.quran.feature.learn.words.WordLevels
 
+/** The "Learn N more" offer on the finished screen: [count] new words, started by [onStart]. */
+internal class LearnMore(val count: Int, val onStart: () -> Unit)
+
 /** What a session screen asks of its host. */
 internal class SessionActions(
+    /** The user leaves: the close button, or Done on the last screen. */
     val onClose: () -> Unit,
     val onNext: () -> Unit,
-    /** The user tapped [FsrsRating] on the answer screen of a plan. */
+    /** The user tapped a grade on the answer screen of a right answer. */
     val onRate: (FsrsRating) -> Unit = {},
     /** The user chose option [Int], or null for "I don't know". */
     val onAnswer: (Int?) -> Unit,
-    val onDone: () -> Unit,
+    /** The user says the new word on screen is already known. */
+    val onKnowNewWord: () -> Unit = {},
     /** The user has seen the completion screen of word level [Int]. */
     val onLevelCelebrated: (Int) -> Unit = {},
 )
@@ -50,23 +55,39 @@ internal fun SessionScreen(
     state: SessionState,
     actions: SessionActions,
     modifier: Modifier = Modifier,
+    /** Null in a quiz, which has no more new words to offer. */
+    learnMore: LearnMore? = null,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         SessionBar(state, onClose = actions.onClose)
         when (val frame = state.frame) {
             null -> Unit
-            is SessionFrame.NewWord -> NewWordFrame(frame, actions.onNext)
+            is SessionFrame.NewWord -> NewWordFrame(frame, actions)
             is SessionFrame.Reading -> ReadingFrame(frame, actions.onNext)
             is SessionFrame.Ask -> AskFrame(frame, actions.onAnswer)
-            is SessionFrame.Answer -> AnswerFrame(frame, actions.onNext, actions.onRate)
-            is SessionFrame.Finished -> FinishedFrame(frame.summary, actions)
+            is SessionFrame.Answer -> AnswerFrame(frame, actions)
+            is SessionFrame.Finished -> FinishedFrame(frame.summary, actions, learnMore)
         }
     }
 }
 
 @Composable
-private fun NewWordFrame(frame: SessionFrame.NewWord, onNext: () -> Unit) {
-    BodyWithButton(stringResource(R.string.answer_next), onNext) {
+private fun NewWordFrame(frame: SessionFrame.NewWord, actions: SessionActions) {
+    BodyWithBottom(
+        bottom = {
+            Column(verticalArrangement = Arrangement.spacedBy(AwnSpacing.small)) {
+                AwnButton(
+                    label = stringResource(R.string.answer_next),
+                    onClick = actions.onNext,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                QuietButton(
+                    label = stringResource(R.string.new_word_know),
+                    onClick = actions.onKnowNewWord,
+                )
+            }
+        },
+    ) {
         ArabicWord(frame.info.representative, style = AwnTypography.poster)
         Text(
             text = frame.info.meaning,
@@ -160,23 +181,39 @@ private fun QuestionPromptView(prompt: QuestionPrompt) {
                 modifier = Modifier.fillMaxWidth().padding(vertical = AwnSpacing.large),
             )
         is QuestionPrompt.AyahWithBlank ->
-            AyahCard(prompt.ayah, blankPosition = prompt.blankPosition, showTranslation = true)
+            AyahCard(prompt.ayah, blankPosition = prompt.blankPosition, showTranslation = false)
+        is QuestionPrompt.WordInAyah ->
+            AyahCard(prompt.ayah, highlights = prompt.marked.toSet(), showTranslation = false)
         is QuestionPrompt.LessonCheck ->
             prompt.ayah?.let { AyahCard(it, highlight = prompt.highlight, showTranslation = false) }
     }
 }
 
+/** A right answer offers the grades; a wrong one or a quiz only goes on with Next. */
 @Composable
-private fun AnswerFrame(
-    frame: SessionFrame.Answer,
-    onNext: () -> Unit,
-    onRate: (FsrsRating) -> Unit,
-) {
+private fun AnswerFrame(frame: SessionFrame.Answer, actions: SessionActions) {
     val ratingChoices = frame.ratingChoices
     if (ratingChoices == null) {
-        BodyWithButton(stringResource(R.string.answer_next), onNext) { AnswerBody(frame) }
+        BodyWithBottom(bottom = { NextBottom(frame.returnsSoon, actions.onNext) }) {
+            AnswerBody(frame)
+        }
     } else {
-        BodyWithBottom(bottom = { RatingButtons(ratingChoices, onRate) }) { AnswerBody(frame) }
+        BodyWithBottom(bottom = { RatingButtons(ratingChoices, actions.onRate) }) {
+            AnswerBody(frame)
+        }
+    }
+}
+
+/** Next, with the note that a wrong answer comes back soon above it. */
+@Composable
+private fun NextBottom(returnsSoon: Boolean, onNext: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(AwnSpacing.small)) {
+        if (returnsSoon) MutedLine(stringResource(R.string.answer_comes_back))
+        AwnButton(
+            label = stringResource(R.string.answer_next),
+            onClick = onNext,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
@@ -205,19 +242,25 @@ private fun AnswerBody(frame: SessionFrame.Answer) {
 
 /** The level-complete screen first when the session finished a level, then the usual end. */
 @Composable
-private fun FinishedFrame(summary: SessionSummary, actions: SessionActions) {
+private fun FinishedFrame(
+    summary: SessionSummary,
+    actions: SessionActions,
+    learnMore: LearnMore?,
+) {
     var hasSeenLevel by remember(summary) { mutableStateOf(false) }
     val level =
         summary.finishedLevel?.let { number -> WordLevels.all.firstOrNull { it.number == number } }
     if (level == null || hasSeenLevel) {
-        EndFrame(summary, actions.onDone)
+        // Words still waiting for tomorrow are the words left to learn more of today.
+        val offer = learnMore?.takeIf { summary.tomorrowNewWords > 0 }
+        EndFrame(summary, actions.onClose, offer)
     } else {
         // The next level's first set is the next session, which the words page starts.
         LevelCompleteFrame(
             level = level,
             onNextLevel = {
                 actions.onLevelCelebrated(level.number)
-                actions.onDone()
+                actions.onClose()
             },
             onLater = {
                 actions.onLevelCelebrated(level.number)

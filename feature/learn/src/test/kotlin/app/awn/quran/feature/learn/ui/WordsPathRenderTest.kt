@@ -21,7 +21,7 @@ import app.awn.quran.feature.learn.course.LevelSection
 import app.awn.quran.feature.learn.course.LevelState
 import app.awn.quran.feature.learn.course.PathRow
 import app.awn.quran.feature.learn.course.PathState
-import app.awn.quran.feature.learn.session.TodayPlan
+import app.awn.quran.feature.learn.session.TodayQueue
 import app.awn.quran.feature.learn.words.WordLevels
 import org.junit.Assert.assertNotEquals
 import org.junit.Rule
@@ -49,7 +49,7 @@ class WordsPathRenderTest {
             onTrack = {},
             onReadingProgress = {},
             onReviseAyahs = {},
-            onSessionMinutes = {},
+            onNewWordsPerDay = {},
             onSources = {},
             onDownloadMeanings = {},
             onLesson = {},
@@ -69,8 +69,9 @@ class WordsPathRenderTest {
         WordsTrackState(
             hub =
                 HubState(
-                    plan = TodayPlan(steps = emptyList(), plannedSeconds = 0),
-                    sessionMinutes = 10,
+                    queue = TodayQueue.Empty,
+                    minutes = 10,
+                    newWordsPerDay = 10,
                     path = emptyList(),
                     lessonTitles = mapOf("grammar-03" to "Nouns"),
                     triggerMeanings = emptyMap(),

@@ -160,7 +160,7 @@ private fun SummaryBlock(hub: HubState) {
 @Composable
 private fun TodaySetCard(state: WordsTrackState, actions: HubActions) {
     val field = Awn.field
-    val plan = state.hub.plan
+    val queue = state.hub.queue
     Column(
         modifier =
             Modifier.fillMaxWidth()
@@ -182,8 +182,8 @@ private fun TodaySetCard(state: WordsTrackState, actions: HubActions) {
             )
             Text(
                 text =
-                    if (plan.isEmpty) stringResource(R.string.course_today_done)
-                    else planSummary(plan),
+                    if (queue.isEmpty) stringResource(R.string.course_today_done)
+                    else planSummary(queue),
                 style = AwnTypography.small,
                 color = field.onBar,
             )
@@ -192,9 +192,9 @@ private fun TodaySetCard(state: WordsTrackState, actions: HubActions) {
         if (state.hub.meanings != MeaningsState.Ready) {
             MeaningsNeeded(state.hub.meanings, actions.onDownloadMeanings)
         }
-        if (!plan.isEmpty) {
+        if (!queue.isEmpty) {
             AwnButton(
-                label = stringResource(R.string.words_start_minutes, state.hub.sessionMinutes),
+                label = stringResource(R.string.words_start_minutes, state.hub.minutes),
                 onClick = actions.onStart,
                 modifier = Modifier.fillMaxWidth(),
                 containerColor = field.onBar,
@@ -282,7 +282,7 @@ private fun SetsPathRow(
                 title = title,
                 previewKeys = state.previewKeys[row.number].orEmpty(),
                 isToday = isToday,
-                onStart = actions.hub.onStart.takeIf { isToday && !state.hub.plan.isEmpty },
+                onStart = actions.hub.onStart.takeIf { isToday && !state.hub.queue.isEmpty },
                 onClick = { actions.onOpenSet(row.number) },
             )
         }

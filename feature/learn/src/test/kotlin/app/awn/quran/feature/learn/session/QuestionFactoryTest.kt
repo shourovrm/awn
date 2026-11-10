@@ -132,6 +132,46 @@ class QuestionFactoryTest {
     }
 
     @Test
+    fun aFormThatStandsTwiceInItsAyahIsNeverFillTheAyah() = runTest {
+        val frequency =
+            object : WordFrequency by FakeFrequency() {
+                override fun occurrences(rank: Int) =
+                    listOf(WordKey(2, rank, 1), WordKey(2, rank, 3))
+            }
+        repeat(60) { seed ->
+            val question =
+                checkNotNull(
+                    QuestionFactory(frequency, FakeInfoSource(), Random(seed))
+                        .forWord(50, null, isWeak = false),
+                )
+
+            assertTrue(question.type != QuestionType.FillAyah)
+        }
+    }
+
+    @Test
+    fun aReviewAsksTheMeaningOfTheArabicWord() = runTest {
+        repeat(40) { seed ->
+            val question = checkNotNull(factory(seed = seed).forReview(50))
+
+            assertEquals(QuestionType.Meaning, question.type)
+            assertEquals("meaning 50", question.options[question.correctIndex])
+        }
+    }
+
+    @Test
+    fun aReviewShowsTheWordInAShortAyahAndAloneInALongOne() = runTest {
+        val shortAyah = checkNotNull(factory(FakeInfoSource(ayahWordCounts = { 7 })).forReview(50))
+        val longAyah = checkNotNull(factory(FakeInfoSource(ayahWordCounts = { 20 })).forReview(50))
+
+        assertEquals(
+            QuestionPrompt.WordInAyah(AyahRef(2, 50), marked = listOf(WordKey(2, 50, 1))),
+            shortAyah.prompt,
+        )
+        assertEquals(QuestionPrompt.Markup("{{2:50:1}}"), longAyah.prompt)
+    }
+
+    @Test
     fun noMeaningInstalledMeansNoQuestion() = runTest {
         val noMeanings = FakeInfoSource(meanings = emptyMap())
 

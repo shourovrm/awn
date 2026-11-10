@@ -8,7 +8,6 @@ import app.awn.quran.feature.learn.course.LevelSections
 import app.awn.quran.feature.learn.course.PageWords
 import app.awn.quran.feature.learn.course.PathInput
 import app.awn.quran.feature.learn.course.PathRow
-import app.awn.quran.feature.learn.session.PlanStep
 import app.awn.quran.feature.learn.words.CourseSnapshot
 import app.awn.quran.feature.learn.words.LearnSets
 import app.awn.quran.feature.learn.words.PageWordsSource
@@ -64,7 +63,7 @@ internal suspend fun buildWordsTrackState(
                 doneLessonIds = snapshot.doneLessonIds,
                 // The words page lists no start lessons, so the letters choice changes nothing.
                 includeLetters = false,
-                plan = hub.plan,
+                queue = hub.queue,
                 includeStartLessons = false,
             ),
         )
@@ -79,9 +78,9 @@ internal suspend fun buildWordsTrackState(
     )
 }
 
-/** The set of the first new word in today's plan, else the first set not yet fully met. */
+/** The set of the first new word in today's work, else the first set not yet fully met. */
 private fun todaySetNumber(hub: HubState, snapshot: CourseSnapshot, lookups: CourseLookups): Int {
-    val firstNewRank = hub.plan.steps.filterIsInstance<PlanStep.NewWord>().firstOrNull()?.rank
+    val firstNewRank = hub.queue.newWords.firstOrNull()
     if (firstNewRank != null) return LearnSets.numberOf(firstNewRank)
     var number = 1
     while (isSetMet(number, snapshot, lookups)) number++

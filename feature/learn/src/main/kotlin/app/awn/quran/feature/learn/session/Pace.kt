@@ -2,9 +2,15 @@ package app.awn.quran.feature.learn.session
 
 /** What one step of a daily session is, for timing. The text values are stored, so never change. */
 enum class StepKind(val stored: String) {
+    /** An answer about an item that was in the FSRS Review state, so it was due by date. */
     Review("review"),
+
+    /** The first showing of a new word, before any question. */
     NewWord("new_word"),
-    Lesson("lesson");
+    Lesson("lesson"),
+
+    /** An answer about a word or grammar point that is repeating within minutes. */
+    Learning("learning");
 
     companion object {
         fun fromStored(stored: String): StepKind = entries.first { it.stored == stored }
@@ -15,8 +21,8 @@ enum class StepKind(val stored: String) {
 data class StepTiming(val kind: StepKind, val millis: Long)
 
 /**
- * Seconds a user needs for one step of each kind. A new word includes the question that checks it
- * at the end of the set, so a set of ten new words costs ten times [secondsPerNewWord].
+ * Seconds a user needs for one step of each kind. A new word includes its first showing and the
+ * answers that follow it, so it costs more than one review.
  */
 data class Pace(
     val secondsPerReview: Double,

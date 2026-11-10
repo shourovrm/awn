@@ -27,11 +27,15 @@ import app.awn.quran.feature.learn.course.LearnTracks
 import app.awn.quran.feature.learn.course.LearningArabic
 import app.awn.quran.feature.learn.course.RepositoryWordInfoSource
 import app.awn.quran.feature.learn.course.RepositoryWordMeanings
+import app.awn.quran.feature.learn.progress.LearnClock
 import app.awn.quran.feature.learn.progress.LearnSettings
-import app.awn.quran.feature.learn.session.PlanStep
+import app.awn.quran.feature.learn.session.FixedSource
+import app.awn.quran.feature.learn.session.ItemRef
 import app.awn.quran.feature.learn.session.QuestionFactory
 import app.awn.quran.feature.learn.session.SessionController
 import app.awn.quran.feature.learn.session.SessionDependencies
+import app.awn.quran.feature.learn.session.SessionSource
+import app.awn.quran.feature.learn.session.TodaySource
 import app.awn.quran.feature.learn.words.CourseSnapshot
 import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
@@ -78,14 +82,24 @@ internal class CourseRuntime(
             languageCode = dependencies.languageCode,
             celebratedLevels = { dependencies.services.settings.celebratedLevels.first() },
         )
+
+    fun todaySource(choices: CourseChoices, extraNewWords: Int) =
+        TodaySource(
+            repository = dependencies.services.courseRepository,
+            planner = assets.planner,
+            choices = choices,
+            clock = LearnClock.System,
+            extraNewWords = extraNewWords,
+        )
 }
 
-/** The steps of the session on screen: a day's plan, or a quiz the user started. */
-internal class SessionRequest(
-    val steps: List<PlanStep>,
-    val plannedSeconds: Int,
-    val isOwnQuiz: Boolean,
-)
+/** A sitting on screen: today's work, or a quiz the user started with its items. */
+internal sealed interface SessionRequest {
+    /** Today's work; [extraNewWords] is what "Learn more" has added to today's allowance. */
+    data class Today(val extraNewWords: Int) : SessionRequest
+
+    data class Quiz(val items: List<ItemRef>) : SessionRequest
+}
 
 /** The word-by-word pack that gives the course its meanings: the app language, else English. */
 internal fun wordMeaningsPackId(languageCode: String): String =
@@ -128,8 +142,8 @@ internal fun CourseRoutes(
     if (runtime == null) return
     val services = dependencies.services
     val snapshot by services.courseRepository.observeSnapshot().collectAsState(CourseSnapshot.Empty)
-    val sessionMinutes by
-        services.settings.sessionMinutes.collectAsState(LearnSettings.DEFAULT_SESSION_MINUTES)
+    val newWordsPerDay by
+        services.settings.newWordsPerDay.collectAsState(LearnSettings.DEFAULT_NEW_WORDS_PER_DAY)
     val includeLetters by services.settings.includeLetters.collectAsState(false)
     var request by remember { mutableStateOf<SessionRequest?>(null) }
     val context =
@@ -137,12 +151,12 @@ internal fun CourseRoutes(
             dependencies = dependencies,
             runtime = runtime,
             snapshot = snapshot,
-            choices = CourseChoices(sessionMinutes, includeLetters),
+            choices = CourseChoices(newWordsPerDay, includeLetters),
             scope = rememberCoroutineScope(),
             onRouteChange = onRouteChange,
             startSession = { newRequest ->
                 request = newRequest
-                onRouteChange(LearnRoute.Session(newRequest.isOwnQuiz))
+                onRouteChange(LearnRoute.Session(newRequest is SessionRequest.Quiz))
             },
         )
     val dueAyahs = content.snapshot.dueToday
@@ -218,7 +232,7 @@ private fun FirstOpenRoute(context: CourseScreenContext, modifier: Modifier) {
             context.scope.launch {
                 val settings = context.services.settings
                 settings.setIncludeLetters(picked.includeLetters)
-                settings.setSessionMinutes(picked.minutes)
+                settings.setNewWordsPerDay(picked.newWordsPerDay)
                 settings.setCourseStarted()
                 context.goHub()
             }
@@ -231,12 +245,12 @@ private fun FirstOpenRoute(context: CourseScreenContext, modifier: Modifier) {
 @Composable
 private fun CourseChoicesRoute(context: CourseScreenContext, modifier: Modifier) {
     FirstOpenScreen(
-        initial = FirstChoices(context.choices.includeLetters, context.choices.sessionMinutes),
+        initial = FirstChoices(context.choices.includeLetters, context.choices.newWordsPerDay),
         onContinue = { picked ->
             context.scope.launch {
                 val settings = context.services.settings
                 settings.setIncludeLetters(picked.includeLetters)
-                settings.setSessionMinutes(picked.minutes)
+                settings.setNewWordsPerDay(picked.newWordsPerDay)
                 context.goHub()
             }
         },
@@ -246,20 +260,15 @@ private fun CourseChoicesRoute(context: CourseScreenContext, modifier: Modifier)
 
 private fun hubActions(context: CourseScreenContext): HubActions =
     HubActions(
-        onStart = {
-            context.scope.launch {
-                val plan = context.services.planToday(context.snapshot, context.choices)
-                context.startSession(SessionRequest(plan.steps, plan.plannedSeconds, false))
-            }
-        },
+        onStart = { context.startSession(SessionRequest.Today(extraNewWords = 0)) },
         onProgress = { context.onRouteChange(LearnRoute.Progress) },
         onWordList = { context.onRouteChange(LearnRoute.WordList) },
         onQuiz = { context.onRouteChange(LearnRoute.QuizStart) },
         onTrack = { context.onRouteChange(LearnRoute.Track(it)) },
         onReadingProgress = { context.onRouteChange(LearnRoute.ReadingProgress) },
         onReviseAyahs = { context.onRouteChange(LearnRoute.ReviseAyahs) },
-        onSessionMinutes = { minutes ->
-            context.scope.launch { context.services.settings.setSessionMinutes(minutes) }
+        onNewWordsPerDay = { count ->
+            context.scope.launch { context.services.settings.setNewWordsPerDay(count) }
         },
         onSources = { context.onRouteChange(LearnRoute.Sources) },
         onDownloadMeanings = {
@@ -293,6 +302,7 @@ private fun SessionRouteOrHub(
             context.runtime,
             context.choices,
             context.services.settings,
+            startSession = context.startSession,
             onFinished = context::goHub,
             modifier,
         )
@@ -304,14 +314,9 @@ private fun QuizStartRoute(context: CourseScreenContext, modifier: Modifier) {
     QuizStartScreen(
         counts = quizCounts(context.snapshot, Instant.now().toEpochMilli()),
         onStart = { quizScope, length ->
-            context.scope.launch {
-                val pace = context.services.courseRepository.pace()
-                val nowMillis = Instant.now().toEpochMilli()
-                val quiz = buildOwnQuiz(quizScope, length, context.snapshot, nowMillis, pace)
-                if (quiz.steps.isNotEmpty()) {
-                    context.startSession(SessionRequest(quiz.steps, quiz.plannedSeconds, true))
-                }
-            }
+            val nowMillis = Instant.now().toEpochMilli()
+            val items = buildOwnQuiz(quizScope, length, context.snapshot, nowMillis)
+            if (items.isNotEmpty()) context.startSession(SessionRequest.Quiz(items))
         },
         onBack = context::goHub,
         modifier = modifier,
@@ -368,12 +373,7 @@ private fun WordPageOfRank(rank: Int, context: CourseScreenContext, onOpenAyahs:
     details?.let { shown ->
         WordPageBody(
             details = shown,
-            onReviseNow = {
-                context.scope.launch {
-                    val quiz = singleWordQuiz(rank, context.services.courseRepository.pace())
-                    context.startSession(SessionRequest(quiz.steps, quiz.plannedSeconds, true))
-                }
-            },
+            onReviseNow = { context.startSession(SessionRequest.Quiz(singleWordQuiz(rank))) },
             onAdd = { context.scope.launch { context.services.courseRepository.queueWord(rank) } },
             onOpenAyahs = onOpenAyahs,
         )
@@ -404,12 +404,14 @@ internal fun HubRoute(
         ) {
             value =
                 withContext(Dispatchers.Default) {
-                    val plan = context.services.planToday(snapshot, choices)
+                    val queue = context.services.queueToday(snapshot, choices)
+                    val pace = context.services.courseRepository.pace()
                     val hub =
                         buildHubState(
                             lookups,
                             snapshot,
-                            plan,
+                            queue,
+                            queue.minutes(pace),
                             choices,
                             dueAyahs.size,
                             meanings,
@@ -452,42 +454,54 @@ private fun SessionRoute(
     runtime: CourseRuntime,
     choices: CourseChoices,
     settings: LearnSettings,
+    startSession: (SessionRequest) -> Unit,
     onFinished: () -> Unit,
     modifier: Modifier,
 ) {
     val controller =
         remember(request) {
             SessionController(
-                request.steps,
+                sourceOf(request, runtime, choices),
                 runtime.sessionDependencies(choices),
-                request.isOwnQuiz,
-                request.plannedSeconds,
+                isOwnQuiz = request is SessionRequest.Quiz,
             )
         }
     val scope = rememberCoroutineScope()
     LaunchedEffect(controller) { controller.start() }
     val state by controller.state.collectAsState()
-    val leave = {
-        scope.launch {
-            controller.close()
-            onFinished()
+    BackHandler(onBack = onFinished)
+    val learnMore =
+        if (request is SessionRequest.Today) {
+            val count = choices.newWordsPerDay
+            LearnMore(count) { startSession(SessionRequest.Today(request.extraNewWords + count)) }
+        } else {
+            null
         }
-        Unit
-    }
-    BackHandler(onBack = leave)
     SessionScreen(
         state = state,
         actions =
             SessionActions(
-                onClose = leave,
+                onClose = onFinished,
                 onNext = { scope.launch { controller.next() } },
                 onRate = { rating -> scope.launch { controller.rate(rating) } },
                 onAnswer = { optionIndex -> scope.launch { controller.answer(optionIndex) } },
-                onDone = onFinished,
+                onKnowNewWord = { scope.launch { controller.knowNewWord() } },
                 onLevelCelebrated = { level ->
                     scope.launch { settings.markLevelCelebrated(level) }
                 },
             ),
         modifier = modifier,
+        learnMore = learnMore,
     )
 }
+
+/** Today's work reads the database before each screen; a quiz is the list it was started with. */
+private fun sourceOf(
+    request: SessionRequest,
+    runtime: CourseRuntime,
+    choices: CourseChoices,
+): SessionSource =
+    when (request) {
+        is SessionRequest.Today -> runtime.todaySource(choices, request.extraNewWords)
+        is SessionRequest.Quiz -> FixedSource(request.items)
+    }

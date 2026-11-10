@@ -110,11 +110,13 @@ private suspend fun buildSetRows(
     LearnSets.ranksOf(number)
         .filter { it <= lookups.frequency.formCount }
         .map { rank ->
+            val card = snapshot.wordCards[rank]
             WordListRow(
                 rank = rank,
                 key = lookups.frequency.representative(rank),
                 meaning = lookups.infoSource.info(rank)?.meaning.orEmpty(),
-                status = WordProgress.statusOf(snapshot.wordCards[rank]),
+                status = WordProgress.statusOf(card),
+                isWeak = card != null && WordProgress.isWeak(card),
             )
         }
 

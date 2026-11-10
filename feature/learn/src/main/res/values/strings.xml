@@ -104,7 +104,6 @@
   <string name="lesson_language_bangla">বাংলা</string>
   <string name="reminder_time_cancel">Cancel</string>
   <!-- Word course: hub -->
-  <string name="course_today_heading">Today · %d min</string>
   <string name="course_today_done_heading">Today</string>
   <string name="course_today_done">Nothing due</string>
   <string name="course_start">Start</string>
@@ -160,8 +159,7 @@
     <item quantity="one">%d ayah due</item>
     <item quantity="other">%d ayahs due</item>
   </plurals>
-  <string name="course_session_length">Time each day</string>
-  <string name="course_minutes">%d min</string>
+  <string name="course_session_length">New words a day</string>
   <string name="course_change_choices">Letters and daily time</string>
   <string name="course_sources">Sources</string>
   <string name="course_meanings_title">Word meanings</string>
@@ -176,25 +174,30 @@
   <string name="first_letters_yes_detail">Start with the words</string>
   <string name="first_letters_no">Not yet</string>
   <string name="first_letters_no_detail">Start with letter lessons</string>
-  <string name="first_time_heading">Time each day</string>
-  <string name="first_time_5_detail">Mostly reviews</string>
-  <string name="first_time_10_detail">Reviews and new words</string>
-  <string name="first_time_15_detail">Reviews, new words and lessons</string>
+  <string name="first_time_heading">New words a day</string>
+  <plurals name="first_new_words">
+    <item quantity="one">%d new word</item>
+    <item quantity="other">%d new words</item>
+  </plurals>
   <string name="first_continue">Continue</string>
 
   <!-- Daily steps -->
   <string name="session_close">Close</string>
-  <string name="session_minutes_left">%d min left</string>
-  <string name="session_under_a_minute">Under 1 min left</string>
+  <string name="session_left">%d left</string>
   <string name="session_label_new_word">New word %1$d of %2$d</string>
-  <string name="session_label_check">Check, %1$d of %2$d</string>
   <string name="session_label_lesson">Lesson, %1$d of %2$d</string>
-  <string name="question_meaning">Choose the meaning</string>
+  <string name="question_meaning">Meaning of the marked word</string>
   <string name="question_reverse">Choose the word</string>
   <string name="question_fill">Choose the missing word</string>
   <string name="question_dont_know">I don\'t know</string>
   <string name="question_check">Check</string>
   <string name="answer_next">Next</string>
+  <string name="answer_comes_back">Comes back in a few minutes</string>
+  <string name="new_word_know">I know this word</string>
+  <plurals name="interval_minutes">
+    <item quantity="one">%d min</item>
+    <item quantity="other">%d min</item>
+  </plurals>
   <plurals name="interval_days">
     <item quantity="one">%d d</item>
     <item quantity="other">%d d</item>
@@ -218,15 +221,15 @@
   <!-- End of a day -->
   <string name="end_title">Done for today</string>
   <string name="end_quiz_title">Quiz finished</string>
-  <plurals name="end_summary_revised">
-    <item quantity="one">%d word revised</item>
-    <item quantity="other">%d words revised</item>
+  <string name="figure_to_review">to review</string>
+  <string name="figure_new">new</string>
+  <plurals name="figure_minutes">
+    <item quantity="one">minute</item>
+    <item quantity="other">minutes</item>
   </plurals>
-  <plurals name="end_summary_new">
-    <item quantity="one">%d new word</item>
-    <item quantity="other">%d new words</item>
-  </plurals>
-  <string name="end_summary_join">%1$s, %2$s.</string>
+  <string name="figure_reviewed">reviewed</string>
+  <string name="figure_came_back">came back</string>
+  <string name="end_learn_more">Learn %d more</string>
   <plurals name="end_quiz_summary">
     <item quantity="one">%1$d of %2$d right.</item>
     <item quantity="other">%1$d of %2$d right.</item>
@@ -273,10 +276,8 @@
     <item quantity="other">%d times</item>
   </plurals>
   <string name="word_state">State</string>
-  <plurals name="word_state_known_back">
-    <item quantity="one">Known, back in %d day</item>
-    <item quantity="other">Known, back in %d days</item>
-  </plurals>
+  <string name="word_state_back_in">%1$s · in %2$s</string>
+  <string name="word_state_weak">Weak</string>
   <string name="word_state_known">Known</string>
   <string name="word_state_learning">Learning</string>
   <string name="word_state_not_met">Not yet</string>

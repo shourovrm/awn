@@ -1,8 +1,6 @@
 package app.awn.quran.feature.learn.ui
 
 import app.awn.quran.feature.learn.session.ItemRef
-import app.awn.quran.feature.learn.session.Pace
-import app.awn.quran.feature.learn.session.PlanStep
 import app.awn.quran.feature.learn.words.CourseSnapshot
 import app.awn.quran.feature.learn.words.WordProgress
 import java.time.Duration
@@ -26,25 +24,16 @@ private fun ranksInScope(scope: QuizScope, snapshot: CourseSnapshot, nowMillis: 
     }
 }
 
-/** The steps of a quiz the user started, and how long they are expected to take. */
-internal class OwnQuiz(val steps: List<PlanStep>, val plannedSeconds: Int)
-
+/** The items of a quiz the user started, each once, in a random order. */
 internal fun buildOwnQuiz(
     scope: QuizScope,
     length: QuizLength,
     snapshot: CourseSnapshot,
     nowMillis: Long,
-    pace: Pace,
-): OwnQuiz {
-    val ranks = ranksInScope(scope, snapshot, nowMillis).shuffled().take(length.questions)
-    return quizOfRanks(ranks, pace)
-}
+): List<ItemRef> =
+    ranksInScope(scope, snapshot, nowMillis).shuffled().take(length.questions).map {
+        ItemRef.Word(it)
+    }
 
 /** A quiz about one word, for "Revise now" on the word page. */
-internal fun singleWordQuiz(rank: Int, pace: Pace): OwnQuiz = quizOfRanks(listOf(rank), pace)
-
-private fun quizOfRanks(ranks: List<Int>, pace: Pace): OwnQuiz =
-    OwnQuiz(
-        steps = ranks.map { PlanStep.Review(ItemRef.Word(it)) },
-        plannedSeconds = (ranks.size * pace.secondsPerReview).toInt(),
-    )
+internal fun singleWordQuiz(rank: Int): List<ItemRef> = listOf(ItemRef.Word(rank))

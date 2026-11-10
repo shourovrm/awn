@@ -36,13 +36,12 @@ class RatingButtonsTest {
 
     private val choices =
         RatingChoices(
-            earned = FsrsRating.Good,
-            daysByRating =
+            suggested = FsrsRating.Good,
+            waitByRating =
                 mapOf(
-                    FsrsRating.Again to 1,
-                    FsrsRating.Hard to 4,
-                    FsrsRating.Good to 14,
-                    FsrsRating.Easy to 400,
+                    FsrsRating.Hard to IntervalLabel(10, IntervalUnit.Minute),
+                    FsrsRating.Good to IntervalLabel(2, IntervalUnit.Week),
+                    FsrsRating.Easy to IntervalLabel(1, IntervalUnit.Year),
                 ),
         )
 
@@ -63,7 +62,7 @@ class RatingButtonsTest {
     fun everyRatingShowsItsNameAndItsIntervalAtLargeText() {
         show(onRate = {})
 
-        for (text in listOf("Forgot", "Hard", "Good", "Easy", "1 d", "4 d", "2 wk", "1 yr")) {
+        for (text in listOf("Hard", "Good", "Easy", "10 min", "2 wk", "1 yr")) {
             composeRule.onNodeWithText(text).assertIsDisplayed()
         }
     }
@@ -73,27 +72,18 @@ class RatingButtonsTest {
         val rated = mutableListOf<FsrsRating>()
         show(onRate = { rated += it })
 
-        composeRule.onNodeWithText("Forgot").performClick()
+        composeRule.onNodeWithText("Hard").performClick()
         composeRule.onNodeWithText("Easy").performClick()
         composeRule.onNodeWithText("Good").performClick()
 
-        assertEquals(listOf(FsrsRating.Again, FsrsRating.Easy, FsrsRating.Good), rated)
+        assertEquals(listOf(FsrsRating.Hard, FsrsRating.Easy, FsrsRating.Good), rated)
     }
 
     @Test
     fun largeTextPutsTheButtonsTwoByTwoAndNormalTextInOneRow() {
         show(onRate = {}, fontScale = 2f)
-        val forgot = composeRule.onNodeWithTag("rating_Again").getUnclippedBoundsInRoot()
-        val good = composeRule.onNodeWithTag("rating_Good").getUnclippedBoundsInRoot()
-        assertTrue("Good is on the second row", good.top > forgot.top)
-    }
-
-    @Test
-    fun intervalsAreWrittenInTheLargestWholeUnit() {
-        assertEquals(IntervalLabel(1, IntervalUnit.Day), IntervalLabel.of(0))
-        assertEquals(IntervalLabel(6, IntervalUnit.Day), IntervalLabel.of(6))
-        assertEquals(IntervalLabel(2, IntervalUnit.Week), IntervalLabel.of(14))
-        assertEquals(IntervalLabel(3, IntervalUnit.Month), IntervalLabel.of(95))
-        assertEquals(IntervalLabel(1, IntervalUnit.Year), IntervalLabel.of(400))
+        val hard = composeRule.onNodeWithTag("rating_Hard").getUnclippedBoundsInRoot()
+        val easy = composeRule.onNodeWithTag("rating_Easy").getUnclippedBoundsInRoot()
+        assertTrue("Easy is on the second row", easy.top > hard.top)
     }
 }

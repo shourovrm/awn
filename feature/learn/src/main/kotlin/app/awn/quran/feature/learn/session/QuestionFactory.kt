@@ -8,8 +8,9 @@ import app.awn.quran.feature.learn.words.WordFrequency
 import kotlin.random.Random
 
 /**
- * Builds the questions of a session. A word gets a random type each time it comes back; the
- * question for a grammar point is the check at the end of its lesson, with its options shuffled.
+ * Builds the questions of a session. A scheduled review is always the Arabic word, asked for its
+ * meaning. A quiz gets a random type each time a word comes back. The question for a grammar point
+ * is the check at the end of its lesson, with its options shuffled.
  */
 class QuestionFactory(
     private val frequency: WordFrequency,
@@ -18,9 +19,20 @@ class QuestionFactory(
 ) {
 
     /**
-     * Returns a question about the form of [rank], or null when no meaning is installed for it or
-     * for any similar form. [last] is the type this word was asked in last time. A word the user
-     * often forgets ([isWeak]) is asked only in the two recognition types, which are the easiest.
+     * The question of a scheduled review of the form of [rank]: the Arabic word, asked for its
+     * meaning. Null when no meaning is installed for it or for any similar form.
+     */
+    suspend fun forReview(rank: Int): Question? {
+        val target = infoSource.info(rank) ?: return null
+        val distractors = distractorsFor(target)
+        return if (distractors.isEmpty()) null
+        else questionOf(target, distractors, QuestionType.Meaning, reviewPrompt(target))
+    }
+
+    /**
+     * Returns a question about the form of [rank] in a quiz, or null when no meaning is installed
+     * for it or for any similar form. [last] is the type this word was asked in last time. A word
+     * the user often forgets ([isWeak]) is asked only in the two recognition types, the easiest.
      */
     @Suppress("ReturnCount") // A word without a meaning or distractors has no question.
     suspend fun forWord(rank: Int, last: QuestionType?, isWeak: Boolean): Question? {
@@ -28,30 +40,7 @@ class QuestionFactory(
         val distractors = distractorsFor(target)
         if (distractors.isEmpty()) return null
         val type = QuestionTypeChoice.choose(availableTypes(target, isWeak), last, random)
-        val optionInfos = (distractors + target).shuffled(random)
-        val prompt =
-            when (type) {
-                QuestionType.Meaning -> QuestionPrompt.Markup(wordMarkup(target.representative))
-                QuestionType.Reverse -> QuestionPrompt.Markup(target.meaning)
-                QuestionType.FillAyah ->
-                    QuestionPrompt.AyahWithBlank(
-                        ayah = AyahRef(target.representative.surah, target.representative.ayah),
-                        blankPosition = target.representative.wordPosition,
-                    )
-                QuestionType.Grammar -> error("A word is never asked as a grammar question.")
-            }
-        val options = optionInfos.map {
-            if (type == QuestionType.Meaning) it.meaning else wordMarkup(it.representative)
-        }
-        return Question(
-            type = type,
-            subject = ItemRef.Word(rank),
-            prompt = prompt,
-            options = options,
-            correctIndex = optionInfos.indexOfFirst { it.rank == rank },
-            answerWord = target.representative,
-            answerOccurrences = occurrencesInAyahOf(target.representative, rank),
-        )
+        return questionOf(target, distractors, type, wordPrompt(type, target))
     }
 
     /** The check of grammar lesson [lesson] as a question, or null when the lesson has no check. */
@@ -70,6 +59,50 @@ class QuestionFactory(
         )
     }
 
+    private fun questionOf(
+        target: WordInfo,
+        distractors: List<WordInfo>,
+        type: QuestionType,
+        prompt: QuestionPrompt,
+    ): Question {
+        val optionInfos = (distractors + target).shuffled(random)
+        val options = optionInfos.map {
+            if (type == QuestionType.Meaning) it.meaning else wordMarkup(it.representative)
+        }
+        return Question(
+            type = type,
+            subject = ItemRef.Word(target.rank),
+            prompt = prompt,
+            options = options,
+            correctIndex = optionInfos.indexOfFirst { it.rank == target.rank },
+            answerWord = target.representative,
+            answerOccurrences = occurrencesInAyahOf(target.representative, target.rank),
+        )
+    }
+
+    private fun wordPrompt(type: QuestionType, target: WordInfo): QuestionPrompt =
+        when (type) {
+            QuestionType.Meaning -> QuestionPrompt.Markup(wordMarkup(target.representative))
+            QuestionType.Reverse -> QuestionPrompt.Markup(target.meaning)
+            QuestionType.FillAyah ->
+                QuestionPrompt.AyahWithBlank(
+                    ayah = AyahRef(target.representative.surah, target.representative.ayah),
+                    blankPosition = target.representative.wordPosition,
+                )
+            QuestionType.Grammar -> error("A word is never asked as a grammar question.")
+        }
+
+    /**
+     * The word inside its ayah when the ayah is short enough to read at a glance, else the word
+     * alone.
+     */
+    private fun reviewPrompt(target: WordInfo): QuestionPrompt {
+        val word = target.representative
+        if (target.ayahWordCount > REVIEW_AYAH_WORDS) return QuestionPrompt.Markup(wordMarkup(word))
+        val ayah = AyahRef(word.surah, word.ayah)
+        return QuestionPrompt.WordInAyah(ayah, occurrencesInAyahOf(word, target.rank))
+    }
+
     // The same form often stands twice in one ayah (ثُمَّ in 2:28); marking one of them looks
     // wrong.
     private fun occurrencesInAyahOf(word: WordKey, rank: Int): List<WordKey> =
@@ -86,7 +119,9 @@ class QuestionFactory(
     private fun availableTypes(target: WordInfo, isWeak: Boolean): List<QuestionType> {
         val types = mutableListOf(QuestionType.Meaning, QuestionType.Reverse)
         val fitsAnAyah = target.ayahWordCount in MINIMUM_AYAH_WORDS..MAXIMUM_AYAH_WORDS
-        if (fitsAnAyah && !isWeak) types += QuestionType.FillAyah
+        // With the form twice in the ayah, the other copy would give the answer away.
+        val standsOnce = occurrencesInAyahOf(target.representative, target.rank).size == 1
+        if (fitsAnAyah && !isWeak && standsOnce) types += QuestionType.FillAyah
         return types
     }
 
@@ -101,5 +136,8 @@ class QuestionFactory(
 
         /** A longer ayah would not fit on the question screen beside four answers. */
         const val MAXIMUM_AYAH_WORDS = 30
+
+        /** A scheduled review shows the word inside its ayah only when the ayah is this short. */
+        const val REVIEW_AYAH_WORDS = 12
     }
 }

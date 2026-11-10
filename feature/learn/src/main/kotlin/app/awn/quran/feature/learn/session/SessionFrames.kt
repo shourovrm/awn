@@ -12,8 +12,6 @@ sealed interface FrameLabel {
 
     data class NewWord(val number: Int, val total: Int) : FrameLabel
 
-    data class Check(val number: Int, val total: Int) : FrameLabel
-
     data class LessonScreen(val number: Int, val total: Int) : FrameLabel
 }
 
@@ -38,8 +36,8 @@ sealed interface SessionFrame {
     ) : SessionFrame
 
     /**
-     * A question. [confirmWithButton] is true for the check at the end of the new words, where the
-     * user picks an option and then presses Check; elsewhere an option answers at once.
+     * A question. [confirmWithButton] is true for the check at the end of a lesson, where the user
+     * picks an option and then presses Check; elsewhere an option answers at once.
      */
     data class Ask(
         val question: Question,
@@ -49,13 +47,14 @@ sealed interface SessionFrame {
 
     /**
      * The screen after an answer. [chosenIndex] is null when the user pressed "I don't know".
-     * [ratingChoices] is what the user may rate the answer, null in a quiz the user started, which
-     * moves no date and has no rating.
+     * [ratingChoices] is set only for a right answer in today's work: the grades the user may tap.
+     * [returnsSoon] is true when a wrong answer was saved as forgotten and returns within minutes.
      */
     data class Answer(
         val question: Question,
         val chosenIndex: Int?,
         val ratingChoices: RatingChoices?,
+        val returnsSoon: Boolean,
         override val label: FrameLabel,
     ) : SessionFrame {
         val isCorrect: Boolean
@@ -71,8 +70,11 @@ sealed interface SessionFrame {
 /** What the session did, for the end screen. */
 data class SessionSummary(
     val isOwnQuiz: Boolean,
+    /** Answers about words and points that were due by date, not repeating within minutes. */
     val wordsRevised: Int,
     val newWords: Int,
+    /** Answers saved as forgotten in this sitting. */
+    val cameBack: Int,
     val answeredCorrectly: Int,
     val wordsMetBefore: Int,
     val wordsMetAfter: Int,
@@ -95,11 +97,14 @@ data class LastAyah(val ayah: AyahRef, val words: List<LastAyahWord>) {
 
 data class LastAyahWord(val key: WordKey, val text: String, val isKnown: Boolean)
 
-/** What the screen draws now. [progress] runs from 0 to 1; [secondsLeft] is an estimate. */
-data class SessionState(val frame: SessionFrame?, val progress: Float, val secondsLeft: Int)
+/** What the screen draws. [progress] runs from 0 to 1; [remaining] counts the screens to come. */
+data class SessionState(val frame: SessionFrame?, val progress: Float, val remaining: Int)
 
 /**
- * The four ratings of an answer with the days until the item returns after each. [earned] is the
- * rating the answer itself gives: Good when it was right, Again (shown as Forgot) when it was not.
+ * The grades a right answer may get (Hard, Good and Easy, in that order), with how long until the
+ * item returns after each. [suggested] is the grade the screen highlights.
  */
-data class RatingChoices(val earned: FsrsRating, val daysByRating: Map<FsrsRating, Int>)
+data class RatingChoices(
+    val suggested: FsrsRating,
+    val waitByRating: Map<FsrsRating, IntervalLabel>,
+)

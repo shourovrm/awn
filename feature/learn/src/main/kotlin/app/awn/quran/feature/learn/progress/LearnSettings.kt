@@ -46,15 +46,22 @@ class LearnSettings(private val dataStore: DataStore<Preferences>) {
         }
     }
 
-    /** The minutes of one day's session: 5, 10 or 15. */
-    val sessionMinutes: Flow<Int> =
-        dataStore.data.map { it[SESSION_MINUTES_KEY] ?: DEFAULT_SESSION_MINUTES }
-
-    suspend fun setSessionMinutes(minutes: Int) {
-        require(minutes in SESSION_MINUTE_CHOICES) {
-            "Session length must be one of $SESSION_MINUTE_CHOICES."
+    /**
+     * The new words a day. A user who chose the old session length keeps it, because 5, 10 and 15
+     * are choices here too.
+     */
+    val newWordsPerDay: Flow<Int> =
+        dataStore.data.map { preferences ->
+            preferences[NEW_WORDS_PER_DAY_KEY]
+                ?: preferences[SESSION_MINUTES_KEY]
+                ?: DEFAULT_NEW_WORDS_PER_DAY
         }
-        dataStore.edit { it[SESSION_MINUTES_KEY] = minutes }
+
+    suspend fun setNewWordsPerDay(count: Int) {
+        require(count in NEW_WORD_CHOICES) {
+            "New words a day must be one of $NEW_WORD_CHOICES."
+        }
+        dataStore.edit { it[NEW_WORDS_PER_DAY_KEY] = count }
     }
 
     /** Whether the user said they cannot read the letters yet, which starts the letters course. */
@@ -94,8 +101,11 @@ class LearnSettings(private val dataStore: DataStore<Preferences>) {
     companion object {
         private val CELEBRATED_LEVELS_KEY = stringSetPreferencesKey("celebrated_levels")
         private val LESSON_LANGUAGE_KEY = stringPreferencesKey("lesson_language")
-        val SESSION_MINUTE_CHOICES = listOf(5, 10, 15)
-        const val DEFAULT_SESSION_MINUTES = 10
+        val NEW_WORD_CHOICES = listOf(5, 10, 15, 20)
+        const val DEFAULT_NEW_WORDS_PER_DAY = 10
+        private val NEW_WORDS_PER_DAY_KEY = intPreferencesKey("new_words_per_day")
+
+        /** Only read, to keep the choice of a user who set the session length before. */
         private val SESSION_MINUTES_KEY = intPreferencesKey("session_minutes")
         private val INCLUDE_LETTERS_KEY = booleanPreferencesKey("include_letters")
         private val COURSE_STARTED_KEY = booleanPreferencesKey("course_started")

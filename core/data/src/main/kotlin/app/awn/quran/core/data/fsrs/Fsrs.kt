@@ -79,6 +79,7 @@ class FsrsScheduler(
     private val learningStepsMillis: List<Long> = listOf(MILLIS_PER_MINUTE, 10 * MILLIS_PER_MINUTE),
     private val relearningStepsMillis: List<Long> = listOf(10 * MILLIS_PER_MINUTE),
     private val maximumIntervalDays: Int = 36_500,
+    private val elapsedDays: (fromMillis: Long, toMillis: Long) -> Long = ::wholeDaysBetween,
 ) {
     private val decay = -parameters[20]
     private val factor = 0.9.pow(1 / decay) - 1
@@ -94,13 +95,13 @@ class FsrsScheduler(
         val lastReview = card.lastReviewMillis
         val stability = card.stability
         if (lastReview == null || stability == null) return 0.0
-        val elapsedDays = max(0L, daysBetween(lastReview, nowMillis))
-        return (1 + factor * elapsedDays / stability).pow(decay)
+        val days = max(0L, elapsedDays(lastReview, nowMillis))
+        return (1 + factor * days / stability).pow(decay)
     }
 
     fun reviewCard(card: FsrsCard, rating: FsrsRating, reviewMillis: Long): FsrsCard {
         val lastReview = card.lastReviewMillis
-        val daysSinceLastReview = lastReview?.let { daysBetween(it, reviewMillis) }
+        val daysSinceLastReview = lastReview?.let { elapsedDays(it, reviewMillis) }
         val sameDay = daysSinceLastReview != null && daysSinceLastReview < 1
 
         val oldStability = card.stability
@@ -268,8 +269,8 @@ class FsrsScheduler(
 
     private fun clampDifficulty(difficulty: Double): Double =
         min(max(difficulty, MIN_DIFFICULTY), MAX_DIFFICULTY)
-
-    /** Whole days from [fromMillis] to [toMillis], rounded down like Python's `timedelta.days`. */
-    private fun daysBetween(fromMillis: Long, toMillis: Long): Long =
-        Math.floorDiv(toMillis - fromMillis, MILLIS_PER_DAY)
 }
+
+/** Whole days from [fromMillis] to [toMillis], rounded down like Python's `timedelta.days`. */
+private fun wholeDaysBetween(fromMillis: Long, toMillis: Long): Long =
+    Math.floorDiv(toMillis - fromMillis, MILLIS_PER_DAY)

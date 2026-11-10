@@ -104,7 +104,6 @@
   <string name="lesson_language_bangla">বাংলা</string>
   <string name="reminder_time_cancel">বাতিল</string>
   <!-- Word course: hub -->
-  <string name="course_today_heading">আজ · %d মিনিট</string>
   <string name="course_today_done_heading">আজ</string>
   <string name="course_today_done">আজ কিছু বাকি নেই</string>
   <string name="course_start">শুরু করুন</string>
@@ -160,8 +159,7 @@
     <item quantity="one">%dটি আয়াত বাকি</item>
     <item quantity="other">%dটি আয়াত বাকি</item>
   </plurals>
-  <string name="course_session_length">প্রতিদিনের সময়</string>
-  <string name="course_minutes">%d মিনিট</string>
+  <string name="course_session_length">দিনে নতুন শব্দ</string>
   <string name="course_change_choices">অক্ষর ও প্রতিদিনের সময়</string>
   <string name="course_sources">সূত্র</string>
   <string name="course_meanings_title">শব্দের অর্থ</string>
@@ -176,25 +174,30 @@
   <string name="first_letters_yes_detail">শব্দ দিয়ে শুরু</string>
   <string name="first_letters_no">এখনো না</string>
   <string name="first_letters_no_detail">অক্ষরের পাঠ দিয়ে শুরু</string>
-  <string name="first_time_heading">প্রতিদিনের সময়</string>
-  <string name="first_time_5_detail">বেশির ভাগ ঝালাই</string>
-  <string name="first_time_10_detail">ঝালাই ও নতুন শব্দ</string>
-  <string name="first_time_15_detail">ঝালাই, নতুন শব্দ ও পাঠ</string>
+  <string name="first_time_heading">দিনে নতুন শব্দ</string>
+  <plurals name="first_new_words">
+    <item quantity="one">%dটি নতুন শব্দ</item>
+    <item quantity="other">%dটি নতুন শব্দ</item>
+  </plurals>
   <string name="first_continue">এগিয়ে যান</string>
 
   <!-- Daily steps -->
   <string name="session_close">বন্ধ করুন</string>
-  <string name="session_minutes_left">আর %d মিনিট</string>
-  <string name="session_under_a_minute">১ মিনিটের কম বাকি</string>
+  <string name="session_left">%dটি বাকি</string>
   <string name="session_label_new_word">নতুন শব্দ %2$d-এর মধ্যে %1$d</string>
-  <string name="session_label_check">যাচাই, %2$d-এর মধ্যে %1$d</string>
   <string name="session_label_lesson">পাঠ, %2$d-এর মধ্যে %1$d</string>
-  <string name="question_meaning">অর্থ বেছে নিন</string>
+  <string name="question_meaning">চিহ্নিত শব্দের অর্থ</string>
   <string name="question_reverse">শব্দ বেছে নিন</string>
   <string name="question_fill">বাদ পড়া শব্দ বেছে নিন</string>
   <string name="question_dont_know">জানি না</string>
   <string name="question_check">যাচাই</string>
   <string name="answer_next">পরেরটি</string>
+  <string name="answer_comes_back">কয়েক মিনিট পর আবার আসবে</string>
+  <string name="new_word_know">এই শব্দটি জানি</string>
+  <plurals name="interval_minutes">
+    <item quantity="one">%d মিনিট</item>
+    <item quantity="other">%d মিনিট</item>
+  </plurals>
   <plurals name="interval_days">
     <item quantity="one">%d দিন</item>
     <item quantity="other">%d দিন</item>
@@ -218,15 +221,15 @@
   <!-- End of a day -->
   <string name="end_title">আজকের পাঠ শেষ</string>
   <string name="end_quiz_title">কুইজ শেষ</string>
-  <plurals name="end_summary_revised">
-    <item quantity="one">%dটি শব্দ ঝালাই</item>
-    <item quantity="other">%dটি শব্দ ঝালাই</item>
+  <string name="figure_to_review">ঝালাই বাকি</string>
+  <string name="figure_new">নতুন</string>
+  <plurals name="figure_minutes">
+    <item quantity="one">মিনিট</item>
+    <item quantity="other">মিনিট</item>
   </plurals>
-  <plurals name="end_summary_new">
-    <item quantity="one">%dটি নতুন শব্দ</item>
-    <item quantity="other">%dটি নতুন শব্দ</item>
-  </plurals>
-  <string name="end_summary_join">%1$s, %2$s।</string>
+  <string name="figure_reviewed">ঝালাই করা</string>
+  <string name="figure_came_back">ফিরেছে</string>
+  <string name="end_learn_more">আরও %dটি শিখুন</string>
   <plurals name="end_quiz_summary">
     <item quantity="one">%2$dটির মধ্যে %1$dটি সঠিক।</item>
     <item quantity="other">%2$dটির মধ্যে %1$dটি সঠিক।</item>
@@ -273,10 +276,8 @@
     <item quantity="other">%d বার</item>
   </plurals>
   <string name="word_state">অবস্থা</string>
-  <plurals name="word_state_known_back">
-    <item quantity="one">জানা, %d দিন পরে আবার আসবে</item>
-    <item quantity="other">জানা, %d দিন পরে আবার আসবে</item>
-  </plurals>
+  <string name="word_state_back_in">%1$s · %2$s পরে</string>
+  <string name="word_state_weak">দুর্বল</string>
   <string name="word_state_known">জানা</string>
   <string name="word_state_learning">শিখছি</string>
   <string name="word_state_not_met">এখনো না</string>

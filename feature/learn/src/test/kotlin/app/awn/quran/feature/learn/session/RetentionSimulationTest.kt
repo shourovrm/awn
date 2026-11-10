@@ -1,20 +1,33 @@
 package app.awn.quran.feature.learn.session
 
-import app.awn.quran.core.data.fsrs.FsrsCard
 import app.awn.quran.core.data.fsrs.FsrsRating
 import app.awn.quran.core.data.fsrs.FsrsScheduler
+import app.awn.quran.core.data.fsrs.FsrsState
+import app.awn.quran.feature.learn.course.CourseChoices
+import app.awn.quran.feature.learn.course.CoursePlanner
+import app.awn.quran.feature.learn.course.TodayCounts
+import app.awn.quran.feature.learn.course.fixtureContent
+import app.awn.quran.feature.learn.course.wordCard
+import app.awn.quran.feature.learn.data.WordCardEntity
+import app.awn.quran.feature.learn.words.CourseSnapshot
+import app.awn.quran.feature.learn.words.WordProgress
+import app.awn.quran.feature.learn.words.toFsrsCard
+import java.time.Instant
+import java.time.ZoneOffset
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /**
- * Compares desired retentions of the word scheduler over 90 days of 10-minute sessions, to choose
- * the number recorded in docs/decisions/learn.md. A simulated user answers a review correctly with
- * the probability FSRS predicts (retrievability) and a first check of a new word with probability
- * [FIRST_CHECK_SUCCESS]. Each day the real [SessionPlanner] fills the budget, so the review cap,
- * the new-word limit and the backlog behave as in the app.
+ * Compares desired retentions of the word scheduler over 90 days, to choose the number recorded in
+ * docs/decisions/learn.md. Each simulated day is planned by the real [CoursePlanner]. A simulated
+ * user answers each item that repeats or is due with the probability FSRS predicts, and the first
+ * answer about a new word with [FIRST_ANSWER_SUCCESS].
  */
+@RunWith(RobolectricTestRunner::class)
 class RetentionSimulationTest {
 
     private data class Outcome(
@@ -24,79 +37,80 @@ class RetentionSimulationTest {
         val reviewsDone: Int,
         val lapses: Int,
         val dueAtEnd: Int,
-        val seconds: Int,
     ) {
         val answeredCorrectly: Double
             get() = if (reviewsDone == 0) 1.0 else 1.0 - lapses.toDouble() / reviewsDone
     }
 
-    @Suppress("LongMethod", "NestedBlockDepth") // One loop over days that mirrors a user.
+    private val planner = CoursePlanner(fixtureContent(), FakeFrequency(formCount = FORMS))
+
     private fun simulate(desiredRetention: Double, days: Int, seed: Int): Outcome {
-        val scheduler =
-            FsrsScheduler(
-                learningStepsMillis = emptyList(),
-                relearningStepsMillis = emptyList(),
-                desiredRetention = desiredRetention,
-            )
+        val scheduler = FsrsScheduler(desiredRetention = desiredRetention)
         val random = Random(seed)
-        val cards = mutableMapOf<Int, FsrsCard>()
-        var nextRank = 1
+        val cards = mutableMapOf<Int, WordCardEntity>()
         var reviewsDone = 0
         var lapses = 0
-        var seconds = 0
         for (day in 0 until days) {
-            val now = day * DAY_MILLIS + MORNING_MILLIS
-            val due =
-                cards
-                    .filter { it.value.dueMillis <= now }
-                    .map { DueItem(ItemRef.Word(it.key), it.value.dueMillis) }
-            val plan =
-                SessionPlanner.plan(
-                    PlannerInput(
-                        budgetSeconds = BUDGET_SECONDS,
-                        pace = Pace.Default,
-                        dueItems = due,
-                        newWordRanks = (nextRank until nextRank + SET_SIZE).toList(),
-                        maximumNewWords = SET_SIZE,
-                        startLessons = emptyList(),
-                        hasFinishedStartLesson = true,
-                        pendingGrammar = emptyList(),
-                        grammarBroughtBy = { emptyList() },
-                    ),
-                )
-            seconds += plan.plannedSeconds
-            for (step in plan.steps) {
-                when (step) {
-                    is PlanStep.Review -> {
-                        val rank = (step.item as ItemRef.Word).rank
-                        val card = cards.getValue(rank)
-                        val recalled =
-                            random.nextDouble() < scheduler.getCardRetrievability(card, now)
-                        reviewsDone++
-                        if (!recalled) lapses++
-                        cards[rank] = scheduler.reviewCard(card, rating(recalled), now)
-                    }
-                    is PlanStep.SetCheck ->
-                        step.ranks.forEach { rank ->
-                            val recalled = random.nextDouble() < FIRST_CHECK_SUCCESS
-                            cards[rank] =
-                                scheduler.reviewCard(scheduler.newCard(now), rating(recalled), now)
-                            nextRank = maxOf(nextRank, rank + 1)
-                        }
-                    is PlanStep.NewWord,
-                    is PlanStep.Lesson -> Unit
-                }
+            val now = Instant.ofEpochMilli(day * DAY_MILLIS + MORNING_MILLIS)
+            val queue = planDay(cards, now)
+            for (ask in queue.repeating + queue.reviews) {
+                val rank = (ask.item as ItemRef.Word).rank
+                val card = cards.getValue(rank)
+                val chance = scheduler.getCardRetrievability(card.toFsrsCard(), now.toEpochMilli())
+                val recalled = random.nextDouble() < chance
+                reviewsDone++
+                if (!recalled) lapses++
+                cards[rank] = answer(card, rating(recalled), scheduler, now)
+            }
+            for (rank in queue.newWords) {
+                val recalled = random.nextDouble() < FIRST_ANSWER_SUCCESS
+                val newCard = wordCard(rank, due = now.toEpochMilli())
+                cards[rank] = answer(newCard, rating(recalled), scheduler, now)
             }
         }
         val end = days * DAY_MILLIS
         return Outcome(
             desiredRetention = desiredRetention,
             wordsMet = cards.size,
-            wordsKnown = cards.values.count { (it.stability ?: 0.0) >= KNOWN_STABILITY_DAYS },
+            wordsKnown = cards.values.count(WordProgress::isKnown),
             reviewsDone = reviewsDone,
             lapses = lapses,
-            dueAtEnd = cards.values.count { it.dueMillis <= end },
-            seconds = seconds,
+            dueAtEnd = cards.values.count { it.due <= end },
+        )
+    }
+
+    private fun planDay(cards: Map<Int, WordCardEntity>, now: Instant): TodayQueue {
+        val snapshot =
+            CourseSnapshot(
+                wordCards = cards,
+                queuedRanks = emptyList(),
+                grammarCards = emptyMap(),
+                doneLessonIds = ALL_LESSONS_DONE,
+                sets = emptyMap(),
+            )
+        val counts = TodayCounts(newWordsMet = 0, reviewsDone = 0, lessonsDone = 0)
+        return planner.queue(snapshot, counts, CHOICES, now.atZone(ZoneOffset.UTC))
+    }
+
+    /** The card after [rating] at [now], written the way the repository writes it. */
+    private fun answer(
+        card: WordCardEntity,
+        rating: FsrsRating,
+        scheduler: FsrsScheduler,
+        now: Instant,
+    ): WordCardEntity {
+        val nowMillis = now.toEpochMilli()
+        val after = scheduler.reviewCard(card.toFsrsCard(), rating, nowMillis)
+        val forgotten = card.state == FsrsState.Review.value && rating == FsrsRating.Again
+        return card.copy(
+            stability = after.stability,
+            difficulty = after.difficulty,
+            due = after.dueMillis,
+            lastReview = nowMillis,
+            reps = card.reps + 1,
+            lapses = card.lapses + if (forgotten) 1 else 0,
+            state = after.state.value,
+            step = after.step,
         )
     }
 
@@ -144,11 +158,11 @@ class RetentionSimulationTest {
         const val CHOSEN_RETENTION = 0.85
         const val DAYS = 90
         const val SEEDS = 5
-        const val SET_SIZE = 10
-        const val BUDGET_SECONDS = 600
-        const val FIRST_CHECK_SUCCESS = 0.9
-        const val KNOWN_STABILITY_DAYS = 4.0
+        const val FORMS = 5000
+        const val FIRST_ANSWER_SUCCESS = 0.9
         const val DAY_MILLIS = 86_400_000L
         const val MORNING_MILLIS = 8 * 3_600_000L
+        val CHOICES = CourseChoices(newWordsPerDay = 10, includeLetters = false)
+        val ALL_LESSONS_DONE = setOf("basics-01", "basics-02", "letters-02", "grammar-03")
     }
 }

@@ -5,11 +5,10 @@ import app.awn.quran.core.data.WordKey
 import app.awn.quran.core.data.fsrs.FsrsRating
 import app.awn.quran.feature.learn.course.CourseChoices
 import app.awn.quran.feature.learn.course.CourseContent
-import app.awn.quran.feature.learn.course.CourseLesson
 import app.awn.quran.feature.learn.course.CoursePlanner
 import app.awn.quran.feature.learn.course.LearningArabic
 import app.awn.quran.feature.learn.course.ScreenKind
-import app.awn.quran.feature.learn.data.SessionLogEntity
+import app.awn.quran.feature.learn.course.TodayCounts
 import app.awn.quran.feature.learn.data.StepItemKind
 import app.awn.quran.feature.learn.data.StepOutcome
 import app.awn.quran.feature.learn.progress.LearnClock
@@ -19,7 +18,6 @@ import app.awn.quran.feature.learn.words.LevelComplete
 import app.awn.quran.feature.learn.words.WordCourseRepository
 import app.awn.quran.feature.learn.words.WordFrequency
 import app.awn.quran.feature.learn.words.WordProgress
-import java.time.Duration
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -42,72 +40,69 @@ class SessionDependencies(
 )
 
 /**
- * Runs one session or quiz: the steps of a [TodayPlan] one screen at a time. [state] holds the
- * screen to draw; the user's presses call [next], [answer] and [close].
+ * Runs one sitting or quiz, one screen at a time. The screens come from [source]: today's queue, or
+ * the fixed list of a quiz. [state] holds the screen to draw; the user's presses call [next],
+ * [answer], [rate] and [knowNewWord].
  *
- * An answer in a plan is rated when the user taps one of the four ratings on the answer screen
- * ([rate]), so a user who leaves halfway keeps what was rated. The rating the answer earned (Good
- * when right, Again when wrong or "I don't know") is the one the screen suggests. In a quiz the
- * user started ([isOwnQuiz]) answers are only logged at once: no card and no date changes.
+ * In today's work a wrong answer is saved at once as Again, so leaving the app loses nothing. A
+ * right answer is saved only when the user taps a grade ([rate]); the grade Good is suggested. In a
+ * quiz the user started ([isOwnQuiz]) answers are only logged: no card and no date changes.
  */
 // One method per button on a session screen, plus the steps that build the next screen.
 @Suppress("TooManyFunctions")
 class SessionController(
-    private val steps: List<PlanStep>,
+    private val source: SessionSource,
     private val dependencies: SessionDependencies,
     private val isOwnQuiz: Boolean,
-    private val plannedSeconds: Int,
 ) {
     private val mutableState =
-        MutableStateFlow(SessionState(frame = null, progress = 0f, secondsLeft = plannedSeconds))
+        MutableStateFlow(SessionState(frame = null, progress = 0f, remaining = 0))
     val state: StateFlow<SessionState> = mutableState
 
     private val repository = dependencies.repository
     private var snapshotAtStart = CourseSnapshot.Empty
-    private var stepIndex = 0
-    private var subIndex = 0
-    private var shownAtMillis = 0L
-    private var lessonStartedAtMillis = 0L
-    private var startedAtMillis = 0L
+
+    /** The item on screen, or the one last shown. */
+    private var current: QueueItem? = null
+
+    /** The index of the next screen of the current lesson. */
+    private var lessonScreenIndex = 0
+
+    private var screensDone = 0
     private var revised = 0
     private var introduced = 0
+    private var cameBack = 0
     private var correct = 0
     private var lastAyahWord: WordKey? = null
 
-    // How long the user took to answer, kept apart from the time spent choosing a rating.
+    private var shownAtMillis = 0L
+    private var lessonStartedAtMillis = 0L
+
+    // How long the user took to answer, kept apart from the time spent choosing a grade.
     private var answerMillis = 0L
-    private var pace = Pace.Default
 
     /** Loads the state the questions need and shows the first screen. */
     suspend fun start() {
         snapshotAtStart = repository.snapshot()
-        pace = repository.pace()
-        startedAtMillis = nowMillis()
-        showCurrent()
+        showNextItem()
     }
 
     /** The user pressed the button that moves on: Next on a reading, new word or answer screen. */
     suspend fun next() {
         when (val frame = mutableState.value.frame) {
             is SessionFrame.NewWord -> finishNewWord(frame)
-            is SessionFrame.Reading -> subIndex++
+            is SessionFrame.Reading -> {
+                screensDone++
+                lessonScreenIndex++
+                showNextScreen()
+            }
             is SessionFrame.Answer -> {
-                // A rated answer moves on through rate(); only a quiz answer has a Next button.
+                // A right answer moves on through rate(); only a wrong or quiz answer has Next.
                 if (frame.ratingChoices != null) return
                 finishAnswer(frame)
             }
             else -> return
         }
-        showCurrent()
-    }
-
-    /** The user tapped [rating] on the answer screen: it is stored and the session moves on. */
-    suspend fun rate(rating: FsrsRating) {
-        val frame = mutableState.value.frame as? SessionFrame.Answer ?: return
-        if (frame.ratingChoices == null) return
-        record(frame.question, rating, outcomeOf(frame.question, frame.chosenIndex), answerMillis)
-        finishAnswer(frame)
-        showCurrent()
     }
 
     /** The user chose option [optionIndex] of the open question, or null for "I don't know". */
@@ -116,13 +111,283 @@ class SessionController(
         val question = frame.question
         val isRight = optionIndex == question.correctIndex
         if (isRight) correct++
-        answerMillis = nowMillis() - shownAtMillis
-        val ratingChoices = if (isOwnQuiz) null else ratingChoicesFor(question, isRight)
-        if (ratingChoices == null) {
-            record(question, FsrsRating.Good, outcomeOf(question, optionIndex), answerMillis)
-        }
         question.answerWord?.let { lastAyahWord = it }
-        publish(SessionFrame.Answer(question, optionIndex, ratingChoices, frame.label))
+        answerMillis = elapsedSinceShown()
+        val outcome = outcomeOf(question, optionIndex)
+        if (isOwnQuiz) {
+            repository.logStep(stepFor(question, outcome))
+            publish(
+                SessionFrame.Answer(
+                    question,
+                    optionIndex,
+                    ratingChoices = null,
+                    returnsSoon = false,
+                    label = frame.label,
+                ),
+            )
+        } else if (isRight) {
+            publish(
+                SessionFrame.Answer(
+                    question,
+                    optionIndex,
+                    ratingChoices = ratingChoicesFor(question),
+                    returnsSoon = false,
+                    label = frame.label,
+                ),
+            )
+        } else {
+            saveRating(question, FsrsRating.Again, outcome)
+            cameBack++
+            publish(
+                SessionFrame.Answer(
+                    question,
+                    optionIndex,
+                    ratingChoices = null,
+                    returnsSoon = true,
+                    label = frame.label,
+                ),
+            )
+        }
+    }
+
+    /** The user tapped [rating] on a right answer: it is saved and the sitting moves on. */
+    suspend fun rate(rating: FsrsRating) {
+        val frame = mutableState.value.frame as? SessionFrame.Answer ?: return
+        val choices = frame.ratingChoices
+        if (choices == null || rating !in choices.waitByRating) return
+        saveRating(frame.question, rating, outcomeOf(frame.question, frame.chosenIndex))
+        finishAnswer(frame)
+    }
+
+    /** The user says the new word on screen is already known: it is saved as known, not asked. */
+    suspend fun knowNewWord() {
+        val frame = mutableState.value.frame as? SessionFrame.NewWord ?: return
+        val step =
+            FinishedStep(
+                kind = StepKind.NewWord,
+                itemKind = StepItemKind.WORD,
+                item = frame.info.rank.toString(),
+                questionType = null,
+                outcome = StepOutcome.CORRECT,
+                millis = elapsedSinceShown(),
+            )
+        repository.meetAsKnown(frame.info.rank, step)
+        afterNewWord(frame)
+    }
+
+    private suspend fun finishNewWord(frame: SessionFrame.NewWord) {
+        val rank = frame.info.rank
+        repository.meet(rank)
+        repository.logStep(
+            WordCourseRepository.seenStep(StepKind.NewWord, rank, elapsedSinceShown()),
+        )
+        afterNewWord(frame)
+    }
+
+    /** A new word is met: the source counts from it, and the sitting moves on. */
+    private suspend fun afterNewWord(frame: SessionFrame.NewWord) {
+        introduced++
+        lastAyahWord = frame.info.representative
+        source.newWordShown(frame.info.rank)
+        screensDone++
+        showNextItem()
+    }
+
+    /** Moves on from an answer whose grade is settled. A lesson check also ends its lesson. */
+    private suspend fun finishAnswer(frame: SessionFrame.Answer) {
+        screensDone++
+        source.answered(frame.question.subject)
+        val item = current
+        if (item is QueueItem.Lesson) finishLesson(item.lessonId, frame.isCorrect)
+        showNextItem()
+    }
+
+    /** Shows the rest of the current lesson, or else the next item of the source. */
+    private suspend fun showNextScreen() {
+        val frame = (current as? QueueItem.Lesson)?.let { lessonFrame(it.lessonId) }
+        if (frame == null) {
+            showNextItem()
+        } else {
+            publish(frame)
+        }
+    }
+
+    /** Shows the first screen of the next item of the source that can be shown, or ends. */
+    private suspend fun showNextItem() {
+        while (true) {
+            val item = source.next()
+            if (item == null) {
+                finish()
+                return
+            }
+            current = item
+            lessonScreenIndex = 0
+            val frame = frameFor(item)
+            if (frame != null) {
+                publish(frame)
+                return
+            }
+            skip(item)
+        }
+    }
+
+    /**
+     * Passes over an item with no screen: a word whose meaning is not installed. A lesson with no
+     * screen was saved as done when its screens were asked for, so the source has moved past it.
+     */
+    private fun skip(item: QueueItem) {
+        when (item) {
+            is QueueItem.Ask -> source.skipped(item.item)
+            is QueueItem.NewWord -> source.skipped(ItemRef.Word(item.rank))
+            is QueueItem.Lesson -> Unit
+        }
+    }
+
+    private suspend fun frameFor(item: QueueItem): SessionFrame? =
+        when (item) {
+            is QueueItem.Lesson -> lessonFrame(item.lessonId)
+            is QueueItem.NewWord -> newWordFrame(item.rank)
+            is QueueItem.Ask -> askFrame(item.item)
+        }
+
+    private suspend fun newWordFrame(rank: Int): SessionFrame? {
+        val info = dependencies.infoSource.info(rank) ?: return null
+        val occurrences = dependencies.frequency.occurrences(rank)
+        val ayahs = newWordAyahs(occurrences)
+        val shown = occurrences.filter { AyahRef(it.surah, it.ayah) in ayahs }
+        val metToday = repository.todayCounts().newWordsMet
+        val label =
+            FrameLabel.NewWord(number = metToday + 1, total = metToday + source.newWordsLeft())
+        return SessionFrame.NewWord(info, ayahs, label, shown)
+    }
+
+    /** The shortest ayahs with the word, so they fit the screen. */
+    private suspend fun newWordAyahs(occurrences: List<WordKey>): List<AyahRef> {
+        val candidates = occurrences.map { AyahRef(it.surah, it.ayah) }.distinct()
+        return candidates
+            .map { it to dependencies.arabic.ayah(it).words.size }
+            .sortedBy { it.second }
+            .take(NEW_WORD_AYAHS)
+            .map { it.first }
+    }
+
+    private suspend fun askFrame(item: ItemRef): SessionFrame? {
+        val question = questionFor(item) ?: return null
+        return SessionFrame.Ask(question, confirmWithButton = false, label = FrameLabel.None)
+    }
+
+    /**
+     * The next screen of lesson [lessonId], or null when it has none left. The lesson is saved as
+     * done when its last screen is passed.
+     */
+    @Suppress("ReturnCount") // Guards that skip a step with nothing to show.
+    private suspend fun lessonFrame(lessonId: String): SessionFrame? {
+        val lesson = checkNotNull(dependencies.content.lesson(lessonId)) { "No lesson $lessonId." }
+        val text = lesson.text(dependencies.languageCode)
+        val readings = text.screens.filter { it.kind == ScreenKind.Reading }
+        if (lessonScreenIndex == 0) lessonStartedAtMillis = nowMillis()
+        if (lessonScreenIndex < readings.size) {
+            return SessionFrame.Reading(
+                lesson,
+                readings[lessonScreenIndex],
+                FrameLabel.LessonScreen(lessonScreenIndex + 1, readings.size),
+            )
+        }
+        if (lessonScreenIndex == readings.size && lesson.hasCheck) {
+            val question =
+                dependencies.factory.forGrammar(lesson, dependencies.languageCode) ?: return null
+            return SessionFrame.Ask(question, confirmWithButton = true, label = FrameLabel.None)
+        }
+        finishLesson(lessonId, outcome = null)
+        return null
+    }
+
+    private suspend fun questionFor(item: ItemRef): Question? =
+        when (item) {
+            is ItemRef.Word -> wordQuestion(item.rank)
+            is ItemRef.Grammar -> grammarQuestion(item.lessonId)
+        }
+
+    /** A scheduled review is always the Arabic word; a quiz may ask a word in any type. */
+    private suspend fun wordQuestion(rank: Int): Question? {
+        if (!isOwnQuiz) return dependencies.factory.forReview(rank)
+        val card = snapshotAtStart.wordCards[rank]
+        val last = card?.lastQuestionType?.let(QuestionType::fromStored)
+        val isWeak = card != null && WordProgress.isWeak(card)
+        return dependencies.factory.forWord(rank, last, isWeak)
+    }
+
+    private fun grammarQuestion(lessonId: String): Question? =
+        dependencies.content.lesson(lessonId)?.let {
+            dependencies.factory.forGrammar(it, dependencies.languageCode)
+        }
+
+    private fun stepFor(question: Question, outcome: String): FinishedStep {
+        val subject = question.subject
+        return FinishedStep(
+            kind = kindOfCurrent(),
+            itemKind =
+                when (subject) {
+                    is ItemRef.Word -> StepItemKind.WORD
+                    is ItemRef.Grammar -> StepItemKind.LESSON
+                },
+            item =
+                when (subject) {
+                    is ItemRef.Word -> subject.rank.toString()
+                    is ItemRef.Grammar -> subject.lessonId
+                },
+            questionType = question.type,
+            outcome = outcome,
+            millis = answerMillis,
+            isOwnQuiz = isOwnQuiz,
+        )
+    }
+
+    /** Only an answer about an item due by date is a review; it counts towards the day's cap. */
+    private fun kindOfCurrent(): StepKind {
+        val item = current
+        return if (item is QueueItem.Ask && !item.isRepeating) StepKind.Review
+        else StepKind.Learning
+    }
+
+    /** Saves the grade of an answer in today's work; the card's date moves with it. */
+    private suspend fun saveRating(question: Question, rating: FsrsRating, outcome: String) {
+        val step = stepFor(question, outcome)
+        when (val subject = question.subject) {
+            is ItemRef.Word -> repository.rateWord(subject.rank, rating, step)
+            is ItemRef.Grammar -> repository.rateGrammar(subject.lessonId, rating, step)
+        }
+        val item = current
+        if (item is QueueItem.Ask && !item.isRepeating) revised++
+    }
+
+    private suspend fun finishLesson(lessonId: String, outcome: Boolean?) {
+        val millis = nowMillis() - lessonStartedAtMillis
+        val outcomeText =
+            when (outcome) {
+                null -> StepOutcome.SEEN
+                true -> StepOutcome.CORRECT
+                false -> StepOutcome.WRONG
+            }
+        val step =
+            FinishedStep(StepKind.Lesson, StepItemKind.LESSON, lessonId, null, outcomeText, millis)
+        repository.finishLesson(lessonId, step)
+    }
+
+    /** The grades of a right answer: how long until the item returns after Hard, Good and Easy. */
+    private suspend fun ratingChoicesFor(question: Question): RatingChoices {
+        val dueByRating =
+            when (val subject = question.subject) {
+                is ItemRef.Word -> repository.previewWord(subject.rank)
+                is ItemRef.Grammar -> repository.previewGrammar(subject.lessonId)
+            }
+        val now = nowMillis()
+        val zone = dependencies.clock.zone()
+        val waits =
+            listOf(FsrsRating.Hard, FsrsRating.Good, FsrsRating.Easy).associateWith { rating ->
+                IntervalLabel.between(now, dueByRating.getValue(rating), zone)
+            }
+        return RatingChoices(suggested = FsrsRating.Good, waitByRating = waits)
     }
 
     private fun outcomeOf(question: Question, optionIndex: Int?): String =
@@ -132,236 +397,25 @@ class SessionController(
             else -> StepOutcome.WRONG
         }
 
-    private suspend fun ratingChoicesFor(question: Question, isRight: Boolean): RatingChoices {
-        val dueByRating =
-            when (val subject = question.subject) {
-                is ItemRef.Word -> repository.previewWord(subject.rank)
-                is ItemRef.Grammar -> repository.previewGrammar(subject.lessonId)
-            }
-        val earned = if (isRight) FsrsRating.Good else FsrsRating.Again
-        return RatingChoices(earned, dueByRating.mapValues { daysUntil(it.value) })
-    }
-
-    /**
-     * Writes the session log when the user leaves before the end; a finished one is logged already.
-     */
-    suspend fun close() {
-        if (mutableState.value.frame !is SessionFrame.Finished) logSession()
-    }
-
-    private suspend fun showCurrent() {
-        while (true) {
-            val step = steps.getOrNull(stepIndex)
-            if (step == null) {
-                finish()
-                return
-            }
-            val frame = frameFor(step)
-            if (frame != null) {
-                publish(frame)
-                return
-            }
-            stepIndex++
-            subIndex = 0
-        }
-    }
-
-    /**
-     * The screen for [step] at the current [subIndex], or null when the step has no more screens.
-     */
-    private suspend fun frameFor(step: PlanStep): SessionFrame? =
-        when (step) {
-            is PlanStep.NewWord -> newWordFrame(step)
-            is PlanStep.Review -> if (subIndex == 0) askFrame(step) else null
-            is PlanStep.SetCheck -> setCheckFrame(step)
-            is PlanStep.Lesson -> lessonFrame(step)
-        }
-
-    @Suppress("ReturnCount") // Guards that skip a step with nothing to show.
-    private suspend fun newWordFrame(step: PlanStep.NewWord): SessionFrame? {
-        if (subIndex > 0) return null
-        val info = dependencies.infoSource.info(step.rank) ?: return null
-        val ordinal = steps.filterIsInstance<PlanStep.NewWord>().indexOf(step) + 1
-        val total = steps.count { it is PlanStep.NewWord }
-        val occurrences = dependencies.frequency.occurrences(step.rank)
-        val candidates = occurrences.map { AyahRef(it.surah, it.ayah) }.distinct()
-        val ayahs =
-            candidates
-                .map { it to dependencies.arabic.ayah(it).words.size }
-                .sortedBy { it.second }
-                .take(NEW_WORD_AYAHS)
-                .map { it.first }
-        val shown = occurrences.filter { AyahRef(it.surah, it.ayah) in ayahs }
-        return SessionFrame.NewWord(info, ayahs, FrameLabel.NewWord(ordinal, total), shown)
-    }
-
-    private suspend fun askFrame(step: PlanStep.Review): SessionFrame? {
-        val question = questionFor(step.item) ?: return null
-        return SessionFrame.Ask(question, confirmWithButton = false, label = FrameLabel.None)
-    }
-
-    @Suppress("ReturnCount") // Guards that skip a step with nothing to show.
-    private suspend fun setCheckFrame(step: PlanStep.SetCheck): SessionFrame? {
-        val rank = step.ranks.getOrNull(subIndex) ?: return null
-        val question = questionFor(ItemRef.Word(rank)) ?: return null
-        return SessionFrame.Ask(
-            question,
-            confirmWithButton = true,
-            label = FrameLabel.Check(subIndex + 1, step.ranks.size),
-        )
-    }
-
-    @Suppress("ReturnCount") // Guards that skip a step with nothing to show.
-    private suspend fun lessonFrame(step: PlanStep.Lesson): SessionFrame? {
-        val lesson = dependencies.content.lesson(step.lessonId) ?: return null
-        val text = lesson.text(dependencies.languageCode)
-        val readings = text.screens.filter { it.kind == ScreenKind.Reading }
-        if (subIndex == 0) lessonStartedAtMillis = nowMillis()
-        if (subIndex < readings.size) {
-            return SessionFrame.Reading(
-                lesson,
-                readings[subIndex],
-                FrameLabel.LessonScreen(subIndex + 1, readings.size),
-            )
-        }
-        if (subIndex == readings.size && lesson.hasCheck) {
-            val question =
-                dependencies.factory.forGrammar(lesson, dependencies.languageCode) ?: return null
-            return SessionFrame.Ask(question, confirmWithButton = true, label = FrameLabel.None)
-        }
-        finishLesson(lesson, outcome = null)
-        return null
-    }
-
-    private suspend fun questionFor(item: ItemRef): Question? =
-        when (item) {
-            is ItemRef.Word -> {
-                val card = snapshotAtStart.wordCards[item.rank]
-                val last = card?.lastQuestionType?.let(QuestionType::fromStored)
-                dependencies.factory.forWord(
-                    item.rank,
-                    last,
-                    isWeak = card != null && WordProgress.isWeak(card),
-                )
-            }
-            is ItemRef.Grammar ->
-                dependencies.content.lesson(item.lessonId)?.let {
-                    dependencies.factory.forGrammar(it, dependencies.languageCode)
-                }
-        }
-
-    /** Logs the answer of a quiz, or rates the answer of a plan with [rating]. */
-    private suspend fun record(
-        question: Question,
-        rating: FsrsRating,
-        outcome: String,
-        elapsed: Long,
-    ) {
-        val subject = question.subject
-        val step =
-            FinishedStep(
-                kind =
-                    if (steps.getOrNull(stepIndex) is PlanStep.SetCheck) StepKind.NewWord
-                    else StepKind.Review,
-                itemKind = if (subject is ItemRef.Word) StepItemKind.WORD else StepItemKind.LESSON,
-                item =
-                    if (subject is ItemRef.Word) subject.rank.toString()
-                    else (subject as ItemRef.Grammar).lessonId,
-                questionType = question.type,
-                outcome = outcome,
-                millis = elapsed,
-                isOwnQuiz = isOwnQuiz,
-            )
-        if (isOwnQuiz) {
-            repository.logStep(step)
-            return
-        }
-        if (steps.getOrNull(stepIndex) is PlanStep.Review) revised++
-        when (subject) {
-            is ItemRef.Word -> repository.rateWord(subject.rank, rating, step)
-            is ItemRef.Grammar -> repository.rateGrammar(subject.lessonId, rating, step)
-        }
-    }
-
-    private suspend fun finishNewWord(frame: SessionFrame.NewWord) {
-        val elapsed = nowMillis() - shownAtMillis
-        repository.meet(frame.info.rank)
-        repository.logStep(
-            WordCourseRepository.seenStep(StepKind.NewWord, frame.info.rank, elapsed),
-        )
-        introduced++
-        lastAyahWord = frame.info.representative
-        advanceStep()
-    }
-
-    private suspend fun finishAnswer(frame: SessionFrame.Answer) {
-        val step = steps.getOrNull(stepIndex)
-        if (step is PlanStep.Lesson) {
-            val lesson = dependencies.content.lesson(step.lessonId)
-            if (lesson != null) finishLesson(lesson, frame.isCorrect)
-            advanceStep()
-        } else if (step is PlanStep.SetCheck) {
-            subIndex++
-        } else {
-            advanceStep()
-        }
-    }
-
-    private suspend fun finishLesson(lesson: CourseLesson, outcome: Boolean?) {
-        val millis = nowMillis() - lessonStartedAtMillis
-        val outcomeText =
-            when (outcome) {
-                null -> StepOutcome.SEEN
-                true -> StepOutcome.CORRECT
-                false -> StepOutcome.WRONG
-            }
-        val step =
-            FinishedStep(StepKind.Lesson, StepItemKind.LESSON, lesson.id, null, outcomeText, millis)
-        repository.finishLesson(lesson.id, step)
-    }
-
-    private fun advanceStep() {
-        stepIndex++
-        subIndex = 0
-    }
-
     private suspend fun finish() {
-        val summary = summary()
-        logSession()
         mutableState.value =
-            SessionState(SessionFrame.Finished(summary), progress = 1f, secondsLeft = 0)
-    }
-
-    private suspend fun logSession() {
-        if (isOwnQuiz) return
-        repository.logSession(
-            SessionLogEntity(
-                startedAt = startedAtMillis,
-                plannedSeconds = plannedSeconds,
-                elapsedMillis = nowMillis() - startedAtMillis,
-                reviews = revised,
-                newWords = introduced,
-                lessons = steps.count { it is PlanStep.Lesson },
-                wordsKnownBefore = snapshotAtStart.wordsKnown,
-                wordsMetBefore = snapshotAtStart.wordsMet,
-            ),
-        )
+            SessionState(SessionFrame.Finished(summary()), progress = 1f, remaining = 0)
     }
 
     private suspend fun summary(): SessionSummary {
         val after = repository.snapshot()
         val tomorrow =
-            dependencies.planner.plan(
+            dependencies.planner.queue(
                 after,
-                pace,
+                TodayCounts(newWordsMet = 0, reviewsDone = 0, lessonsDone = 0),
                 dependencies.choices,
-                dependencies.clock.now().plus(Duration.ofDays(1)),
-                dependencies.clock.zone(),
+                dependencies.clock.now().atZone(dependencies.clock.zone()).plusDays(1),
             )
         return SessionSummary(
             isOwnQuiz = isOwnQuiz,
             wordsRevised = revised,
             newWords = introduced,
+            cameBack = cameBack,
             answeredCorrectly = correct,
             wordsMetBefore = snapshotAtStart.wordsMet,
             wordsMetAfter = after.wordsMet,
@@ -398,51 +452,18 @@ class SessionController(
         return LastAyah(ayah, words)
     }
 
-    private fun publish(frame: SessionFrame) {
+    private suspend fun publish(frame: SessionFrame) {
         shownAtMillis = nowMillis()
-        mutableState.value = SessionState(frame, progress(), secondsLeft())
+        val remaining = source.remaining()
+        mutableState.value = SessionState(frame, progress(remaining), remaining)
     }
 
-    private fun progress(): Float {
-        val total = totalUnits()
-        return if (total == 0) 0f else (unitsDone().toFloat() / total).coerceIn(0f, 1f)
+    private fun progress(remaining: Int): Float {
+        val total = screensDone + remaining
+        return if (total == 0) 0f else screensDone.toFloat() / total
     }
 
-    private fun totalUnits(): Int = steps.sumOf(::unitsIn)
-
-    private fun unitsDone(): Int =
-        steps.take(stepIndex).sumOf(::unitsIn) +
-            subIndex.coerceAtMost(unitsIn(steps.getOrNull(stepIndex)))
-
-    private fun unitsIn(step: PlanStep?): Int =
-        when (step) {
-            is PlanStep.SetCheck -> step.ranks.size
-            null -> 0
-            else -> 1
-        }
-
-    private fun secondsLeft(): Int {
-        val remaining = steps.drop(stepIndex)
-        val seconds = remaining.sumOf { step ->
-            when (step) {
-                is PlanStep.Review -> pace.secondsPerReview
-                is PlanStep.NewWord -> pace.secondsPerNewWord
-                is PlanStep.SetCheck -> 0.0
-                is PlanStep.Lesson -> pace.secondsPerLesson
-            }
-        }
-        return seconds.toInt()
-    }
-
-    private fun daysUntil(dueMillis: Long): Int {
-        val zone = dependencies.clock.zone()
-        val today = dependencies.clock.now().atZone(zone).toLocalDate()
-        val due = java.time.Instant.ofEpochMilli(dueMillis).atZone(zone).toLocalDate()
-        return Duration.between(today.atStartOfDay(), due.atStartOfDay())
-            .toDays()
-            .toInt()
-            .coerceAtLeast(1)
-    }
+    private fun elapsedSinceShown(): Long = nowMillis() - shownAtMillis
 
     private fun nowMillis(): Long = dependencies.clock.now().toEpochMilli()
 

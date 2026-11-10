@@ -9,13 +9,18 @@ import app.awn.quran.core.data.WordKey
 import app.awn.quran.core.data.fakes.FakePackRepository
 import app.awn.quran.core.data.fakes.FakeQuranTextRepository
 import app.awn.quran.core.data.fsrs.FsrsRating
+import app.awn.quran.core.data.fsrs.FsrsState
 import app.awn.quran.feature.learn.course.CourseChoices
 import app.awn.quran.feature.learn.course.CoursePlanner
 import app.awn.quran.feature.learn.course.LearningArabic
 import app.awn.quran.feature.learn.course.fixtureContent
 import app.awn.quran.feature.learn.data.LearnDatabase
+import app.awn.quran.feature.learn.data.StepItemKind
+import app.awn.quran.feature.learn.data.StepOutcome
 import app.awn.quran.feature.learn.progress.LearnClock
+import app.awn.quran.feature.learn.words.FinishedStep
 import app.awn.quran.feature.learn.words.WordCourseRepository
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
 import kotlin.random.Random
@@ -33,7 +38,7 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class SessionControllerTest {
 
-    private val now = Instant.parse("2026-10-21T08:00:00Z")
+    private var now = Instant.parse("2026-10-21T08:00:00Z")
     private lateinit var database: LearnDatabase
     private lateinit var repository: WordCourseRepository
     private lateinit var dependencies: SessionDependencies
@@ -61,7 +66,7 @@ class SessionControllerTest {
                         .toMutableMap(),
             )
         val infoSource = FakeInfoSource()
-        val choices = CourseChoices(sessionMinutes = 10, includeLetters = false)
+        val choices = CourseChoices(newWordsPerDay = 10, includeLetters = false)
         dependencies =
             SessionDependencies(
                 repository = repository,
@@ -82,198 +87,284 @@ class SessionControllerTest {
         database.close()
     }
 
-    private fun controller(steps: List<PlanStep>, isOwnQuiz: Boolean = false) =
-        SessionController(steps, dependencies, isOwnQuiz, plannedSeconds = 600)
+    private fun todayController() =
+        SessionController(
+            TodaySource(repository, dependencies.planner, dependencies.choices, dependencies.clock),
+            dependencies,
+            isOwnQuiz = false,
+        )
+
+    private fun quizController(items: List<ItemRef>) =
+        SessionController(FixedSource(items), dependencies, isOwnQuiz = true)
 
     private fun SessionController.frame(): SessionFrame = checkNotNull(state.value.frame)
+
+    private fun SessionController.newWordRank(): Int = (frame() as SessionFrame.NewWord).info.rank
 
     private suspend fun SessionController.answerRight() {
         val ask = frame() as SessionFrame.Ask
         answer(ask.question.correctIndex)
     }
 
-    private suspend fun SessionController.tapEarnedRating() {
-        val answer = frame() as SessionFrame.Answer
-        rate(checkNotNull(answer.ratingChoices).earned)
+    private suspend fun SessionController.answerWrong() {
+        val ask = frame() as SessionFrame.Ask
+        answer((ask.question.correctIndex + 1) % ask.question.options.size)
+    }
+
+    /** Knows every new word the sitting offers, which ends it once today's allowance is met. */
+    private suspend fun SessionController.knowEveryNewWord() {
+        repeat(20) {
+            if (state.value.frame is SessionFrame.NewWord) knowNewWord()
+        }
+    }
+
+    /** Nine words are met and known today, so the sitting has one new word and nothing else. */
+    private suspend fun leaveOneNewWordForToday() {
+        (91..99).forEach { repository.meetAsKnown(it, knownStep(it)) }
+    }
+
+    private fun lessonStep(lessonId: String) =
+        FinishedStep(
+            kind = StepKind.Lesson,
+            itemKind = StepItemKind.LESSON,
+            item = lessonId,
+            questionType = null,
+            outcome = StepOutcome.SEEN,
+            millis = 0,
+        )
+
+    private fun knownStep(rank: Int) =
+        FinishedStep(
+            kind = StepKind.NewWord,
+            itemKind = StepItemKind.WORD,
+            item = rank.toString(),
+            questionType = null,
+            outcome = StepOutcome.CORRECT,
+            millis = 0,
+        )
+
+    /**
+     * Finishes both basics lessons the day before: new words may come today, and no lesson is due
+     * today.
+     */
+    private suspend fun finishBasicsYesterday() {
+        val today = now
+        now = today.minus(Duration.ofDays(1))
+        repository.finishLesson("basics-01", lessonStep("basics-01"))
+        repository.finishLesson("basics-02", lessonStep("basics-02"))
+        now = today
     }
 
     @Test
-    fun newWordsAreMetThenCheckedAndEachCheckGivesTheFirstRating() = runBlocking {
-        val session =
-            controller(
-                listOf(PlanStep.NewWord(1), PlanStep.NewWord(2), PlanStep.SetCheck(listOf(1, 2))),
-            )
+    fun aWrongAnswerIsSavedAsForgottenBeforeAnyFurtherTap() = runBlocking {
+        finishBasicsYesterday()
+        leaveOneNewWordForToday()
+        val session = todayController()
         session.start()
-        assertTrue(session.frame() is SessionFrame.NewWord)
-        session.next()
+        val rank = session.newWordRank()
         session.next()
 
-        // The set check asks about both words, the user is right on the first and not sure on the
-        // second.
-        val first = session.frame() as SessionFrame.Ask
-        assertEquals(FrameLabel.Check(1, 2), first.label)
-        assertTrue(first.confirmWithButton)
-        session.answer(first.question.correctIndex)
-        session.tapEarnedRating()
-        session.answer(null)
-        session.tapEarnedRating()
+        session.answerWrong()
 
-        val snapshot = repository.snapshot()
-        assertEquals(2, snapshot.wordsMet)
-        assertEquals(1, snapshot.wordCards.getValue(1).reps)
-        assertEquals(0, snapshot.wordCards.getValue(1).lapses)
-        assertTrue(snapshot.wordCards.getValue(1).due > now.toEpochMilli())
-        assertTrue(session.frame() is SessionFrame.Finished)
-    }
-
-    @Test
-    fun anAnswerOfAPlanOffersFourRatingsAndStoresNothingBeforeATap() = runBlocking {
-        repository.meet(5)
-        val before = repository.snapshot().wordCards.getValue(5)
-        val session = controller(listOf(PlanStep.Review(ItemRef.Word(5))))
-        session.start()
-
-        val ask = session.frame() as SessionFrame.Ask
-        assertTrue(!ask.confirmWithButton)
-        session.answer((ask.question.correctIndex + 1) % ask.question.options.size)
-
+        assertEquals(1, repository.snapshot().wordCards.getValue(rank).reps)
         val answer = session.frame() as SessionFrame.Answer
-        val choices = checkNotNull(answer.ratingChoices)
-        assertTrue(!answer.isCorrect)
-        assertEquals(FsrsRating.Again, choices.earned)
-        assertEquals(FsrsRating.entries.toSet(), choices.daysByRating.keys)
-        assertTrue(choices.daysByRating.values.all { it >= 1 })
-        assertEquals(before, repository.snapshot().wordCards.getValue(5))
-        assertEquals(0, database.wordDao().wordOutcomes().size)
-        session.next()
-        assertTrue(session.frame() is SessionFrame.Answer)
+        assertNull(answer.ratingChoices)
+        assertTrue(answer.returnsSoon)
     }
 
     @Test
-    fun aRightAnswerEarnsGoodAndLongerRatingsReturnLater() = runBlocking {
-        repository.meet(5)
-        val session = controller(listOf(PlanStep.Review(ItemRef.Word(5))))
+    fun aRightAnswerSavesNothingUntilAGradeIsTapped() = runBlocking {
+        finishBasicsYesterday()
+        leaveOneNewWordForToday()
+        val session = todayController()
         session.start()
+        val rank = session.newWordRank()
+        session.next()
         session.answerRight()
 
         val choices = checkNotNull((session.frame() as SessionFrame.Answer).ratingChoices)
-        assertEquals(FsrsRating.Good, choices.earned)
-        val days = choices.daysByRating
-        assertTrue(days.getValue(FsrsRating.Again) <= days.getValue(FsrsRating.Hard))
-        assertTrue(days.getValue(FsrsRating.Hard) <= days.getValue(FsrsRating.Good))
-        assertTrue(days.getValue(FsrsRating.Good) <= days.getValue(FsrsRating.Easy))
-    }
+        assertEquals(FsrsRating.Good, choices.suggested)
+        assertEquals(
+            listOf(FsrsRating.Hard, FsrsRating.Good, FsrsRating.Easy),
+            choices.waitByRating.keys.toList(),
+        )
+        assertEquals(0, repository.snapshot().wordCards.getValue(rank).reps)
 
-    @Test
-    fun tappingARatingStoresThatRatingAndMovesOn() = runBlocking {
-        repository.meet(5)
-        val dueIfEasy = repository.previewWord(5).getValue(FsrsRating.Easy)
-        val session = controller(listOf(PlanStep.Review(ItemRef.Word(5))))
-        session.start()
-        session.answerRight()
+        session.rate(FsrsRating.Again)
+        assertEquals(0, repository.snapshot().wordCards.getValue(rank).reps)
 
-        session.rate(FsrsRating.Easy)
-
-        val card = repository.snapshot().wordCards.getValue(5)
+        val dueIfHard = repository.previewWord(rank).getValue(FsrsRating.Hard)
+        session.rate(FsrsRating.Hard)
+        val card = repository.snapshot().wordCards.getValue(rank)
         assertEquals(1, card.reps)
-        assertEquals(dueIfEasy, card.due)
-        assertEquals(1, database.wordDao().wordOutcomes().size)
-        assertTrue(session.frame() is SessionFrame.Finished)
+        assertEquals(dueIfHard, card.due)
     }
 
     @Test
-    fun aQuizTheUserStartedMovesNoCardAndOffersNoRatings() = runBlocking {
+    fun aWrongAnswerOnANewWordBringsTheSameWordBackInTheSameSitting() = runBlocking {
+        finishBasicsYesterday()
+        leaveOneNewWordForToday()
+        val session = todayController()
+        session.start()
+        val rank = session.newWordRank()
+        session.next()
+        session.answerWrong()
+
+        session.next()
+
+        val ask = session.frame() as SessionFrame.Ask
+        assertEquals(ItemRef.Word(rank), ask.question.subject)
+    }
+
+    @Test
+    fun aNewWordIsAskedTwiceRightBeforeItIsReviewedByDate() = runBlocking {
+        finishBasicsYesterday()
+        leaveOneNewWordForToday()
+        val session = todayController()
+        session.start()
+        val rank = session.newWordRank()
+        session.next()
+
+        repeat(2) {
+            val ask = session.frame() as SessionFrame.Ask
+            assertEquals(ItemRef.Word(rank), ask.question.subject)
+            session.answerRight()
+            session.rate(FsrsRating.Good)
+        }
+
+        assertEquals(FsrsState.Review.value, repository.snapshot().wordCards.getValue(rank).state)
+    }
+
+    @Test
+    fun aSittingLeftHalfWayContinuesWithWhatIsLeft() = runBlocking {
+        finishBasicsYesterday()
+        repeat(3) { index -> repository.meetAsKnown(index + 1, knownStep(index + 1)) }
+        now = now.plus(Duration.ofDays(30))
+        val first = todayController()
+        first.start()
+        repeat(3) {
+            first.answerRight()
+            first.rate(FsrsRating.Good)
+        }
+        val waitingRank = first.newWordRank()
+
+        val second = todayController()
+        second.start()
+
+        assertEquals(waitingRank, second.newWordRank())
+    }
+
+    @Test
+    fun knowingANewWordSavesItAsKnownAndAsksNothingMoreAboutIt() = runBlocking {
+        finishBasicsYesterday()
+        val session = todayController()
+        session.start()
+        val rank = session.newWordRank()
+
+        session.knowNewWord()
+
+        assertEquals(FsrsState.Review.value, repository.snapshot().wordCards.getValue(rank).state)
+        assertTrue(session.frame() is SessionFrame.NewWord)
+        assertTrue(session.newWordRank() != rank)
+    }
+
+    @Test
+    fun aQuizTheUserStartedChangesNoCardAndOffersNoGrades() = runBlocking {
         repository.meet(5)
         val before = repository.snapshot().wordCards.getValue(5)
-        val session = controller(listOf(PlanStep.Review(ItemRef.Word(5))), isOwnQuiz = true)
+        val session = quizController(listOf(ItemRef.Word(5)))
         session.start()
 
         session.answerRight()
 
-        assertEquals(before, repository.snapshot().wordCards.getValue(5))
         assertNull((session.frame() as SessionFrame.Answer).ratingChoices)
-        assertEquals(1, database.wordDao().wordOutcomes().size)
+        assertEquals(before, repository.snapshot().wordCards.getValue(5))
         session.next()
         assertTrue(session.frame() is SessionFrame.Finished)
     }
 
     @Test
-    fun theNewWordScreenMarksEveryPlaceOfTheWordInTheShownAyahs() = runBlocking {
-        val session = controller(listOf(PlanStep.NewWord(3)))
+    fun aWordWhoseQuestionCannotBeBuiltIsPassedOver() = runBlocking {
+        finishBasicsYesterday()
+        // Rank 300 has no meaning installed, so it has no question.
+        repository.meet(300)
+        val session = todayController()
+
+        session.start()
+        assertTrue(session.frame() is SessionFrame.NewWord)
+        session.knowEveryNewWord()
+
+        assertTrue(session.frame() is SessionFrame.Finished)
+    }
+
+    @Test
+    fun theNewWordScreenMarksEveryPlaceOfTheWordInTheShownAyahsAndCountsTheDay() = runBlocking {
+        finishBasicsYesterday()
+        val session = todayController()
         session.start()
 
         val frame = session.frame() as SessionFrame.NewWord
-        assertEquals(listOf(WordKey(2, 3, 1)), frame.occurrences)
+        assertEquals(listOf(WordKey(2, frame.info.rank, 1)), frame.occurrences)
+        assertEquals(FrameLabel.NewWord(number = 1, total = 10), frame.label)
     }
 
     @Test
-    fun leavingAQuizWritesNoSessionLog() = runBlocking {
-        repository.meet(5)
-        val session = controller(listOf(PlanStep.Review(ItemRef.Word(5))), isOwnQuiz = true)
+    fun aLessonWithoutACheckIsFinishedAfterItsLastScreen() = runBlocking {
+        val session = todayController()
         session.start()
-        session.answerRight()
-        session.next()
-        session.close()
+        assertTrue(session.frame() is SessionFrame.Reading)
 
-        assertNull(repository.latestSession())
+        session.next()
+
+        assertTrue("basics-01" in repository.snapshot().doneLessonIds)
+        assertTrue(session.frame() is SessionFrame.NewWord)
     }
 
     @Test
     fun aLessonWithACheckIsFinishedAndItsGrammarCardIsCreated() = runBlocking {
-        val session = controller(listOf(PlanStep.Lesson("grammar-03")))
+        finishBasicsYesterday()
+        // The grammar lesson waits until the word it brings is met.
+        repository.meet(25)
+        val session = todayController()
         session.start()
         assertTrue(session.frame() is SessionFrame.Reading)
         session.next()
 
         session.answerRight()
-        session.tapEarnedRating()
+        session.rate(FsrsRating.Good)
 
         val snapshot = repository.snapshot()
         assertTrue("grammar-03" in snapshot.doneLessonIds)
         assertNotNull(snapshot.grammarCards["grammar-03"])
-        assertTrue(session.frame() is SessionFrame.Finished)
-    }
-
-    @Test
-    fun aLessonWithoutACheckIsFinishedAfterItsLastScreen() = runBlocking {
-        val session = controller(listOf(PlanStep.Lesson("basics-01")))
-        session.start()
-        session.next()
-
-        assertTrue("basics-01" in repository.snapshot().doneLessonIds)
-        assertTrue(session.frame() is SessionFrame.Finished)
     }
 
     @Test
     fun theEndSummaryCountsWhatWasDoneAndNamesTheLastAyah() = runBlocking {
-        val session = controller(listOf(PlanStep.NewWord(3), PlanStep.SetCheck(listOf(3))))
+        finishBasicsYesterday()
+        val session = todayController()
         session.start()
-        session.next()
-        session.answerRight()
-        session.tapEarnedRating()
+
+        session.knowEveryNewWord()
 
         val summary = (session.frame() as SessionFrame.Finished).summary
-        assertEquals(1, summary.newWords)
+        assertEquals(dependencies.choices.newWordsPerDay, summary.newWords)
         assertEquals(0, summary.wordsMetBefore)
-        assertEquals(1, summary.wordsMetAfter)
-        assertEquals(AyahRef(2, 3), summary.lastAyah!!.ayah)
+        assertEquals(summary.newWords, summary.wordsMetAfter)
+        assertEquals(0, summary.cameBack)
+        assertNotNull(summary.lastAyah)
         assertEquals(4, summary.lastAyah!!.words.size)
-        assertEquals(1, repository.latestSession()!!.newWords)
     }
 
     @Test
-    fun progressGrowsAsStepsFinish() = runBlocking {
-        repository.meet(1)
-        repository.meet(2)
-        val session =
-            controller(listOf(PlanStep.Review(ItemRef.Word(1)), PlanStep.Review(ItemRef.Word(2))))
+    fun progressGrowsAsTheQuizIsAnswered() = runBlocking {
+        val session = quizController(listOf(ItemRef.Word(1), ItemRef.Word(2)))
         session.start()
-        val atStart = session.state.value.progress
+        assertEquals(0f, session.state.value.progress, 0f)
 
         session.answerRight()
-        session.tapEarnedRating()
+        session.next()
 
-        assertEquals(0f, atStart, 0f)
         assertEquals(0.5f, session.state.value.progress, 0f)
+        assertEquals(1, session.state.value.remaining)
     }
 }

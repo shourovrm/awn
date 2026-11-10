@@ -17,6 +17,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import app.awn.quran.core.quranfont.QuranWordText
+import app.awn.quran.core.ui.components.AwnButton
 import app.awn.quran.core.ui.theme.Awn
 import app.awn.quran.core.ui.theme.AwnShapes
 import app.awn.quran.core.ui.theme.AwnSpacing
@@ -27,10 +28,26 @@ import app.awn.quran.feature.learn.session.LastAyah
 import app.awn.quran.feature.learn.session.SessionSummary
 import kotlin.math.roundToInt
 
-/** The last screen of a day or a quiz. */
+/** The last screen of a day or a quiz; [learnMore] is offered only while new words wait. */
 @Composable
-internal fun EndFrame(summary: SessionSummary, onDone: () -> Unit) {
-    BodyWithButton(stringResource(R.string.end_done), onDone) {
+internal fun EndFrame(summary: SessionSummary, onDone: () -> Unit, learnMore: LearnMore?) {
+    BodyWithBottom(
+        bottom = {
+            Column(verticalArrangement = Arrangement.spacedBy(AwnSpacing.small)) {
+                learnMore?.let {
+                    QuietButton(
+                        label = stringResource(R.string.end_learn_more, it.count),
+                        onClick = it.onStart,
+                    )
+                }
+                AwnButton(
+                    label = stringResource(R.string.end_done),
+                    onClick = onDone,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+    ) {
         if (summary.isOwnQuiz) QuizEnd(summary) else DayEnd(summary)
     }
 }
@@ -62,20 +79,23 @@ private fun DayEnd(summary: SessionSummary) {
         style = AwnTypography.title,
         color = Awn.field.content,
     )
-    Text(
-        text =
-            stringResource(
-                R.string.end_summary_join,
-                pluralStringResource(
-                    R.plurals.end_summary_revised,
-                    summary.wordsRevised,
-                    summary.wordsRevised,
-                ),
-                pluralStringResource(R.plurals.end_summary_new, summary.newWords, summary.newWords),
-            ),
-        style = AwnTypography.body,
-        color = Awn.field.content,
-    )
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        CountFigure(
+            count = summary.wordsRevised,
+            label = stringResource(R.string.figure_reviewed),
+            color = Awn.field.content,
+        )
+        CountFigure(
+            count = summary.newWords,
+            label = stringResource(R.string.figure_new),
+            color = Awn.field.content,
+        )
+        CountFigure(
+            count = summary.cameBack,
+            label = stringResource(R.string.figure_came_back),
+            color = Awn.field.content,
+        )
+    }
     KnownCard(summary)
     summary.lastAyah?.let { LastAyahCard(it) }
     CountRow(stringResource(R.string.end_words_met), summary.wordsMetBefore, summary.wordsMetAfter)

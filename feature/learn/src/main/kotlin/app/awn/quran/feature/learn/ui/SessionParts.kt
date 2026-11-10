@@ -39,8 +39,6 @@ import app.awn.quran.feature.learn.R
 import app.awn.quran.feature.learn.session.FrameLabel
 import app.awn.quran.feature.learn.session.SessionState
 
-private const val SECONDS_PER_MINUTE = 60
-
 /** The text that names the step in the bar above a session screen. */
 @Composable
 internal fun frameLabelText(label: FrameLabel): String =
@@ -48,13 +46,11 @@ internal fun frameLabelText(label: FrameLabel): String =
         FrameLabel.None -> ""
         is FrameLabel.NewWord ->
             stringResource(R.string.session_label_new_word, label.number, label.total)
-        is FrameLabel.Check ->
-            stringResource(R.string.session_label_check, label.number, label.total)
         is FrameLabel.LessonScreen ->
             stringResource(R.string.session_label_lesson, label.number, label.total)
     }
 
-/** The close button, the step name, the time left and a thin bar for the progress. */
+/** The close button, the step name, how many are left and a thin bar for the progress. */
 @Composable
 internal fun SessionBar(state: SessionState, onClose: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier = modifier.fillMaxWidth().padding(horizontal = AwnSpacing.screenMargin)) {
@@ -71,7 +67,7 @@ internal fun SessionBar(state: SessionState, onClose: () -> Unit, modifier: Modi
                 modifier = Modifier.weight(1f).padding(horizontal = AwnSpacing.small),
             )
             Text(
-                text = timeLeftText(state.secondsLeft),
+                text = stringResource(R.string.session_left, state.remaining),
                 style = AwnTypography.small,
                 color = Awn.field.content,
             )
@@ -79,17 +75,6 @@ internal fun SessionBar(state: SessionState, onClose: () -> Unit, modifier: Modi
         ProgressTrack(state.progress)
     }
 }
-
-@Composable
-private fun timeLeftText(secondsLeft: Int): String =
-    if (secondsLeft < SECONDS_PER_MINUTE) {
-        stringResource(R.string.session_under_a_minute)
-    } else {
-        stringResource(
-            R.string.session_minutes_left,
-            (secondsLeft + SECONDS_PER_MINUTE - 1) / SECONDS_PER_MINUTE,
-        )
-    }
 
 /** A thin track in the soft fill with the done part in the accent. */
 @Composable

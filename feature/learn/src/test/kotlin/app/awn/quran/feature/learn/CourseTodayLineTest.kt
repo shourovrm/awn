@@ -1,8 +1,9 @@
 package app.awn.quran.feature.learn
 
 import app.awn.quran.feature.learn.session.ItemRef
-import app.awn.quran.feature.learn.session.PlanStep
-import app.awn.quran.feature.learn.session.TodayPlan
+import app.awn.quran.feature.learn.session.Pace
+import app.awn.quran.feature.learn.session.QueueItem
+import app.awn.quran.feature.learn.session.TodayQueue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -14,39 +15,38 @@ import org.junit.Test
  */
 class CourseTodayLineTest {
 
-    private fun plan(newWords: Int, reviews: Int, seconds: Int): TodayPlan =
-        TodayPlan(
-            steps =
-                List(newWords) { PlanStep.NewWord(rank = it + 1) } +
-                    List(reviews) { PlanStep.Review(ItemRef.Word(rank = 100 + it)) },
-            plannedSeconds = seconds,
+    private val pace = Pace.Default
+
+    private fun queue(newWords: Int, reviews: Int): TodayQueue =
+        TodayQueue(
+            lessonId = null,
+            repeating = emptyList(),
+            reviews =
+                List(reviews) {
+                    QueueItem.Ask(ItemRef.Word(rank = 100 + it), dueMillis = 0, isRepeating = false)
+                },
+            newWords = List(newWords) { it + 1 },
         )
 
     @Test
     fun aStartedCourseGivesItsMinutesNewWordsAndReviews() {
-        val line =
-            courseTodayLine(plan(newWords = 10, reviews = 3, seconds = 600), courseStarted = true)
+        val today = queue(newWords = 10, reviews = 3)
 
-        assertEquals(CourseTodayLine(minutes = 10, newWords = 10, reviews = 3), line)
-    }
+        val line = courseTodayLine(today, pace, courseStarted = true)
 
-    @Test
-    fun minutesRoundUpSoAShortDayNeverSaysZero() {
-        val line =
-            courseTodayLine(plan(newWords = 1, reviews = 0, seconds = 50), courseStarted = true)
-
-        assertEquals(1, line?.minutes)
-    }
-
-    @Test
-    fun aCourseThatHasNotStartedGivesNoLine() {
-        assertNull(
-            courseTodayLine(plan(newWords = 10, reviews = 0, seconds = 600), courseStarted = false),
+        assertEquals(
+            CourseTodayLine(minutes = today.minutes(pace), newWords = 10, reviews = 3),
+            line,
         )
     }
 
     @Test
+    fun aCourseThatHasNotStartedGivesNoLine() {
+        assertNull(courseTodayLine(queue(newWords = 10, reviews = 0), pace, courseStarted = false))
+    }
+
+    @Test
     fun anEmptyDayGivesNoLine() {
-        assertNull(courseTodayLine(TodayPlan(emptyList(), 0), courseStarted = true))
+        assertNull(courseTodayLine(TodayQueue.Empty, pace, courseStarted = true))
     }
 }

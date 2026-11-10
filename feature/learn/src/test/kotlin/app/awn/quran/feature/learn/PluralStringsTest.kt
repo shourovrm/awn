@@ -24,9 +24,7 @@ class PluralStringsTest {
     fun theCountedLinesArePlurals() {
         val counted =
             listOf(
-                "end_summary",
                 "end_tomorrow_detail",
-                "word_state_known_back",
             )
         counted.forEach { name ->
             assertTrue(
