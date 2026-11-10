@@ -4,14 +4,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.TextUnit
-import app.awn.quran.feature.learn.R
-
-/** The Arabic font of the new lesson parts: quiz tiles, letter cards and reveal grids. */
-internal val LessonArabicFamily = FontFamily(Font(R.font.scheherazade_new))
+import app.awn.quran.core.ui.theme.AwnArabicFamily
 
 /** True for lesson markup that is one `[[...]]` fragment, such as `[[ب]]`. */
 internal fun isFragment(markup: String): Boolean = markup.startsWith("[[") && markup.endsWith("]]")
@@ -30,7 +25,7 @@ internal fun ArabicText(
     Text(
         text = text,
         modifier = modifier,
-        fontFamily = LessonArabicFamily,
+        fontFamily = AwnArabicFamily,
         fontSize = size,
         color = color,
         textAlign = TextAlign.Center,
