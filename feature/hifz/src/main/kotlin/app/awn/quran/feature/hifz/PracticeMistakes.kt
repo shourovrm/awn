@@ -1,6 +1,7 @@
 package app.awn.quran.feature.hifz
 
 import app.awn.quran.core.data.AyahRef
+import app.awn.quran.core.data.WordKey
 import app.awn.quran.feature.hifz.method.MistakeRecord
 import app.awn.quran.feature.hifz.method.MistakeType
 import app.awn.quran.feature.recite.ReviewFinding
@@ -28,6 +29,21 @@ object PracticeMistakes {
             }
         }
 
+    /**
+     * The reviews of the words that are mistakes and not in [recorded], the words already recorded
+     * in this practice. A pause is a stop, so a recitation is read again each time it stops; only
+     * what is new is recorded then.
+     */
+    fun unrecorded(
+        reviews: Map<AyahRef, List<WordReview>>,
+        recorded: Set<WordKey>,
+    ): Map<AyahRef, List<WordReview>> =
+        reviews
+            .mapValues { (_, wordReviews) ->
+                wordReviews.filter { it.key !in recorded && isMistake(it) }
+            }
+            .filterValues { it.isNotEmpty() }
+
     /** How many words of the ayahs inside [ayahs] were flagged; [ayahs] null counts every ayah. */
     fun mistakenWords(
         reviews: Map<AyahRef, List<WordReview>>,
@@ -36,11 +52,8 @@ object PracticeMistakes {
         reviews
             .filterKeys { ayahs == null || it in ayahs }
             .values
-            .sumOf { wordReviews ->
-                wordReviews.count { review ->
-                    review.findings.any {
-                        it is ReviewFinding.Skipped || it is ReviewFinding.WrongWord
-                    }
-                }
-            }
+            .sumOf { wordReviews -> wordReviews.count(::isMistake) }
+
+    private fun isMistake(review: WordReview): Boolean =
+        review.findings.any { it is ReviewFinding.Skipped || it is ReviewFinding.WrongWord }
 }

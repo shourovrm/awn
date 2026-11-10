@@ -14,7 +14,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -121,7 +126,7 @@ private fun TodaySection(state: HifzState, actions: HifzActions) {
                     ?: stringResource(R.string.revision_detail_recent, pagesText(group.pages)),
             minutes = PartMinutes.forRevision(group.pagesLeft.size),
             isDone = group.isDone,
-            onClick = actions.onStartPart,
+            onStart = actions.onStartPart,
         )
     }
     assignment.old?.let { group ->
@@ -137,10 +142,10 @@ private fun TodaySection(state: HifzState, actions: HifzActions) {
             detail = detail,
             minutes = PartMinutes.forRevision(group.pagesLeft.size),
             isDone = group.isDone,
-            onClick = actions.onStartPart,
+            onStart = actions.onStartPart,
         )
     }
-    if (assignment.revisionPageCount > 0) RevisionLoad(assignment)
+    if (assignment.revisionPagesLeft > 0) RevisionLoad(assignment)
     assignment.nextPart()?.let { next ->
         AwnButton(
             label = primaryLabel(next, assignment, method),
@@ -173,7 +178,7 @@ private fun LessonRow(lesson: AssignedLesson, method: HifzMethodId, actions: Hif
         detail = detail,
         minutes = PartMinutes.forLesson(lesson.part.ayahCount),
         isDone = lesson.isDone,
-        onClick = actions.onStartPart,
+        onStart = actions.onStartPart,
     )
 }
 
@@ -207,7 +212,7 @@ private fun primaryLabel(next: PartKind, assignment: DayAssignment, method: Hifz
 @Composable
 private fun RevisionLoad(assignment: DayAssignment) {
     val fraction =
-        (assignment.revisionPageCount.toFloat() / assignment.revisionPageLimit).coerceIn(0f, 1f)
+        (assignment.revisionPagesLeft.toFloat() / assignment.revisionPageLimit).coerceIn(0f, 1f)
     Column(Modifier.padding(top = AwnSpacing.small)) {
         Row(
             Modifier.fillMaxWidth(),
@@ -224,7 +229,7 @@ private fun RevisionLoad(assignment: DayAssignment) {
                     pluralStringResource(
                         R.plurals.revision_load,
                         assignment.revisionPageLimit,
-                        assignment.revisionPageCount,
+                        assignment.revisionPagesLeft,
                         assignment.revisionPageLimit,
                     ),
                 style = AwnTypography.body,
@@ -247,6 +252,10 @@ private fun RevisionLoad(assignment: DayAssignment) {
     }
 }
 
+/**
+ * A part of today. Tapping a part not done starts it; a done part opens an action that practises it
+ * again, which records nothing.
+ */
 @Composable
 private fun PartRow(
     kind: PartKind,
@@ -255,8 +264,9 @@ private fun PartRow(
     detail: String,
     minutes: Int,
     isDone: Boolean,
-    onClick: (PartKind) -> Unit,
+    onStart: (PartKind) -> Unit,
 ) {
+    var isPractiseOpen by rememberSaveable { mutableStateOf(false) }
     ActionRow(
         icon = icon,
         title = partTitle(kind, method),
@@ -264,8 +274,26 @@ private fun PartRow(
         trailing =
             if (isDone) stringResource(R.string.part_done)
             else stringResource(R.string.minutes_short, minutes),
-        onClick = { onClick(kind) },
+        onClick = {
+            if (isDone) {
+                isPractiseOpen = true
+            } else {
+                onStart(kind)
+            }
+        },
     )
+    if (isDone && isPractiseOpen) {
+        TextButton(
+            onClick = { onStart(kind) },
+            modifier = Modifier.fillMaxWidth().heightIn(min = AwnSpacing.touchTarget),
+        ) {
+            Text(
+                text = stringResource(R.string.practise_again),
+                style = AwnTypography.bodyStrong,
+                color = Awn.field.buttonFill,
+            )
+        }
+    }
 }
 
 /** A soft row with an icon, a title, an optional detail line and optional text at the end. */

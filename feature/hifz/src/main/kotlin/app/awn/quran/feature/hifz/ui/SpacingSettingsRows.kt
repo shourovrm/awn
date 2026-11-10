@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -31,6 +32,7 @@ import app.awn.quran.core.ui.theme.AwnTypography
 import app.awn.quran.core.ui.theme.softFill
 import app.awn.quran.feature.hifz.R
 import app.awn.quran.feature.hifz.method.MethodSettings
+import app.awn.quran.feature.hifz.method.RevisionRound
 import app.awn.quran.feature.hifz.method.RevisionSpacing
 
 const val SPACING_ADD_STEP_TAG = "hifz-spacing-add-step"
@@ -40,9 +42,12 @@ const val SPACING_STEP_TAG_PREFIX = "hifz-spacing-step-"
 
 private val stepDayChoices = listOf(1, 2, 3, 5, 7, 10, 14, 21, 30, 45, 60, 90, 120, 180)
 
+/** The round the copy of a 7-day round is measured against. */
+private const val WEEK_ROUND_DAYS = 7
+
 /**
- * How old pages come back: the Manzil cycle with its length, fixed steps the user edits, or the
- * gaps set by the grades. Recent lessons are not affected; Sabqi still revises them every day.
+ * How old pages come back: the Manzil cycle, fixed steps the user edits, or the gaps set by the
+ * grades. Recent lessons are not affected; Sabqi still revises them every day.
  */
 @Composable
 internal fun SpacingSettingsRows(settings: MethodSettings, onChange: (MethodSettings) -> Unit) {
@@ -57,19 +62,40 @@ internal fun SpacingSettingsRows(settings: MethodSettings, onChange: (MethodSett
         hint = spacingHint(spacing),
     )
     when (spacing) {
-        RevisionSpacing.ManzilCycle ->
-            AwnChoiceRow(
-                label = stringResource(R.string.setting_manzil_cycle),
-                options = MethodSettings.manzilCycleChoices,
-                selected = settings.manzilCycleDays,
-                optionLabel = { daysText(it) },
-                onSelect = { onChange(settings.copy(manzilCycleDays = it)) },
-            )
         is RevisionSpacing.FixedSteps ->
             StepEditor(spacing.stepDays) { steps ->
                 onChange(settings.copy(revisionSpacing = RevisionSpacing.FixedSteps(steps)))
             }
+        RevisionSpacing.ManzilCycle,
         RevisionSpacing.Adaptive -> Unit
+    }
+}
+
+/**
+ * The round the old pages make at the chosen pages a day: the days for every memorised page to come
+ * back, and, when a 7-day round would need more pages a day, what it would need.
+ */
+@Composable
+internal fun RevisionRoundRows(memorisedPages: Int, pagesADay: Int) {
+    Text(
+        text = pluralStringResource(R.plurals.pages_memorised, memorisedPages, memorisedPages),
+        style = AwnTypography.body,
+        color = Awn.field.content,
+    )
+    if (memorisedPages == 0) return
+    val days = RevisionRound.daysFor(memorisedPages, pagesADay)
+    Text(
+        text = pluralStringResource(R.plurals.revision_round_days, days, days),
+        style = AwnTypography.bodyStrong,
+        color = Awn.field.content,
+    )
+    val weekPages = RevisionRound.pagesADayFor(memorisedPages, WEEK_ROUND_DAYS)
+    if (weekPages > pagesADay) {
+        Text(
+            text = pluralStringResource(R.plurals.revision_round_needs, weekPages, weekPages),
+            style = AwnTypography.small,
+            color = Awn.field.content,
+        )
     }
 }
 

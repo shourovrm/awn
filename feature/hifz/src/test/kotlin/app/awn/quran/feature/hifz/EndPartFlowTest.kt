@@ -5,9 +5,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -152,7 +156,7 @@ class EndPartFlowTest {
 
         composeRule.onNodeWithTag("${END_PART_CHOICE_TAG_PREFIX}2-3-not_yet").performClick()
         composeRule.onNodeWithTag("${END_PART_CHOICE_TAG_PREFIX}2-3-not_yet").assertIsSelected()
-        composeRule.onNodeWithText("Next time starts at 2:3.").assertExists()
+        composeRule.onNodeWithText("The next lesson starts at 2:3.").assertExists()
         composeRule.onNodeWithTag(END_PART_SAVE_TAG).performClick()
 
         val lesson = saved as EndPartAnswers.Lesson
@@ -179,6 +183,71 @@ class EndPartFlowTest {
 
         composeRule.onNodeWithTag(END_PART_SAVE_TAG).assertIsDisplayed()
         composeRule.onNodeWithTag(END_PART_KEEP_TAG).assertIsDisplayed()
+    }
+
+    @Test
+    fun ayahsAfterTheFirstNotYetAreNextTimeRowsAndTheyFollowAnEarlierChange() {
+        val ayahs = (1..4).map(::ayah)
+        composeRule.setContent {
+            AwnTheme {
+                var answers by remember {
+                    mutableStateOf<EndPartAnswers>(
+                        EndPartAnswers.forLesson(ayahs, emptyMap(), emptyMap())
+                            .with(ayah(2), AyahFirmness.NotYet),
+                    )
+                }
+                EndPartSheet(
+                    answers = answers,
+                    context = "Sabaq · 2:1-4",
+                    ayahText = { null },
+                    onChange = { answers = it },
+                    onSave = {},
+                    onKeepPractising = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("1 of 4 ayahs memorised").assertExists()
+        composeRule.onAllNodesWithText("Next time").assertCountEquals(2)
+        composeRule.onNodeWithTag("${END_PART_CHOICE_TAG_PREFIX}2-3-firm").assertDoesNotExist()
+        composeRule.onNodeWithTag("${END_PART_CHOICE_TAG_PREFIX}2-1-firm").assertExists()
+
+        composeRule.onNodeWithTag("${END_PART_CHOICE_TAG_PREFIX}2-1-not_yet").performClick()
+
+        composeRule.onNodeWithText("0 of 4 ayahs memorised").assertExists()
+        composeRule.onAllNodesWithText("Next time").assertCountEquals(3)
+    }
+
+    @Test
+    fun saveStaysOffUntilAPageIsGraded() {
+        var saved = false
+        composeRule.setContent {
+            AwnTheme {
+                var answers by remember {
+                    mutableStateOf<EndPartAnswers>(
+                        EndPartAnswers.Revision(
+                            pages = listOf(1, 2),
+                            answers = mapOf(1 to null, 2 to null),
+                            notes = emptyMap(),
+                        ),
+                    )
+                }
+                EndPartSheet(
+                    answers = answers,
+                    context = "Old · pages 1-2",
+                    ayahText = { null },
+                    onChange = { answers = it },
+                    onSave = { saved = true },
+                    onKeepPractising = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag(END_PART_SAVE_TAG).assertIsNotEnabled()
+        composeRule.onNodeWithTag("${END_PART_CHOICE_TAG_PREFIX}page1-good").performClick()
+        composeRule.onNodeWithTag(END_PART_SAVE_TAG).assertIsEnabled().performClick()
+
+        assertTrue(saved)
     }
 
     @Test

@@ -41,9 +41,6 @@ data class DayAssignment(
     val old: PageGroup?,
     val revisionPageLimit: Int,
 ) {
-    val revisionPageCount: Int
-        get() = (recent?.pages?.size ?: 0) + (old?.pages?.size ?: 0)
-
     /** The pages of today's revision not graded yet: the one count every screen shows. */
     val revisionPagesLeft: Int
         get() = (recent?.pagesLeft?.size ?: 0) + (old?.pagesLeft?.size ?: 0)

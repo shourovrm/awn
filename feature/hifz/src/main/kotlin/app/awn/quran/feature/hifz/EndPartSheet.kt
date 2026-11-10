@@ -28,6 +28,7 @@ import app.awn.quran.core.ui.components.AwnButton
 import app.awn.quran.core.ui.theme.Awn
 import app.awn.quran.core.ui.theme.AwnSpacing
 import app.awn.quran.core.ui.theme.AwnTypography
+import app.awn.quran.core.ui.theme.mutedContent
 import app.awn.quran.feature.hifz.method.AyahFirmness
 import app.awn.quran.feature.hifz.method.PartGrade
 import app.awn.quran.feature.hifz.method.PartKind
@@ -72,12 +73,14 @@ internal fun EndPartSheet(
             Modifier.weight(1f, fill = false).padding(horizontal = AwnSpacing.screenMargin),
         ) {
             when (answers) {
-                is EndPartAnswers.Lesson ->
-                    items(answers.ayahs) { ayah ->
+                is EndPartAnswers.Lesson -> {
+                    items(answers.ayahs - answers.nextTimeAyahs.toSet()) { ayah ->
                         AyahAnswerRow(ayah, answers, ayahText(ayah)) {
                             onChange(answers.with(ayah, it))
                         }
                     }
+                    items(answers.nextTimeAyahs) { ayah -> NextTimeRow(ayah) }
+                }
                 is EndPartAnswers.Revision ->
                     items(answers.pages) { page ->
                         PageAnswerRow(page, answers) { onChange(answers.with(page, it)) }
@@ -137,6 +140,28 @@ private fun AyahAnswerRow(
             onSelect = onSelect,
         )
         answers.notes[ayah]?.let { RecitationNoteText(it) }
+    }
+}
+
+/** An ayah after the first Not yet: no answer to give, it waits for the next lesson. */
+@Composable
+private fun NextTimeRow(ayah: AyahRef) {
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = AwnSpacing.small),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = ayahRangeText(ayah, ayah),
+            style = AwnTypography.bodyStrong,
+            color = Awn.field.mutedContent,
+        )
+        Text(
+            text = stringResource(R.string.end_next_time),
+            style = AwnTypography.small,
+            color = Awn.field.mutedContent,
+            modifier = Modifier.weight(1f),
+            textAlign = TextAlign.End,
+        )
     }
 }
 
@@ -200,6 +225,7 @@ private fun PinnedActions(
         AwnButton(
             label = stringResource(R.string.end_save),
             onClick = onSave,
+            enabled = answers.canSave,
             modifier = Modifier.fillMaxWidth().testTag(END_PART_SAVE_TAG),
         )
         TextButton(

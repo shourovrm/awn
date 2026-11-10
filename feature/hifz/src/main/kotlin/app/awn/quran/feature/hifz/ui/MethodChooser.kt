@@ -36,6 +36,7 @@ import app.awn.quran.feature.hifz.method.HifzMethodId
 import app.awn.quran.feature.hifz.method.LessonSize
 import app.awn.quran.feature.hifz.method.MethodDefaults
 import app.awn.quran.feature.hifz.method.MethodSettings
+import app.awn.quran.feature.hifz.method.RevisionSpacing
 
 private val ayahsPerDayChoices = listOf(1, 2, 3, 5, 10, 15, 20)
 private val lessonSizeChoices =
@@ -43,12 +44,14 @@ private val lessonSizeChoices =
 
 /**
  * The list of methods with a tick on the chosen one, the settings of that method and one button.
- * [initialMethod] and [initialSettings] are the current plan, or the first choice on first open.
+ * [initialMethod] and [initialSettings] are the current plan, or the first choice on first open;
+ * [memorisedPages] is the number the Manzil round is worked out from.
  */
 @Composable
 internal fun MethodChooser(
     initialMethod: HifzMethodId,
     initialSettings: MethodSettings,
+    memorisedPages: Int,
     onUse: (HifzMethodId, MethodSettings) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -78,7 +81,7 @@ internal fun MethodChooser(
         }
         if (method != HifzMethodId.TrackOnly) {
             Heading(methodName(method), Modifier.padding(top = AwnSpacing.medium))
-            MethodSettingsRows(method, settings) { settings = it }
+            MethodSettingsRows(method, settings, memorisedPages) { settings = it }
         }
         AwnButton(
             label = stringResource(R.string.use_method),
@@ -127,6 +130,7 @@ private fun MethodOption(method: HifzMethodId, isSelected: Boolean, onSelect: ()
 private fun MethodSettingsRows(
     method: HifzMethodId,
     settings: MethodSettings,
+    memorisedPages: Int,
     onChange: (MethodSettings) -> Unit,
 ) {
     if (method == HifzMethodId.SabaqSabqiManzil) {
@@ -148,10 +152,13 @@ private fun MethodSettingsRows(
     }
     SpacingSettingsRows(settings, onChange)
     AwnChoiceRow(
-        label = stringResource(R.string.setting_revision_limit),
+        label = stringResource(R.string.setting_pages_a_day),
         options = MethodSettings.revisionLimitChoices,
         selected = settings.revisionPageLimit,
         optionLabel = { pagesCountText(it) },
         onSelect = { onChange(settings.copy(revisionPageLimit = it)) },
     )
+    if (settings.revisionSpacing == RevisionSpacing.ManzilCycle) {
+        RevisionRoundRows(memorisedPages, settings.revisionPageLimit)
+    }
 }

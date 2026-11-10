@@ -92,27 +92,6 @@ class AssignmentGeneratorTest {
     }
 
     @Test
-    fun aStoredCycleLengthNoLongerChangesHowManyOldPagesComeEachDay() {
-        val records = (1..100).associateWith { known(it) }
-
-        fun oldCount(cycleDays: Int) =
-            generate(
-                    planOf(
-                        settings =
-                            MethodSettings(manzilCycleDays = cycleDays, revisionPageLimit = 15),
-                    ),
-                    records,
-                )
-                .old!!
-                .pages
-                .size
-
-        assertEquals(15, oldCount(7))
-        assertEquals(15, oldCount(15))
-        assertEquals(15, oldCount(30))
-    }
-
-    @Test
     fun theDailyLimitCapsRevisionAndRecentPagesComeFirst() {
         val records =
             recordsOf(
@@ -127,7 +106,6 @@ class AssignmentGeneratorTest {
 
         assertEquals(listOf(1, 2, 3), assignment.recent?.pages)
         assertNull(assignment.old)
-        assertEquals(3, assignment.revisionPageCount)
         assertEquals(3, assignment.revisionPagesLeft)
     }
 
@@ -169,13 +147,13 @@ class AssignmentGeneratorTest {
     @Test
     fun aMissedStretchOfDaysDoesNotMakeALargerDay() {
         val records = (1..12).associateWith { known(it, revisedDaysAgo = 40) }
-        val settings = MethodSettings(manzilCycleDays = 7, revisionPageLimit = 10)
+        val settings = MethodSettings(revisionPageLimit = 10)
 
         val normalDay = generate(planOf(settings = settings), records)
         val afterAWeekAway = generate(planOf(settings = settings), records, daysLater = 9)
 
-        assertEquals(normalDay.revisionPageCount, afterAWeekAway.revisionPageCount)
-        assertTrue(afterAWeekAway.revisionPageCount <= 10)
+        assertEquals(normalDay.revisionPagesLeft, afterAWeekAway.revisionPagesLeft)
+        assertTrue(afterAWeekAway.revisionPagesLeft <= 10)
     }
 
     @Test

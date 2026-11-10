@@ -3,6 +3,15 @@
   <string name="hifz_title">হিফজ</string>
   <string name="hifz_method">পদ্ধতি</string>
   <string name="hifz_back">ফিরে যান</string>
+  <string name="hifz_cancel">বাতিল</string>
+  <string name="hifz_mushaf">মুসহাফ</string>
+  <string name="hifz_mushaf_madinah_1421">মদিনা মুসহাফ · ১৪২১</string>
+  <string name="hifz_mushaf_madinah_1405">মদিনা মুসহাফ · ১৪০৫</string>
+  <string name="hifz_mushaf_indopak">ইন্দো-পাক, ১৫ লাইন</string>
+  <string name="hifz_change_mushaf">মুসহাফ বদলান</string>
+  <string name="hifz_change_mushaf_title">মুসহাফ বদলাবেন?</string>
+  <string name="hifz_change_mushaf_message">প্রতিটি পৃষ্ঠার স্মৃতি, সংরক্ষিত অংশ আর গ্রেড নতুন মুসহাফের মিলে যাওয়া পৃষ্ঠায় যাবে।</string>
+  <string name="hifz_change_mushaf_confirm">বদলান</string>
 
   <string name="method_sabaq_sabqi_manzil">সবক · সাবকি · মানযিল</string>
   <string name="method_three_by_three">৩ বাই ৩</string>
@@ -17,10 +26,21 @@
 
   <string name="choose_method_title">পদ্ধতি বেছে নিন</string>
   <string name="use_method">এই পদ্ধতি নিন</string>
-  <string name="setting_manzil_cycle">পুরোনো অংশ আবার</string>
   <string name="setting_lesson_size">প্রতিদিনের নতুন পাঠ</string>
   <string name="setting_ayahs_per_day">প্রতিদিনের নতুন আয়াত</string>
-  <string name="setting_revision_limit">পুনরাবৃত্তির সীমা</string>
+  <string name="setting_pages_a_day">প্রতিদিন পৃষ্ঠা</string>
+  <plurals name="revision_round_days">
+    <item quantity="one">প্রতিটি পৃষ্ঠা ফিরে আসতে %d দিন</item>
+    <item quantity="other">প্রতিটি পৃষ্ঠা ফিরে আসতে %d দিন</item>
+  </plurals>
+  <plurals name="pages_memorised">
+    <item quantity="one">%d পৃষ্ঠা মুখস্থ</item>
+    <item quantity="other">%d পৃষ্ঠা মুখস্থ</item>
+  </plurals>
+  <plurals name="revision_round_needs">
+    <item quantity="one">৭ দিনের চক্রে প্রতিদিন %d পৃষ্ঠা লাগবে।</item>
+    <item quantity="other">৭ দিনের চক্রে প্রতিদিন %d পৃষ্ঠা লাগবে।</item>
+  </plurals>
   <plurals name="days_count">
     <item quantity="one">%d দিন</item>
     <item quantity="other">%d দিন</item>
@@ -44,6 +64,7 @@
   <string name="part_revision">পুনরাবৃত্তি</string>
   <string name="minutes_short">%d মিনিট</string>
   <string name="part_done">শেষ</string>
+  <string name="practise_again">আবার অনুশীলন করুন</string>
   <string name="lesson_detail_page">পৃষ্ঠা %1$d · %2$s</string>
   <string name="lesson_detail_pages">পৃষ্ঠা %1$d থেকে %2$d · %3$s</string>
   <string name="ayah_range_single">আয়াত %1$d</string>
@@ -137,6 +158,7 @@
   </plurals>
   <string name="today_line_done">শেষ</string>
   <string name="bar_end_part">অংশ শেষ করুন</string>
+  <string name="bar_end_practice">অনুশীলন শেষ করুন</string>
   <string name="bar_leave_without_saving">সংরক্ষণ না করে বের হোন</string>
   <string name="firmness_not_yet">এখনো না</string>
   <string name="firmness_shaky">কাঁচা</string>
@@ -150,7 +172,8 @@
     <item quantity="one">%2$d পৃষ্ঠার %1$d টি পড়া হয়েছে</item>
     <item quantity="other">%2$d পৃষ্ঠার %1$d টি পড়া হয়েছে</item>
   </plurals>
-  <string name="end_next_start">পরের বার শুরু %s থেকে।</string>
+  <string name="end_next_start">পরের পাঠ শুরু %s থেকে।</string>
+  <string name="end_next_time">পরের বার</string>
   <string name="end_lesson_complete">পরের পাঠ এর পর থেকে শুরু হবে।</string>
   <string name="end_no_mistakes">কোনো ভুল নেই</string>
   <string name="end_not_recited">পড়া হয়নি</string>
@@ -211,6 +234,7 @@
   <string name="page_sheet_in_cycle">মানযিলের চক্রে</string>
   <string name="page_sheet_mistakes">এই সপ্তাহের ভুল</string>
   <string name="page_sheet_change_state">অবস্থা বদলান</string>
+  <string name="page_sheet_learning_note">কাল থেকে সাম্প্রতিক পুনরাবৃত্তিতে ফিরবে। এর ইতিহাস রাখা থাকবে।</string>
   <string name="page_sheet_open">পৃষ্ঠা %d খুলুন</string>
   <string name="page_sheet_none">—</string>
   <string name="map_row_action">পৃষ্ঠা %d দেখুন</string>

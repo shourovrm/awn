@@ -1,6 +1,9 @@
 package app.awn.quran.feature.read
 
 import app.awn.quran.core.data.AyahRef
+import app.awn.quran.core.data.CatalogueGroup
+import app.awn.quran.core.data.ScriptId
+import app.awn.quran.core.data.fakes.fakeCatalogueItem
 import app.awn.quran.core.quranfont.AyahWord
 import app.awn.quran.feature.read.page.AyahRange
 import app.awn.quran.feature.read.quran.BARS_REVEAL_MS
@@ -608,5 +611,40 @@ class QuranViewModelTest {
 
         assertTrue(model.state.value.hasStarted)
         assertEquals(PageView.LineByLine, model.state.value.settings.pageView)
+    }
+
+    @Test
+    fun aVisitInAnotherInstalledPrintLeavesTheSavedPrintAlone() = runTest {
+        installPrint(ScriptId.V1)
+
+        viewModel.open(QuranTarget.Ayah(AyahRef(2, 1), script = ScriptId.V1))
+
+        assertEquals(ScriptId.V1, viewModel.state.value.settings.script)
+        assertEquals(ScriptId.V2, fixture.store.settings.first().script)
+    }
+
+    @Test
+    fun aVisitKeepsItsPrintWhenTheSavedSettingsChange() = runTest {
+        installPrint(ScriptId.V1)
+        viewModel.open(QuranTarget.Page(2, script = ScriptId.V1))
+
+        fixture.store.update { it.copy(pageView = PageView.LineByLine) }
+
+        assertEquals(ScriptId.V1, viewModel.state.value.settings.script)
+        assertEquals(PageView.LineByLine, viewModel.state.value.settings.pageView)
+    }
+
+    @Test
+    fun aVisitStaysInTheSavedPrintWhenItsPrintIsNotInstalled() = runTest {
+        viewModel.open(QuranTarget.Page(2, script = ScriptId.V1))
+
+        assertEquals(ScriptId.V2, viewModel.state.value.settings.script)
+    }
+
+    private suspend fun installPrint(script: ScriptId) {
+        val item =
+            fakeCatalogueItem(id = script.packId, group = CatalogueGroup.PageType, language = null)
+        fixture.packs.catalogueItems += item
+        fixture.packs.install(item.entry) {}
     }
 }

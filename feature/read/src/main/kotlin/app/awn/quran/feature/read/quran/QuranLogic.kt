@@ -4,13 +4,19 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.unit.Dp
 import app.awn.quran.core.data.AyahRef
 import app.awn.quran.core.data.Chapter
+import app.awn.quran.core.data.ScriptId
 import app.awn.quran.core.ui.theme.AwnSpacing
 
-/** Where the Quran screen opens: a page, or an ayah that is also selected. */
+/**
+ * Where the Quran screen opens: a page, or an ayah that is also selected. A non-null [script] opens
+ * the screen in that print for this visit only; the saved print is left as it is.
+ */
 sealed interface QuranTarget {
-    data class Page(val page: Int) : QuranTarget
+    val script: ScriptId?
 
-    data class Ayah(val ayah: AyahRef) : QuranTarget
+    data class Page(val page: Int, override val script: ScriptId? = null) : QuranTarget
+
+    data class Ayah(val ayah: AyahRef, override val script: ScriptId? = null) : QuranTarget
 }
 
 /**

@@ -3,6 +3,15 @@
   <string name="hifz_title">Hifz</string>
   <string name="hifz_method">Method</string>
   <string name="hifz_back">Back</string>
+  <string name="hifz_cancel">Cancel</string>
+  <string name="hifz_mushaf">Mushaf</string>
+  <string name="hifz_mushaf_madinah_1421">Madinah Mushaf · 1421</string>
+  <string name="hifz_mushaf_madinah_1405">Madinah Mushaf · 1405</string>
+  <string name="hifz_mushaf_indopak">Indo-Pak, 15 lines</string>
+  <string name="hifz_change_mushaf">Change Mushaf</string>
+  <string name="hifz_change_mushaf_title">Change the Mushaf?</string>
+  <string name="hifz_change_mushaf_message">Your memory of each page, the saved parts and the grades move to the matching pages of the new Mushaf.</string>
+  <string name="hifz_change_mushaf_confirm">Change</string>
 
   <string name="method_sabaq_sabqi_manzil">Sabaq · Sabqi · Manzil</string>
   <string name="method_three_by_three">3 by 3</string>
@@ -17,10 +26,21 @@
 
   <string name="choose_method_title">Choose a method</string>
   <string name="use_method">Use this method</string>
-  <string name="setting_manzil_cycle">Old portion again after</string>
   <string name="setting_lesson_size">New lesson each day</string>
   <string name="setting_ayahs_per_day">New ayahs each day</string>
-  <string name="setting_revision_limit">Revision limit</string>
+  <string name="setting_pages_a_day">Pages a day</string>
+  <plurals name="revision_round_days">
+    <item quantity="one">%d day for every page to return</item>
+    <item quantity="other">%d days for every page to return</item>
+  </plurals>
+  <plurals name="pages_memorised">
+    <item quantity="one">%d page memorised</item>
+    <item quantity="other">%d pages memorised</item>
+  </plurals>
+  <plurals name="revision_round_needs">
+    <item quantity="one">A 7-day round needs %d page a day.</item>
+    <item quantity="other">A 7-day round needs %d pages a day.</item>
+  </plurals>
   <plurals name="days_count">
     <item quantity="one">%d day</item>
     <item quantity="other">%d days</item>
@@ -44,6 +64,7 @@
   <string name="part_revision">Revision</string>
   <string name="minutes_short">%d min</string>
   <string name="part_done">Done</string>
+  <string name="practise_again">Practise again</string>
   <string name="lesson_detail_page">Page %1$d · %2$s</string>
   <string name="lesson_detail_pages">Pages %1$d to %2$d · %3$s</string>
   <string name="ayah_range_single">ayah %1$d</string>
@@ -137,6 +158,7 @@
   </plurals>
   <string name="today_line_done">Done</string>
   <string name="bar_end_part">End part</string>
+  <string name="bar_end_practice">End practice</string>
   <string name="bar_leave_without_saving">Leave without saving</string>
   <string name="firmness_not_yet">Not yet</string>
   <string name="firmness_shaky">Shaky</string>
@@ -150,7 +172,8 @@
     <item quantity="one">%1$d of %2$d page revised</item>
     <item quantity="other">%1$d of %2$d pages revised</item>
   </plurals>
-  <string name="end_next_start">Next time starts at %s.</string>
+  <string name="end_next_start">The next lesson starts at %s.</string>
+  <string name="end_next_time">Next time</string>
   <string name="end_lesson_complete">The next lesson starts after this one.</string>
   <string name="end_no_mistakes">No mistakes</string>
   <string name="end_not_recited">Not recited</string>
@@ -211,6 +234,7 @@
   <string name="page_sheet_in_cycle">In the Manzil cycle</string>
   <string name="page_sheet_mistakes">Mistakes this week</string>
   <string name="page_sheet_change_state">Change state</string>
+  <string name="page_sheet_learning_note">Goes back into Recent revision from tomorrow. Its history is kept.</string>
   <string name="page_sheet_open">Open page %d</string>
   <string name="page_sheet_none">—</string>
   <string name="map_row_action">Show page %d</string>

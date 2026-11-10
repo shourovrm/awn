@@ -1,5 +1,6 @@
 package app.awn.quran.feature.hifz
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -74,6 +75,9 @@ internal fun PartChip(
             header =
                 listOf(title, ayahRangeText(request.firstAyah, request.lastAyah), detail)
                     .joinToString(" \u00b7 "),
+            finishLabel =
+                if (request.mode == PracticeMode.ExtraPractice) R.string.bar_end_practice
+                else R.string.bar_end_part,
             onDismiss = { isOpen = false },
             onFinish = {
                 isOpen = false
@@ -139,6 +143,7 @@ private fun PartPill(
 @Composable
 private fun PartMenu(
     isOpen: Boolean,
+    @StringRes finishLabel: Int,
     header: String,
     onDismiss: () -> Unit,
     onFinish: () -> Unit,
@@ -157,7 +162,7 @@ private fun PartMenu(
             modifier = Modifier.padding(horizontal = AwnSpacing.medium, vertical = 4.dp),
         )
         DropdownMenuItem(
-            text = { Text(stringResource(R.string.bar_end_part), style = AwnTypography.body) },
+            text = { Text(stringResource(finishLabel), style = AwnTypography.body) },
             onClick = onFinish,
             modifier = Modifier.testTag(HIFZ_BAR_FINISH_TAG),
         )

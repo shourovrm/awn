@@ -53,11 +53,6 @@ sealed interface LessonSize {
 /** The settings of the chosen method. Each method reads only the ones that apply to it. */
 data class MethodSettings(
     val lessonSize: LessonSize = LessonSize.OnePage,
-    /**
-     * No rule reads this any more: old revision takes [revisionPageLimit] pages a day, and
-     * [RevisionRound] states the round it makes. Kept so stored plans still read.
-     */
-    val manzilCycleDays: Int = DEFAULT_MANZIL_CYCLE_DAYS,
     /** Sabaq, Sabqi, Manzil: lessons younger than this many days are the recent lessons. */
     val recentDays: Int = DEFAULT_RECENT_DAYS,
     /** Methods with a fixed new lesson of ayahs. */
@@ -68,11 +63,9 @@ data class MethodSettings(
     val revisionSpacing: RevisionSpacing = RevisionSpacing.ManzilCycle,
 ) {
     companion object {
-        const val DEFAULT_MANZIL_CYCLE_DAYS = 7
         const val DEFAULT_RECENT_DAYS = 7
         const val DEFAULT_AYAHS_PER_DAY = 5
         const val DEFAULT_REVISION_PAGE_LIMIT = 10
-        val manzilCycleChoices = listOf(7, 15, 30)
         val revisionLimitChoices = listOf(5, 10, 15, 20)
     }
 }

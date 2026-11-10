@@ -24,14 +24,15 @@ abstract class HifzDatabase : RoomDatabase() {
     abstract fun dao(): HifzDao
 
     companion object {
-        const val CURRENT_VERSION = 2
+        const val CURRENT_VERSION = 3
         const val FILE_NAME = "hifz.db"
 
         /**
          * Every schema change, oldest first. A migration moves forward by exactly one version and
          * only adds to the schema, so a database written by an older app opens in a newer one.
          */
-        val migrations: List<Migration> = listOf(HifzMigrations.ONE_TO_TWO)
+        val migrations: List<Migration> =
+            listOf(HifzMigrations.ONE_TO_TWO, HifzMigrations.TWO_TO_THREE)
 
         /**
          * Opens the memorisation database. There is deliberately no destructive-migration fallback:

@@ -161,6 +161,33 @@ class HifzScreensTest {
     }
 
     @Test
+    fun aDoneRowOpensPractiseAgainAndOnlyThatStartsExtraPractice() {
+        val asked = mutableListOf<PartKind>()
+        val done =
+            FinishedPart(
+                testDay,
+                PartKind.NewLesson,
+                listOf(3, 4),
+                ayah(9),
+                ayah(12),
+                PartGrade.Good,
+            )
+        show(ColourMode.Awn) {
+            HifzMainContent(
+                stateOf(finished = listOf(done)),
+                { "" },
+                noActions.copy(onStartPart = { asked += it }),
+            )
+        }
+
+        composeRule.onNodeWithText("Done").performScrollTo().performClick()
+        assertEquals(emptyList<PartKind>(), asked)
+        composeRule.onNodeWithText("Practise again").performScrollTo().performClick()
+
+        assertEquals(listOf(PartKind.NewLesson), asked)
+    }
+
+    @Test
     fun trackOnlyShowsNoTodaySection() {
         show(ColourMode.Awn) {
             HifzMainContent(stateOf(HifzMethodId.TrackOnly), { "" }, noActions)
@@ -177,6 +204,7 @@ class HifzScreensTest {
             MethodChooser(
                 initialMethod = HifzMethodId.SabaqSabqiManzil,
                 initialSettings = MethodSettings(),
+                memorisedPages = 300,
                 onUse = { method, settings -> chosen = method to settings },
             )
         }
@@ -184,11 +212,27 @@ class HifzScreensTest {
         composeRule.onNodeWithText("Choose a method").assertExists()
         composeRule.onNodeWithText("3 by 3").assertExists()
         composeRule.onNodeWithText("No method, just track").assertExists()
-        composeRule.onNodeWithText("Old portion again after").assertExists()
+        composeRule.onNodeWithText("Pages a day").assertExists()
         composeRule.onNodeWithText("3 by 3").performScrollTo().performClick()
         composeRule.onNodeWithText("Use this method").performScrollTo().performClick()
 
         assertEquals(HifzMethodId.ThreeByThree, chosen?.first)
+    }
+
+    @Test
+    fun theRoundLineStatesTheRoundOfTheChosenPagesADay() {
+        show(ColourMode.Awn) {
+            MethodChooser(
+                initialMethod = HifzMethodId.SabaqSabqiManzil,
+                initialSettings = MethodSettings(revisionPageLimit = 10),
+                memorisedPages = 300,
+                onUse = { _, _ -> },
+            )
+        }
+
+        composeRule.onNodeWithText("300 pages memorised").performScrollTo().assertExists()
+        composeRule.onNodeWithText("30 days for every page to return").assertExists()
+        composeRule.onNodeWithText("A 7-day round needs 43 pages a day.").assertExists()
     }
 
     @Test
@@ -199,6 +243,7 @@ class HifzScreensTest {
                 initialMethod = HifzMethodId.SabaqSabqiManzil,
                 initialSettings =
                     MethodSettings(revisionSpacing = RevisionSpacing.FixedSteps(listOf(1, 3, 7))),
+                memorisedPages = 0,
                 onUse = { _, settings -> chosen = settings },
             )
         }

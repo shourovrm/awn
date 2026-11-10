@@ -41,7 +41,7 @@ class HifzAndReviseWiringTest {
 
     @Test
     fun theAppPassesTheLimitOnToTheReciteController() {
-        val app = source("AwnApp.kt")
+        val app = source("AwnNavHost.kt")
 
         assertTrue(Regex("""recite\.reviseAt\(\s*ayah\s*,\s*limit""").containsMatchIn(app))
     }

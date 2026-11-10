@@ -26,6 +26,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import app.awn.quran.core.data.AyahRef
+import app.awn.quran.core.data.WordKey
 import app.awn.quran.core.ui.theme.Awn
 import app.awn.quran.core.ui.theme.AwnColors
 import app.awn.quran.core.ui.theme.AwnFieldColors
@@ -58,6 +62,7 @@ import app.awn.quran.feature.recite.RecitationPhase
 import app.awn.quran.feature.recite.ReciteBarMode
 import app.awn.quran.feature.recite.ReciteController
 import app.awn.quran.feature.recite.ReciteRevealButtons
+import app.awn.quran.feature.recite.WordReview
 import app.awn.quran.feature.recite.reciteBarMode
 import app.awn.quran.feature.recite.rememberMicrophonePermission
 import app.awn.quran.feature.recite.stopMicrophone
@@ -144,13 +149,20 @@ fun HifzBar(
     val playback by recite.audioPlayer.state.collectAsState(initial = PlaybackState.Idle)
     val isAudioActive = playback !is PlaybackState.Idle && playback !is PlaybackState.Error
     var repeatCount by remember(current) { mutableIntStateOf(current.repeatCount) }
-    var isFinishing by remember(current) { mutableStateOf(false) }
-    // The answers live as long as the part, so Keep practising and End part again keep the edits.
-    var endAnswers by remember(current) { mutableStateOf<EndPartAnswers?>(null) }
+    // The answers, the sheet and the window live as long as the part, and survive a rotation, so
+    // Keep practising and End part again keep the edits.
+    var isFinishing by rememberSaveable(current) { mutableStateOf(false) }
+    var endAnswers by
+        rememberSaveable(current, stateSaver = EndPartAnswersSaver) {
+            mutableStateOf<EndPartAnswers?>(null)
+        }
     var listenWindow by
-        remember(current) {
+        rememberSaveable(current, stateSaver = ListenWindowSaver) {
             mutableStateOf(ListenWindow(current.firstAyah, current.lastAyah))
         }
+    // The mistakes already written for this part, so a stop does not write them again.
+    val recordedWords =
+        rememberSaveable(current, saver = RecordedWordsSaver) { mutableSetOf<WordKey>() }
     // The table is the print's pages; Previous and Next ayahs need it to find their neighbours.
     val table by
         produceState<PageTable?>(initialValue = null, controller) {
@@ -177,6 +189,21 @@ fun HifzBar(
         }
     }
 
+    // Extra practice saves nothing, so ending it only closes the bar.
+    fun endPart() {
+        recite.stopMicrophone()
+        if (current.mode == PracticeMode.ExtraPractice) {
+            controller.cancelPractice()
+            onExit()
+            return
+        }
+        val pageTable = table
+        if (endAnswers == null && pageTable != null) {
+            endAnswers = startingAnswers(current, pageTable, wordStates, reviews)
+        }
+        isFinishing = true
+    }
+
     // The player's repeat setting belongs to the user's listening; practice borrows it.
     DisposableEffect(recite) {
         val before = recite.audioPlayer.options.value
@@ -193,9 +220,7 @@ fun HifzBar(
     // A stopped recitation leaves its mistakes behind for the Weak spots list.
     LaunchedEffect(phase) {
         if (phase == RecitationPhase.Stopped) {
-            controller.recordMistakes(
-                PracticeMistakes.recordsOf(reviews, System.currentTimeMillis()),
-            )
+            recordNewMistakes(controller, reviews, recordedWords)
         }
     }
 
@@ -213,7 +238,7 @@ fun HifzBar(
     ) {
         // Above the bar, so the bar keeps its height whether words are hidden or not.
         if (hideWords && barMode == ReciteBarMode.Controls && !isFinishing) {
-            RevealPill(recite)
+            RevealPill(controller, recite)
         }
         Column(
             Modifier.fillMaxWidth()
@@ -240,14 +265,7 @@ fun HifzBar(
                     request = current,
                     currentAyah = currentWord?.let { AyahRef(it.surah, it.ayah) },
                     colors = colors,
-                    onFinish = {
-                        recite.stopMicrophone()
-                        val pageTable = table
-                        if (endAnswers == null && pageTable != null) {
-                            endAnswers = startingAnswers(current, pageTable, wordStates, reviews)
-                        }
-                        isFinishing = true
-                    },
+                    onFinish = { endPart() },
                     onClose = {
                         controller.cancelPractice()
                         onExit()
@@ -284,6 +302,7 @@ fun HifzBar(
                     description =
                         stringResource(if (isAudioActive) R.string.bar_stop else R.string.bar_play),
                     onClick = {
+                        controller.notePracticeActivity()
                         if (isAudioActive) {
                             recite.audioPlayer.stop()
                         } else {
@@ -307,6 +326,7 @@ fun HifzBar(
                     enabled = (canListen && !isAudioActive) || listening,
                     colors = colors,
                     onClick = {
+                        controller.notePracticeActivity()
                         when {
                             listening -> recite.stopMicrophone()
                             permission.access == MicrophoneAccess.Granted -> session.start()
@@ -328,24 +348,64 @@ fun HifzBar(
             ayahText = { ayahTexts[it] },
             onChange = { endAnswers = it },
             onSave = {
-                when (answers) {
-                    is EndPartAnswers.Lesson -> controller.saveLesson(answers.answers)
-                    is EndPartAnswers.Revision -> controller.saveRevision(answers.grades)
+                recordNewMistakes(controller, reviews, recordedWords)
+                if (saveAnswers(controller, answers)) {
+                    isFinishing = false
+                    onExit()
                 }
-                isFinishing = false
-                onExit()
             },
             onKeepPractising = { isFinishing = false },
         )
     }
 }
 
+private val ListenWindowSaver: Saver<ListenWindow, Any> =
+    listSaver<ListenWindow, Int>(
+        save = { window ->
+            listOf(window.first.surah, window.first.ayah, window.last.surah, window.last.ayah)
+        },
+        restore = { ends -> ListenWindow(AyahRef(ends[0], ends[1]), AyahRef(ends[2], ends[3])) },
+    )
+
+private val RecordedWordsSaver: Saver<MutableSet<WordKey>, Any> =
+    listSaver<MutableSet<WordKey>, String>(
+        save = { words -> words.map { it.toString() } },
+        restore = { keys -> keys.map { WordKey.parse(it) }.toMutableSet() },
+    )
+
+/**
+ * Writes the flagged words of the run that are not written yet, then notes them in [recorded]. A
+ * pause is a stop, so the recitation is read again each time; only what is new is written.
+ */
+private fun recordNewMistakes(
+    controller: HifzController,
+    reviews: Map<AyahRef, List<WordReview>>,
+    recorded: MutableSet<WordKey>,
+) {
+    val fresh = PracticeMistakes.unrecorded(reviews, recorded)
+    controller.recordMistakes(PracticeMistakes.recordsOf(fresh, System.currentTimeMillis()))
+    recorded.addAll(fresh.values.flatten().map { it.key })
+}
+
+/**
+ * Saves the answers of the sheet and says whether they were saved. A revision with no page graded
+ * is not saved, so the sheet stays open.
+ */
+private fun saveAnswers(controller: HifzController, answers: EndPartAnswers): Boolean =
+    when (answers) {
+        is EndPartAnswers.Lesson -> {
+            controller.saveLesson(answers.answers)
+            true
+        }
+        is EndPartAnswers.Revision -> controller.saveRevision(answers.grades)
+    }
+
 /**
  * Reveal word and reveal ayah in a small pill centred above the bar while words are hidden. A
  * second row inside the bar made it taller and left the two buttons alone in one corner.
  */
 @Composable
-private fun RevealPill(recite: ReciteController) {
+private fun RevealPill(controller: HifzController, recite: ReciteController) {
     val field = Awn.field
     // The pill is a surface of its own, so its buttons take the page's ink, not the bar's.
     val pillColors =
@@ -367,7 +427,16 @@ private fun RevealPill(recite: ReciteController) {
             wordTag = HIFZ_BAR_REVEAL_WORD_TAG,
             ayahTag = HIFZ_BAR_REVEAL_AYAH_TAG,
         ) { icon, description, onClick, tag ->
-            BarButton(icon, description, onClick, tag, pillColors)
+            BarButton(
+                icon,
+                description,
+                {
+                    controller.notePracticeActivity()
+                    onClick()
+                },
+                tag,
+                pillColors,
+            )
         }
     }
 }

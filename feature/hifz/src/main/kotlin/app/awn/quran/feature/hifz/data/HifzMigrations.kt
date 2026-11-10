@@ -31,4 +31,20 @@ internal object HifzMigrations {
                 )
             }
         }
+
+    /**
+     * Version 3: a null cursor now means the Quran is finished. Plans saved before this version had
+     * a null cursor until their first lesson, so a plan with no finished lesson starts at 1:1, the
+     * first ayah, as a new plan does.
+     */
+    val TWO_TO_THREE =
+        object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "UPDATE plan SET cursor_surah = 1, cursor_ayah = 1 " +
+                        "WHERE cursor_surah IS NULL AND NOT EXISTS " +
+                        "(SELECT 1 FROM session WHERE kind = 'new_lesson' AND is_complete = 1)",
+                )
+            }
+        }
 }

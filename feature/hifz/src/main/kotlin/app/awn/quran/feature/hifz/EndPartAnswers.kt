@@ -24,11 +24,17 @@ sealed interface RecitationNote {
  * recite at all, because then there is nothing to report.
  */
 sealed interface EndPartAnswers {
+    /** Whether Save may record these answers; a revision needs at least one page graded. */
+    val canSave: Boolean
+
     data class Lesson(
         val ayahs: List<AyahRef>,
         val answers: Map<AyahRef, AyahFirmness>,
         val notes: Map<AyahRef, RecitationNote>,
     ) : EndPartAnswers {
+        override val canSave: Boolean
+            get() = true
+
         /** The ayahs memorised in a row from the first ayah; those after a Not yet do not count. */
         val memorisedCount: Int
             get() = ayahs.takeWhile { (answers[it] ?: AyahFirmness.NotYet).isMemorised }.size
@@ -53,6 +59,9 @@ sealed interface EndPartAnswers {
         val answers: Map<Int, PartGrade?>,
         val notes: Map<Int, RecitationNote>,
     ) : EndPartAnswers {
+        override val canSave: Boolean
+            get() = grades.isNotEmpty()
+
         val revisedCount: Int
             get() = answers.values.count { it != null }
 

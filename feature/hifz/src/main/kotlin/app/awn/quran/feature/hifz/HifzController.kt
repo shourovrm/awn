@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -57,6 +58,9 @@ class HifzController(
 
     /** The part being practised on the Quran screen, null when none is. */
     val practice: StateFlow<PracticeRequest?> = mutablePractice.asStateFlow()
+
+    /** The print the reader shows; "Change Mushaf" on the Method page moves the plan to it. */
+    val readerLayout: Flow<PageLayoutFamily> = scripts.map { PageLayoutFamily.of(it) }
 
     val screenState: StateFlow<HifzScreenState> = flow {
         emitAll(stateOnStudyDay())
@@ -112,11 +116,14 @@ class HifzController(
         scope.launch {
             val existing = repository.plan()
             val layout = existing?.printLayout ?: PageLayoutFamily.of(scripts.first())
+            // A null cursor on a saved plan means the Quran is finished, so it stays null.
+            val cursor =
+                if (existing == null) tables.load(layout).allAyahs.first() else existing.cursor
             val plan =
                 HifzPlan(
                     method = method,
                     settings = settings,
-                    cursor = existing?.cursor ?: tables.load(layout).allAyahs.first(),
+                    cursor = cursor,
                     printLayout = layout,
                     startedOn = existing?.startedOn ?: repository.today(),
                 )

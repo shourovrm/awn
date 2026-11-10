@@ -22,6 +22,10 @@ private const val LESSON_PAGE = "page"
 private const val LESSON_HALF_PAGE = "half_page"
 private const val LESSON_AYAHS = "ayahs"
 
+// No rule reads the Manzil cycle column any more; older app versions still read it, so it keeps
+// the value they expect.
+private const val UNREAD_MANZIL_CYCLE_DAYS = 7
+
 internal fun PlanEntity.toPlan(): HifzPlan {
     val size =
         when (lessonKind) {
@@ -43,7 +47,6 @@ internal fun PlanEntity.toPlan(): HifzPlan {
         settings =
             MethodSettings(
                 lessonSize = size,
-                manzilCycleDays = manzilCycleDays,
                 recentDays = recentDays,
                 ayahsPerDay = ayahsPerDay,
                 revisionPageLimit = revisionPageLimit,
@@ -68,7 +71,7 @@ internal fun HifzPlan.toEntity(): PlanEntity {
         method = method.storedName,
         lessonKind = kind,
         lessonAyahs = ayahs,
-        manzilCycleDays = settings.manzilCycleDays,
+        manzilCycleDays = UNREAD_MANZIL_CYCLE_DAYS,
         recentDays = settings.recentDays,
         ayahsPerDay = settings.ayahsPerDay,
         revisionPageLimit = settings.revisionPageLimit,

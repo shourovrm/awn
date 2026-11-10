@@ -128,7 +128,45 @@ class JournalScreensTest {
         composeRule.onNodeWithText("Page 24 · Learning").assertExists()
         composeRule.onNodeWithText("4 of 10 ayahs memorised").assertExists()
         composeRule.onNodeWithTag("hifz-page-state-memorised").performClick()
+        composeRule.onNodeWithText("Save").performClick()
 
         assertEquals(PageStatus.Memorised, changedTo)
     }
+
+    @Test
+    fun aPageMovedToLearningSaysWhereItGoesNext() {
+        val facts =
+            PageFacts(
+                page = 562,
+                status = PageStatus.Memorised,
+                firstAyah = ayah(154),
+                lastAyah = ayah(163),
+                ayahCount = 10,
+                memorisedAyahs = 10,
+                learnedOn = null,
+                lastRevisedOn = null,
+                nextRevision = null,
+                isInCycle = false,
+                mistakesThisWeek = 0,
+            )
+        composeRule.setContent {
+            AwnTheme {
+                PageSheet(
+                    facts = facts,
+                    surahName = { "Al-Baqarah" },
+                    onChangeState = {},
+                    onOpenPage = {},
+                    onDismiss = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText(LEARNING_NOTE).assertDoesNotExist()
+        composeRule.onNodeWithTag("hifz-page-state-learning").performClick()
+
+        composeRule.onNodeWithText(LEARNING_NOTE).assertExists()
+    }
 }
+
+private const val LEARNING_NOTE =
+    "Goes back into Recent revision from tomorrow. Its history is kept."

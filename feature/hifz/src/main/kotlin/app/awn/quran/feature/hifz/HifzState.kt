@@ -42,6 +42,8 @@ data class HifzState(
     val latestEntry: JournalEntry? = null,
     /** The study day the plan is shown for; every count and due day of the state uses it. */
     val today: LocalDate,
+    /** The zone `today` was read in; a due time is turned into a study day with it. */
+    val zone: ZoneId,
 )
 
 /** Whether a practice request records its result or only lets the user practise again. */
@@ -101,6 +103,7 @@ object HifzStateBuilder {
             week = Journal.weekOf(recentEntries, today),
             latestEntry = recentEntries.firstOrNull(),
             today = today,
+            zone = zone,
         )
 
     /**

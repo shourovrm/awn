@@ -36,12 +36,13 @@ import app.awn.quran.feature.hifz.ui.JournalScreen
 import app.awn.quran.feature.hifz.ui.KnownUpToScreen
 import app.awn.quran.feature.hifz.ui.MarkKnownScreen
 import app.awn.quran.feature.hifz.ui.MethodChooser
+import app.awn.quran.feature.hifz.ui.MushafSection
 import app.awn.quran.feature.hifz.ui.PageFacts
 import app.awn.quran.feature.hifz.ui.PageSheet
 
 private enum class HifzPage(val hasOwnBar: Boolean = false) {
     Main,
-    Method,
+    Method(hasOwnBar = true),
     Mark(hasOwnBar = true),
     KnownUpTo(hasOwnBar = true),
     Journal(hasOwnBar = true),
@@ -90,6 +91,7 @@ fun HifzTab(
                     MethodChooser(
                         initialMethod = first,
                         initialSettings = MethodDefaults.settingsFor(first),
+                        memorisedPages = 0,
                         onUse = { method, settings -> controller.chooseMethod(method, settings) },
                     )
                 }
@@ -99,22 +101,21 @@ fun HifzTab(
                         MainPage(controller, state.state, surahName, onStartPractice, onOpenAyah) {
                             page = it
                         }
-                    HifzPage.Method ->
+                    HifzPage.Method -> {
+                        AwnTopBar(
+                            title = stringResource(R.string.hifz_method),
+                            onNavigateBack = { page = HifzPage.Main },
+                            backDescription = stringResource(R.string.hifz_back),
+                        )
                         ScrollingPage {
-                            SettingsLinkRow(
-                                label = stringResource(R.string.known_up_to_title),
-                                onClick = { page = HifzPage.KnownUpTo },
-                                modifier = Modifier.padding(horizontal = AwnSpacing.screenMargin),
-                            )
-                            MethodChooser(
-                                initialMethod = state.state.plan.method,
-                                initialSettings = state.state.plan.settings,
-                                onUse = { method, settings ->
-                                    controller.chooseMethod(method, settings)
-                                    page = HifzPage.Main
-                                },
+                            MethodPage(
+                                controller = controller,
+                                state = state.state,
+                                onOpenKnownUpTo = { page = HifzPage.KnownUpTo },
+                                onSaved = { page = HifzPage.Main },
                             )
                         }
+                    }
                     HifzPage.Mark ->
                         MarkKnownScreen(
                             table = state.state.table,
@@ -168,6 +169,39 @@ private fun MainPage(
     sheetPage?.let { shown ->
         MapPageSheet(controller, state, shown, surahName, onOpenAyah) { sheetPage = null }
     }
+}
+
+/** The Method page: the plan's Mushaf, the memorised-up-to row and the method chooser. */
+@Composable
+private fun MethodPage(
+    controller: HifzController,
+    state: HifzState,
+    onOpenKnownUpTo: () -> Unit,
+    onSaved: () -> Unit,
+) {
+    val readerLayout by
+        controller.readerLayout.collectAsStateWithLifecycle(
+            initialValue = state.plan.printLayout,
+        )
+    MushafSection(
+        printLayout = state.plan.printLayout,
+        readerLayout = readerLayout,
+        onMove = controller::moveToPrint,
+    )
+    SettingsLinkRow(
+        label = stringResource(R.string.known_up_to_title),
+        onClick = onOpenKnownUpTo,
+        modifier = Modifier.padding(horizontal = AwnSpacing.screenMargin),
+    )
+    MethodChooser(
+        initialMethod = state.plan.method,
+        initialSettings = state.plan.settings,
+        memorisedPages = state.progressMap.memorisedPages,
+        onUse = { method, settings ->
+            controller.chooseMethod(method, settings)
+            onSaved()
+        },
+    )
 }
 
 @Composable

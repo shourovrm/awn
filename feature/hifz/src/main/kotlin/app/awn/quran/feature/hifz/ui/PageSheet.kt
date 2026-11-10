@@ -12,6 +12,10 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -73,7 +77,7 @@ internal data class PageFacts(
                 memorisedAyahs = memorised,
                 learnedOn = record.learnedOn,
                 lastRevisedOn = record.lastRevisedOn,
-                nextRevision = DueRevision(spacing, state.today).nextDayOf(record),
+                nextRevision = DueRevision(spacing, state.today, state.zone).nextDayOf(record),
                 isInCycle = spacing == RevisionSpacing.ManzilCycle && record.status.isKnown,
                 mistakesThisWeek = state.recentMistakes.count { it.ayah in onPage },
             )
@@ -83,7 +87,8 @@ internal data class PageFacts(
 
 /**
  * The sheet a tap on the map opens: the page's state, how much of it is memorised, its dates and
- * mistakes, a choice to change its state, and a button that opens the page.
+ * mistakes, a choice to change its state with Save, and a button that opens the page. Save applies
+ * the chosen state; a page moved to Learning says where it goes next.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -95,6 +100,7 @@ internal fun PageSheet(
     onDismiss: () -> Unit,
 ) {
     val field = Awn.field
+    var chosen by remember(facts.page) { mutableStateOf(facts.status) }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -107,50 +113,70 @@ internal fun PageSheet(
                 .navigationBarsPadding()
                 .padding(horizontal = AwnSpacing.screenMargin, vertical = AwnSpacing.small),
         ) {
-            Text(
-                text =
-                    stringResource(R.string.page_sheet_title, facts.page, statusName(facts.status)),
-                style = AwnTypography.lead,
-            )
-            Text(
-                text =
-                    stringResource(
-                        R.string.page_sheet_range,
-                        surahName(facts.firstAyah.surah),
-                        ayahRangeText(facts.firstAyah, facts.lastAyah),
-                    ),
-                style = AwnTypography.small,
-            )
-            Text(
-                text =
-                    pluralStringResource(
-                        R.plurals.page_sheet_ayahs,
-                        facts.ayahCount,
-                        facts.memorisedAyahs,
-                        facts.ayahCount,
-                    ),
-                style = AwnTypography.body,
-                modifier = Modifier.padding(top = AwnSpacing.small),
-            )
-            FactLines(facts)
+            PageSummary(facts, surahName)
             Heading(
                 stringResource(R.string.page_sheet_change_state),
                 Modifier.padding(top = AwnSpacing.medium),
             )
             AnswerChoices(
                 options = PageStatus.entries,
-                selected = facts.status,
+                selected = chosen,
                 label = { statusName(it) },
                 tagFor = { "hifz-page-state-${it.name.lowercase()}" },
-                onSelect = onChangeState,
+                onSelect = { chosen = it },
+            )
+            if (chosen == PageStatus.Learning && facts.status != PageStatus.Learning) {
+                Text(
+                    text = stringResource(R.string.page_sheet_learning_note),
+                    style = AwnTypography.body,
+                    modifier = Modifier.padding(top = AwnSpacing.small),
+                )
+            }
+            AwnButton(
+                label = stringResource(R.string.mark_save),
+                onClick = {
+                    if (chosen != facts.status) onChangeState(chosen)
+                    onDismiss()
+                },
+                modifier = Modifier.fillMaxWidth().padding(top = AwnSpacing.medium),
             )
             AwnButton(
                 label = stringResource(R.string.page_sheet_open, facts.page),
                 onClick = { onOpenPage(facts.firstAyah) },
-                modifier = Modifier.fillMaxWidth().padding(top = AwnSpacing.medium),
+                modifier = Modifier.fillMaxWidth().padding(top = AwnSpacing.small),
             )
         }
     }
+}
+
+/** The page's title, its ayah range, how many ayahs are memorised, and its dates and mistakes. */
+@Composable
+private fun PageSummary(facts: PageFacts, surahName: (Int) -> String) {
+    Text(
+        text = stringResource(R.string.page_sheet_title, facts.page, statusName(facts.status)),
+        style = AwnTypography.lead,
+    )
+    Text(
+        text =
+            stringResource(
+                R.string.page_sheet_range,
+                surahName(facts.firstAyah.surah),
+                ayahRangeText(facts.firstAyah, facts.lastAyah),
+            ),
+        style = AwnTypography.small,
+    )
+    Text(
+        text =
+            pluralStringResource(
+                R.plurals.page_sheet_ayahs,
+                facts.ayahCount,
+                facts.memorisedAyahs,
+                facts.ayahCount,
+            ),
+        style = AwnTypography.body,
+        modifier = Modifier.padding(top = AwnSpacing.small),
+    )
+    FactLines(facts)
 }
 
 @Composable
