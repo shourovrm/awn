@@ -95,7 +95,7 @@ class CourseRenderTest {
             }
         }
         composeRule.onNodeWithText("to review").assertIsDisplayed()
-        composeRule.onNodeWithText("minutes").assertIsDisplayed()
+        composeRule.onNodeWithText("min").assertIsDisplayed()
         composeRule.onNodeWithText("Start").performClick()
 
         assertEquals(1, starts)

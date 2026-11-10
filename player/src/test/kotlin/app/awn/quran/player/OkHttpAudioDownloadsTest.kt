@@ -146,6 +146,7 @@ class OkHttpAudioDownloadsTest {
             audioRoot = folder.root,
             reciters = fakeReciters(),
             quranText = fakeQuranText(),
+            freeSpace = FreeSpace.Unlimited,
             client = client,
             networkPolicy = policy,
         )
@@ -436,18 +437,21 @@ class OkHttpAudioDownloadsTest {
 
     @Test
     fun aFullDiskWhileWritingIsNamedAsNotEnoughSpace() {
-        val partFile = folder.newFile("001002.mp3.part")
         val full =
             spaceFailureOf(
                 IOException("write failed: ENOSPC (No space left on device)"),
                 neededBytes = 500L,
-                partFile = partFile,
+                freeSpace = FreeSpace { 120L },
             )
         assertTrue(full is InsufficientSpaceException)
         assertEquals(500L, (full as InsufficientSpaceException).neededBytes)
+        assertEquals(120L, full.freeBytes)
 
         val dropped = IOException("connection reset")
-        assertSame(dropped, spaceFailureOf(dropped, neededBytes = 500L, partFile = partFile))
+        assertSame(
+            dropped,
+            spaceFailureOf(dropped, neededBytes = 500L, freeSpace = FreeSpace.Unlimited),
+        )
     }
 
     @Test

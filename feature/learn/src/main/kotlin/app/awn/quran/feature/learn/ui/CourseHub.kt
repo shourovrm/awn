@@ -252,7 +252,7 @@ private fun TodayReady(state: HubState, actions: HubActions) {
         )
         CountFigure(
             count = state.minutes,
-            label = pluralStringResource(R.plurals.figure_minutes, state.minutes),
+            label = stringResource(R.string.figure_minutes),
             color = field.onBar,
         )
     }

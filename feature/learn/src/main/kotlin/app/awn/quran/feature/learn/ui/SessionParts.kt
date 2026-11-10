@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -67,7 +68,12 @@ internal fun SessionBar(state: SessionState, onClose: () -> Unit, modifier: Modi
                 modifier = Modifier.weight(1f).padding(horizontal = AwnSpacing.small),
             )
             Text(
-                text = stringResource(R.string.session_left, state.remaining),
+                text =
+                    pluralStringResource(
+                        R.plurals.session_left,
+                        state.remaining,
+                        state.remaining,
+                    ),
                 style = AwnTypography.small,
                 color = Awn.field.content,
             )

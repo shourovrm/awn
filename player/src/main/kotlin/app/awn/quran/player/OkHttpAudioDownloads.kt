@@ -55,6 +55,7 @@ class OkHttpAudioDownloads(
     audioRoot: File,
     private val reciters: ReciterRepository,
     private val quranText: QuranTextRepository,
+    private val freeSpace: FreeSpace,
     private val client: OkHttpClient = OkHttpClient(),
     private val networkPolicy: DownloadNetworkPolicy = DownloadNetworkPolicy.Always,
 ) : AudioDownloads {
@@ -494,7 +495,7 @@ class OkHttpAudioDownloads(
                 try {
                     copyStream(input, output, fileProgress)
                 } catch (failed: IOException) {
-                    throw spaceFailureOf(failed, expectedTotal - partFile.length(), partFile)
+                    throw spaceFailureOf(failed, expectedTotal - partFile.length(), freeSpace)
                 }
             }
         }
@@ -653,9 +654,13 @@ private fun isServerProblem(error: IOException): Boolean =
  * A write that found the disk full becomes [InsufficientSpaceException], which the worker does not
  * retry; any other failure is returned unchanged.
  */
-internal fun spaceFailureOf(failed: IOException, neededBytes: Long, partFile: File): IOException =
+internal fun spaceFailureOf(
+    failed: IOException,
+    neededBytes: Long,
+    freeSpace: FreeSpace,
+): IOException =
     if (PackFailureReason.of(failed) == PackFailureReason.NoSpace) {
-        InsufficientSpaceException(neededBytes, partFile.usableSpace)
+        InsufficientSpaceException(neededBytes, freeSpace.bytes())
     } else {
         failed
     }

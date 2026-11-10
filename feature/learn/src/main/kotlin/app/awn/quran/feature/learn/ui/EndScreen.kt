@@ -36,7 +36,7 @@ internal fun EndFrame(summary: SessionSummary, onDone: () -> Unit, learnMore: Le
             Column(verticalArrangement = Arrangement.spacedBy(AwnSpacing.small)) {
                 learnMore?.let {
                     QuietButton(
-                        label = stringResource(R.string.end_learn_more, it.count),
+                        label = pluralStringResource(R.plurals.end_learn_more, it.count, it.count),
                         onClick = it.onStart,
                     )
                 }
