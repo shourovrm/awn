@@ -33,10 +33,10 @@ class LearnTracksTest {
     }
 
     @Test
-    fun `grammar lists the basics before the grammar lessons`() {
+    fun `grammar lists its lessons in course order`() {
         val units = LearnTracks.units(LearnTrack.Grammar, input())
 
-        assertEquals(listOf("basics-01", "grammar-03"), units.map { it.id })
+        assertEquals(listOf("grammar-01", "grammar-02"), units.map { it.id })
     }
 
     @Test
@@ -78,7 +78,7 @@ class LearnTracksTest {
         val content = readingContent()
 
         assertEquals(LearnTrack.Reading, LearnTracks.trackOf("letters-02", content))
-        assertEquals(LearnTrack.Grammar, LearnTracks.trackOf("basics-01", content))
+        assertEquals(LearnTrack.Grammar, LearnTracks.trackOf("grammar-01", content))
         assertEquals(LearnTrack.Tajweed, LearnTracks.trackOf("tajweed-11-first", content))
         assertNull(LearnTracks.trackOf("unknown", content))
     }
@@ -88,7 +88,7 @@ class LearnTracksTest {
         val summary =
             LearnTracks.summary(
                 LearnTrack.Grammar,
-                input(done = setOf("basics-01", "grammar-03")),
+                input(done = setOf("grammar-01", "grammar-02")),
             )
 
         assertNull(summary.next)
@@ -106,8 +106,8 @@ class LearnTracksTest {
             ${lesson("letters-03", "letters", 3)},
             ${lesson("letters-01", "letters", 1)},
             ${lesson("letters-02", "letters", 2)},
-            ${lesson("basics-01", "basics", 1)},
-            ${lesson("grammar-03", "grammar", 3)},
+            ${lesson("grammar-02", "grammar", 2)},
+            ${lesson("grammar-01", "grammar", 1)},
             ${lesson("tajweed-12-second", "tajweed", 12)},
             ${lesson("tajweed-11-first", "tajweed", 11)}]}"""
         return CourseContentReader.parse(json)

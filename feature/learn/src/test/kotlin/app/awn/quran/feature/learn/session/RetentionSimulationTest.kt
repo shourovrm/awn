@@ -163,6 +163,6 @@ class RetentionSimulationTest {
         const val DAY_MILLIS = 86_400_000L
         const val MORNING_MILLIS = 8 * 3_600_000L
         val CHOICES = CourseChoices(newWordsPerDay = 10, includeLetters = false)
-        val ALL_LESSONS_DONE = setOf("basics-01", "basics-02", "letters-02", "grammar-03")
+        val ALL_LESSONS_DONE = setOf("grammar-01", "grammar-02", "letters-02")
     }
 }

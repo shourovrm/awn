@@ -70,10 +70,9 @@ class SessionSourceTest {
             millis = 0,
         )
 
-    /** Both basics lessons are done today, so no lesson comes first and new words may come. */
-    private suspend fun finishBasicsToday() {
-        repository.finishLesson("basics-01", lessonStep("basics-01"))
-        repository.finishLesson("basics-02", lessonStep("basics-02"))
+    /** The first grammar lesson is done today, so no lesson comes first and new words may come. */
+    private suspend fun finishLessonOneToday() {
+        repository.finishLesson("grammar-01", lessonStep("grammar-01"))
     }
 
     private suspend fun SessionSource.nextItem(): ItemRef = (next() as QueueItem.Ask).item
@@ -106,14 +105,14 @@ class SessionSourceTest {
 
     @Test
     fun todayHasTheWholeNewWordAllowanceLeft() = runBlocking {
-        finishBasicsToday()
+        finishLessonOneToday()
 
         assertEquals(10, todaySource().newWordsLeft())
     }
 
     @Test
     fun anAnsweredItemIsNotShownAgainWhileAnotherIsLeft() = runBlocking {
-        finishBasicsToday()
+        finishLessonOneToday()
         repository.meet(1)
         repository.meet(2)
         val source = todaySource()
@@ -126,7 +125,7 @@ class SessionSourceTest {
 
     @Test
     fun anAnsweredItemComesBackWhenItIsTheOnlyOneLeft() = runBlocking {
-        finishBasicsToday()
+        finishLessonOneToday()
         // Ten words use up today's new words; nine are known, so one question is left.
         repository.meet(1)
         (2..10).forEach { repository.meetAsKnown(it, lessonStep("unused")) }
@@ -140,7 +139,7 @@ class SessionSourceTest {
 
     @Test
     fun aWordRatedEasyLeavesTheQueueUntilItsDate() = runBlocking {
-        finishBasicsToday()
+        finishLessonOneToday()
         repository.meet(1)
         val source = todaySource()
         source.nextItem()

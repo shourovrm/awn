@@ -1,6 +1,7 @@
 package app.awn.quran.feature.learn.course
 
 import app.awn.quran.core.data.fsrs.FsrsState
+import app.awn.quran.feature.learn.data.GrammarCardEntity
 import app.awn.quran.feature.learn.session.FakeFrequency
 import app.awn.quran.feature.learn.session.ItemRef
 import app.awn.quran.feature.learn.words.CourseSnapshot
@@ -20,7 +21,6 @@ class CoursePlannerTest {
     private val yesterday = Instant.parse("2026-10-20T12:00:00Z").toEpochMilli()
     private val tomorrow = Instant.parse("2026-10-22T12:00:00Z").toEpochMilli()
     private val reviewState = FsrsState.Review.value
-    private val startLessonDone = setOf("basics-01")
     private val choices = CourseChoices(newWordsPerDay = 10, includeLetters = false)
     private val planner = CoursePlanner(fixtureContent(), FakeFrequency(formCount = 100))
 
@@ -56,14 +56,14 @@ class CoursePlannerTest {
 
     @Test
     fun aReviewDueYesterdayIsInTheReviews() {
-        val snapshot = snapshotOf(listOf(reviewCard(1, yesterday)), doneLessons = startLessonDone)
+        val snapshot = snapshotOf(listOf(reviewCard(1, yesterday)))
 
         assertEquals(listOf<ItemRef>(ItemRef.Word(1)), queue(snapshot).reviews.map { it.item })
     }
 
     @Test
     fun aReviewDueTomorrowIsNotInTheReviews() {
-        val snapshot = snapshotOf(listOf(reviewCard(1, tomorrow)), doneLessons = startLessonDone)
+        val snapshot = snapshotOf(listOf(reviewCard(1, tomorrow)))
 
         assertTrue(queue(snapshot).reviews.isEmpty())
     }
@@ -73,8 +73,7 @@ class CoursePlannerTest {
         // At 02:00 UTC the study day is still 20 October, so a review due at 03:00 on the 21st
         // belongs to 20 October and is due. A calendar day would leave it for tomorrow.
         val earlyNextMorning = Instant.parse("2026-10-21T03:00:00Z").toEpochMilli()
-        val snapshot =
-            snapshotOf(listOf(reviewCard(1, earlyNextMorning)), doneLessons = startLessonDone)
+        val snapshot = snapshotOf(listOf(reviewCard(1, earlyNextMorning)))
 
         val queue = queue(snapshot, now = Instant.parse("2026-10-21T02:00:00Z"))
 
@@ -84,7 +83,7 @@ class CoursePlannerTest {
     @Test
     fun reviewsAreCutToTheCapMinusTheReviewsDone() {
         val cards = (1..8).map { reviewCard(it, yesterday) }
-        val snapshot = snapshotOf(cards, doneLessons = startLessonDone)
+        val snapshot = snapshotOf(cards)
         val fiveNewWords = choices.copy(newWordsPerDay = 5)
 
         val counts = TodayCounts(newWordsMet = 0, reviewsDone = 45, lessonsDone = 0)
@@ -98,14 +97,14 @@ class CoursePlannerTest {
     fun noNewWordsWhenDueReviewsExceedTheCap() {
         val fiveNewWords = choices.copy(newWordsPerDay = 5)
         val cards = (1..51).map { reviewCard(it, yesterday) }
-        val snapshot = snapshotOf(cards, doneLessons = startLessonDone)
+        val snapshot = snapshotOf(cards)
 
         assertTrue(queue(snapshot, choices = fiveNewWords).newWords.isEmpty())
     }
 
     @Test
     fun newWordsStopAtTheDailyChoiceCountedFromWordsMetToday() {
-        val snapshot = snapshotOf(doneLessons = startLessonDone)
+        val snapshot = snapshotOf()
         val counts = TodayCounts(newWordsMet = 3, reviewsDone = 0, lessonsDone = 0)
 
         assertEquals((1..7).toList(), queue(snapshot, counts).newWords)
@@ -113,14 +112,14 @@ class CoursePlannerTest {
 
     @Test
     fun extraNewWordsAddToTheDailyChoice() {
-        val snapshot = snapshotOf(doneLessons = startLessonDone)
+        val snapshot = snapshotOf()
 
         assertEquals((1..20).toList(), queue(snapshot, extraNewWords = 10).newWords)
     }
 
     @Test
     fun anUnavailableWordGivesItsPlaceToTheNextOne() {
-        val snapshot = snapshotOf(doneLessons = startLessonDone)
+        val snapshot = snapshotOf()
 
         val newWords = queueWithout(snapshot, ItemRef.Word(2)).newWords
 
@@ -140,13 +139,38 @@ class CoursePlannerTest {
     @Test
     fun aMetWordNotYetRatedIsRepeating() {
         val card = wordCard(7, due = Long.MAX_VALUE)
-        val snapshot = snapshotOf(listOf(card), doneLessons = startLessonDone)
+        val snapshot = snapshotOf(listOf(card))
 
         val repeating = queue(snapshot).repeating
 
         assertEquals(listOf<ItemRef>(ItemRef.Word(7)), repeating.map { it.item })
         assertTrue(repeating.single().isRepeating)
     }
+
+    @Test
+    fun aGrammarCardOfALessonTheContentNoLongerHoldsIsNotAsked() {
+        val archived = grammarCard("grammar-03-pronoun-endings", yesterday)
+        val current = grammarCard("grammar-01", yesterday)
+        val cards = listOf(archived, current).associateBy { it.lessonId }
+        val snapshot = snapshotOf().copy(grammarCards = cards)
+
+        val reviews = queue(snapshot).reviews.map { it.item }
+
+        assertEquals(listOf<ItemRef>(ItemRef.Grammar("grammar-01")), reviews)
+    }
+
+    private fun grammarCard(lessonId: String, due: Long) =
+        GrammarCardEntity(
+            lessonId = lessonId,
+            stability = 5.0,
+            difficulty = 5.0,
+            due = due,
+            lastReview = due,
+            reps = 1,
+            lapses = 0,
+            state = reviewState,
+            step = 0,
+        )
 
     @Test
     fun noLessonWhenOneWasDoneToday() {
@@ -156,21 +180,42 @@ class CoursePlannerTest {
     }
 
     @Test
-    fun aStartLessonComesBeforeAGrammarLesson() {
+    fun grammarLessonOneIsOfferedOnDayOne() {
+        assertEquals("grammar-01", queue(snapshotOf()).lessonId)
+    }
+
+    @Test
+    fun grammarLessonTwoIsNotOfferedBeforeLessonOneEvenWhenItsWordIsMet() {
         val snapshot = snapshotOf(metWords(25))
 
-        assertEquals("basics-01", queue(snapshot).lessonId)
+        assertEquals("grammar-01", queue(snapshot).lessonId)
     }
 
     @Test
-    fun aGrammarLessonWaitsForItsWordsWhenTheStartLessonsAreDone() {
-        val snapshot = snapshotOf(metWords(25), doneLessons = setOf("basics-01", "basics-02"))
+    fun grammarLessonTwoIsOfferedOnceLessonOneIsDoneAndItsWordIsMet() {
+        val snapshot = snapshotOf(metWords(25), doneLessons = setOf("grammar-01"))
 
-        assertEquals("grammar-03", queue(snapshot).lessonId)
+        assertEquals("grammar-02", queue(snapshot).lessonId)
     }
 
     @Test
-    fun noNewWordsBeforeAStartLessonIsFinished() {
-        assertTrue(queue(snapshotOf()).newWords.isEmpty())
+    fun grammarLessonTwoWaitsForItsWordAfterLessonOneIsDone() {
+        val snapshot = snapshotOf(doneLessons = setOf("grammar-01"))
+
+        assertNull(queue(snapshot).lessonId)
+    }
+
+    @Test
+    fun newWordsStartAtOnceWhenTheLettersAreNotChosen() {
+        assertEquals((1..10).toList(), queue(snapshotOf()).newWords)
+    }
+
+    @Test
+    fun newWordsWaitForAReadingUnitWhenTheLettersAreChosen() {
+        val withLetters = choices.copy(includeLetters = true)
+
+        assertTrue(queue(snapshotOf(), choices = withLetters).newWords.isEmpty())
+        val afterUnitOne = snapshotOf(doneLessons = setOf("letters-02"))
+        assertEquals((1..10).toList(), queue(afterUnitOne, choices = withLetters).newWords)
     }
 }

@@ -69,8 +69,6 @@ data class PathInput(
  * grammar lesson right after the set that brings it. Steps done long ago fold into one row, and the
  * rows after the next sets collapse into "Later", so the path stays short however far the user is.
  */
-// One small function per kind of row.
-@Suppress("TooManyFunctions")
 object CoursePath {
 
     /** How many done steps stay visible above the next step. */
@@ -80,7 +78,7 @@ object CoursePath {
     const val UPCOMING_SETS = 2
 
     fun build(input: PathInput): List<PathRow> {
-        val steps = orderedSteps(input, lastSet = currentSetNumber(input) + UPCOMING_SETS)
+        val steps = PathSteps.orderedSteps(input, lastSet = currentSetNumber(input) + UPCOMING_SETS)
         val nextIndex = nextStepIndex(steps)
         val marked = markNext(steps, nextIndex)
         val foldedCount = (nextIndex - VISIBLE_DONE_STEPS).coerceAtLeast(0)
@@ -98,7 +96,7 @@ object CoursePath {
      * last set that has a word when the word list is shorter.
      */
     fun buildAllSets(input: PathInput): List<PathRow> {
-        val steps = orderedSteps(input, lastSet = lastSetOfCourse(input))
+        val steps = PathSteps.orderedSteps(input, lastSet = lastSetOfCourse(input))
         return markNext(steps, nextStepIndex(steps))
     }
 
@@ -117,53 +115,6 @@ object CoursePath {
             if (index == nextIndex) step.asNext() else step
         }
 
-    private fun orderedSteps(input: PathInput, lastSet: Int): List<PathRow> {
-        val todaySets = input.queue?.newWords.orEmpty().map(LearnSets::numberOf).toSet()
-        val todayLessons = input.queue?.lessonIds.orEmpty().toSet()
-        val steps = mutableListOf<PathRow>()
-        startLessons(input).forEach { steps += lessonStep(it, input, todayLessons, null, null) }
-        val grammar = input.content.inCourse(LessonCourse.Grammar)
-        for (number in 1..lastSet) {
-            steps += setStep(number, input, number in todaySets)
-            grammar
-                .filter { triggerSetOf(it, input) == number }
-                .forEach {
-                    steps += lessonStep(it, input, todayLessons, number, triggerRankOf(it, input))
-                }
-        }
-        return steps
-    }
-
-    private fun startLessons(input: PathInput): List<CourseLesson> {
-        if (!input.includeStartLessons) return emptyList()
-        val letters =
-            if (input.includeLetters) input.content.inCourse(LessonCourse.Letters) else emptyList()
-        return letters + input.content.inCourse(LessonCourse.Basics)
-    }
-
-    private fun setStep(number: Int, input: PathInput, isToday: Boolean): PathRow.SetStep {
-        val ranks = LearnSets.ranksOf(number).filter { it <= input.frequency.formCount }
-        val met = ranks.count { it in input.metRanks }
-        val known = ranks.count { it in input.knownRanks }
-        val state = if (met == ranks.size) PathState.Done else PathState.Upcoming
-        return PathRow.SetStep(number, met, known, state, isToday)
-    }
-
-    private fun lessonStep(
-        lesson: CourseLesson,
-        input: PathInput,
-        todayLessons: Set<String>,
-        triggerSet: Int?,
-        triggerRank: Int?,
-    ): PathRow.LessonStep =
-        PathRow.LessonStep(
-            lessonId = lesson.id,
-            triggerRank = triggerRank,
-            triggerSet = triggerSet,
-            state = if (lesson.id in input.doneLessonIds) PathState.Done else PathState.Upcoming,
-            isToday = lesson.id in todayLessons,
-        )
-
     private fun currentSetNumber(input: PathInput): Int {
         var number = 1
         while (
@@ -171,12 +122,6 @@ object CoursePath {
         ) number++
         return number
     }
-
-    private fun triggerRankOf(lesson: CourseLesson, input: PathInput): Int? =
-        lesson.introducedBy.minOfOrNull { input.frequency.rankOf(it) }
-
-    private fun triggerSetOf(lesson: CourseLesson, input: PathInput): Int? =
-        triggerRankOf(lesson, input)?.let(LearnSets::numberOf)
 
     private fun PathRow.stateOrNull(): PathState? =
         when (this) {

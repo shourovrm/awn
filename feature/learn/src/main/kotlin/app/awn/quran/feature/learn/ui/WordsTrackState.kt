@@ -36,9 +36,7 @@ internal data class WordsTrackState(
     val todaySet: Int,
     val todayWords: List<SetWordCell>,
     val pageLinks: List<PageLinkRow>,
-    /**
-     * The word levels with their sets and grammar lessons; Reading and Basics lessons are left out.
-     */
+    /** The word levels with their sets and grammar lessons; the start lessons are left out. */
     val levels: List<LevelSection>,
     /** The first words of each set in [levels], for the one-line preview. */
     val previewKeys: Map<Int, List<WordKey>>,

@@ -84,7 +84,7 @@ reveal: [[ث]] thā; [[و]] wāw
 
 def lesson_with(extra):
     """The fixture lesson with [extra] screens put before its Check, in the letters course."""
-    text = ENGLISH_LESSON.replace("basics-01-first", "letters-01-first")
+    text = ENGLISH_LESSON
     return text.replace("## Check: Check it", extra.strip() + "\n\n## Check: Check it")
 
 

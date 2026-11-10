@@ -3,7 +3,10 @@ package app.awn.quran.feature.learn.course
 import app.awn.quran.feature.learn.words.CourseSnapshot
 import app.awn.quran.feature.learn.words.WordCard
 
-/** A course with basics 1 and 2, letters 2 and a grammar lesson brought by form 25 (set 3). */
+/**
+ * A course with grammar lesson 1 (no word needed), grammar lesson 2 brought by form 25 (set 3) and
+ * letters 2.
+ */
 fun fixtureContent(): CourseContent {
     fun lesson(
         id: String,
@@ -22,10 +25,9 @@ fun fixtureContent(): CourseContent {
     }
     val json =
         """{"formatVersion":1,"references":[],"lessons":[
-        ${lesson("basics-01", "basics", 1, "", false)},
-        ${lesson("basics-02", "basics", 2, "", false)},
-        ${lesson("letters-02", "letters", 2, "", false)},
-        ${lesson("grammar-03", "grammar", 3, "\"2:1:25\"", true)}]}"""
+        ${lesson("grammar-01", "grammar", 1, "", false)},
+        ${lesson("grammar-02", "grammar", 2, "\"2:1:25\"", true)},
+        ${lesson("letters-02", "letters", 2, "", false)}]}"""
     return CourseContentReader.parse(json)
 }
 

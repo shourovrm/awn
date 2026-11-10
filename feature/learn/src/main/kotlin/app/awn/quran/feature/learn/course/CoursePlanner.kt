@@ -59,24 +59,37 @@ class CoursePlanner(private val content: CourseContent, private val frequency: W
         )
     }
 
-    /** The start lessons not done, in order: letters first when chosen, then basics. */
-    fun startLessons(snapshot: CourseSnapshot, choices: CourseChoices): List<CourseLesson> {
-        val letters =
-            if (choices.includeLetters) content.inCourse(LessonCourse.Letters) else emptyList()
-        return (letters + content.inCourse(LessonCourse.Basics)).filter {
-            it.id !in snapshot.doneLessonIds
+    /** The Reading units not done, in order; none unless the user chose the letters. */
+    private fun readingUnitsLeft(
+        snapshot: CourseSnapshot,
+        choices: CourseChoices,
+    ): List<CourseLesson> =
+        if (choices.includeLetters) {
+            content.inCourse(LessonCourse.Letters).filter { it.id !in snapshot.doneLessonIds }
+        } else {
+            emptyList()
         }
+
+    /** New words wait until one Reading unit is done, when the user chose the letters. */
+    private fun wordsWaitForReading(snapshot: CourseSnapshot, choices: CourseChoices): Boolean {
+        if (!choices.includeLetters) return false
+        val units = content.inCourse(LessonCourse.Letters)
+        return units.isNotEmpty() && units.none { it.id in snapshot.doneLessonIds }
     }
 
-    private fun hasFinishedStartLesson(snapshot: CourseSnapshot, choices: CourseChoices): Boolean {
-        val all =
-            content.inCourse(LessonCourse.Basics) +
-                if (choices.includeLetters) content.inCourse(LessonCourse.Letters) else emptyList()
-        return all.any { it.id in snapshot.doneLessonIds }
+    /**
+     * The first grammar lesson not done, when it is waiting: lesson 1 at once, any other lesson
+     * once the reader has met a word that brings it. Its predecessor is done, since it is the first
+     * not done.
+     */
+    private fun waitingGrammarLesson(snapshot: CourseSnapshot): CourseLesson? {
+        val lessons = content.inCourse(LessonCourse.Grammar)
+        val next = lessons.firstOrNull { it.id !in snapshot.doneLessonIds } ?: return null
+        val metRanks = snapshot.wordCards.keys
+        val isFirst = next.id == lessons.first().id
+        val broughtByMetWord = next.introducedBy.any { frequency.rankOf(it) in metRanks }
+        return if (isFirst || broughtByMetWord) next else null
     }
-
-    private fun grammarLessons(snapshot: CourseSnapshot): List<CourseLesson> =
-        content.inCourse(LessonCourse.Grammar).filter { it.id !in snapshot.doneLessonIds }
 
     /** Words the user added first, then the most frequent words not yet met. */
     fun newWordRanks(snapshot: CourseSnapshot, limit: Int = NEW_WORD_CANDIDATES): List<Int> {
@@ -98,10 +111,13 @@ class CoursePlanner(private val content: CourseContent, private val frequency: W
             snapshot.wordCards.values.map {
                 QueueItem.Ask(ItemRef.Word(it.rank), it.due, it.state != reviewState)
             }
+        // A card of a lesson the content no longer holds (an archived one) is not asked.
         val grammar =
-            snapshot.grammarCards.values.map {
-                QueueItem.Ask(ItemRef.Grammar(it.lessonId), it.due, it.state != reviewState)
-            }
+            snapshot.grammarCards.values
+                .filter { content.lesson(it.lessonId)?.course == LessonCourse.Grammar }
+                .map {
+                    QueueItem.Ask(ItemRef.Grammar(it.lessonId), it.due, it.state != reviewState)
+                }
         return (words + grammar).sortedBy { it.dueMillis }
     }
 
@@ -110,7 +126,7 @@ class CoursePlanner(private val content: CourseContent, private val frequency: W
 
     /**
      * How many new words today may still add. None when today's reviews already pass the cap, and
-     * none before a start lesson is finished.
+     * none before a Reading unit is done when the user chose the letters.
      */
     private fun newWordAllowance(
         snapshot: CourseSnapshot,
@@ -120,9 +136,7 @@ class CoursePlanner(private val content: CourseContent, private val frequency: W
         dueReviewCount: Int,
     ): Int {
         val reviewsPassTheCap = dueReviewCount + counts.reviewsDone > reviewCap(choices)
-        val startLessonWaiting = startLessons(snapshot, choices).isNotEmpty()
-        val wordsHaveNotBegun = startLessonWaiting && !hasFinishedStartLesson(snapshot, choices)
-        if (reviewsPassTheCap || wordsHaveNotBegun) return 0
+        if (reviewsPassTheCap || wordsWaitForReading(snapshot, choices)) return 0
         return max(0, choices.newWordsPerDay + extraNewWords - counts.newWordsMet)
     }
 
@@ -137,8 +151,8 @@ class CoursePlanner(private val content: CourseContent, private val frequency: W
             .take(allowance)
 
     /**
-     * The one lesson of today, or null when one was done today. A start lesson comes first; then
-     * the first grammar lesson whose words the user has met.
+     * The one lesson of today, or null when one was done today. A Reading unit comes first when the
+     * user chose the letters; then the next grammar lesson, when it is waiting.
      */
     private fun lessonId(
         snapshot: CourseSnapshot,
@@ -146,12 +160,8 @@ class CoursePlanner(private val content: CourseContent, private val frequency: W
         choices: CourseChoices,
     ): String? {
         if (counts.lessonsDone > 0) return null
-        val metRanks = snapshot.wordCards.keys
-        val waitingGrammar =
-            grammarLessons(snapshot).firstOrNull { lesson ->
-                lesson.introducedBy.any { frequency.rankOf(it) in metRanks }
-            }
-        return startLessons(snapshot, choices).firstOrNull()?.id ?: waitingGrammar?.id
+        val readingUnit = readingUnitsLeft(snapshot, choices).firstOrNull()
+        return readingUnit?.id ?: waitingGrammarLesson(snapshot)?.id
     }
 
     companion object {

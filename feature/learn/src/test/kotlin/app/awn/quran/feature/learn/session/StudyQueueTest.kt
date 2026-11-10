@@ -31,9 +31,9 @@ class StudyQueueTest {
 
     @Test
     fun theLessonComesFirst() {
-        val queue = queue(lessonId = "basics-01", repeating = listOf(repeating(1, past)))
+        val queue = queue(lessonId = "grammar-01", repeating = listOf(repeating(1, past)))
 
-        assertEquals(QueueItem.Lesson("basics-01"), next(queue))
+        assertEquals(QueueItem.Lesson("grammar-01"), next(queue))
     }
 
     @Test
