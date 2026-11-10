@@ -1,7 +1,10 @@
 package app.awn.quran.core.data.search
 
 import app.awn.quran.core.data.AyahRef
+import app.awn.quran.core.data.InstalledPack
 import app.awn.quran.core.data.TranslationId
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -43,6 +46,7 @@ class TextSearchTest {
                 loadCount += 1
                 listOf(arabic, english)
             },
+            installedPacks = flowOf(emptyList()),
         )
 
     @Test
@@ -115,6 +119,7 @@ class TextSearchTest {
                         SearchableTexts(saheeh, listOf(AyahRef(1, 1)), listOf("Allah")),
                     )
                 },
+                installedPacks = flowOf(emptyList()),
             )
 
         val arabicQuery = both.search("الله")
@@ -156,7 +161,8 @@ class TextSearchTest {
                 listOf(AyahRef(1, 1), AyahRef(1, 2)),
                 listOf("শুরু করছি আল্লাহর নামে যিনি পরম করুণাময়", "সকল প্রশংসা আল্লাহর জন্য"),
             )
-        val banglaSearch = TextSearch(loadTexts = { listOf(bangla) })
+        val banglaSearch =
+            TextSearch(loadTexts = { listOf(bangla) }, installedPacks = flowOf(emptyList()))
 
         assertEquals(listOf(AyahRef(1, 1)), banglaSearch.search("করূণাময়").hits.map { it.ayah })
         assertEquals(listOf(AyahRef(1, 1)), banglaSearch.search("যীনি").hits.map { it.ayah })
@@ -164,5 +170,57 @@ class TextSearchTest {
             listOf(AyahRef(1, 1)),
             banglaSearch.search("আল্লাহর নামে").hits.map { it.ayah },
         )
+    }
+
+    @Test
+    fun aTranslationInstalledAfterTheFirstSearchIsSearchedWithoutARestart() = runBlocking {
+        val installed = MutableStateFlow<List<InstalledPack>>(emptyList())
+        var texts = listOf(arabic)
+        val search = TextSearch(loadTexts = { texts }, installedPacks = installed)
+        assertTrue(search.search("Merciful").hits.isEmpty())
+
+        texts = listOf(arabic, english)
+        installed.value = listOf(InstalledPack("en_saheeh", "translation", 1, 100L))
+
+        assertEquals(listOf(AyahRef(1, 1)), search.search("Merciful").hits.map { it.ayah })
+    }
+
+    @Test
+    fun aTranslationRemovedLaterIsNoLongerSearched() = runBlocking {
+        val installed = MutableStateFlow(listOf(InstalledPack("en_saheeh", "translation", 1, 100L)))
+        var texts = listOf(arabic, english)
+        val search = TextSearch(loadTexts = { texts }, installedPacks = installed)
+        assertTrue(search.search("Merciful").hits.isNotEmpty())
+
+        texts = listOf(arabic)
+        installed.value = emptyList()
+
+        assertTrue(search.search("Merciful").hits.isEmpty())
+    }
+
+    @Test
+    fun aQueryOfTwoLettersMatchesOnlyWholeWords() = runBlocking {
+        val texts =
+            SearchableTexts(
+                saheeh,
+                listOf(AyahRef(1, 1), AyahRef(1, 2)),
+                listOf("the thistle grew", "this is it"),
+            )
+        val search = TextSearch(loadTexts = { listOf(texts) }, installedPacks = flowOf(emptyList()))
+
+        assertEquals(listOf(AyahRef(1, 2)), search.search("is").hits.map { it.ayah })
+    }
+
+    @Test
+    fun aLongerQueryStillMatchesInsideWords() = runBlocking {
+        val texts =
+            SearchableTexts(
+                saheeh,
+                listOf(AyahRef(1, 1), AyahRef(1, 2)),
+                listOf("the thistle grew", "this is it"),
+            )
+        val search = TextSearch(loadTexts = { listOf(texts) }, installedPacks = flowOf(emptyList()))
+
+        assertEquals(listOf(AyahRef(1, 1)), search.search("thistle").hits.map { it.ayah })
     }
 }

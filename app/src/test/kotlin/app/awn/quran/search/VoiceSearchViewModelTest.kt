@@ -19,6 +19,7 @@ import app.awn.quran.tracker.TrackerInput
 import app.awn.quran.tracker.WordKeyLike
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -102,7 +103,7 @@ class VoiceSearchViewModelTest {
             speech = speech,
             openMicrophone = { microphone },
             quranText = quranText,
-            script = ScriptId.V2,
+            script = flowOf(ScriptId.V2),
             isReciteActive = { isReciteActive },
             listeningDispatcher = dispatcher,
         )
@@ -213,4 +214,25 @@ class VoiceSearchViewModelTest {
     private companion object {
         const val LOUD_SAMPLE = 0.5f
     }
+
+    @Test
+    fun aMicrophoneThatCannotBeOpenedShowsTheFailedStateInsteadOfCrashing() =
+        runTest(dispatcher) {
+            val model =
+                VoiceSearchViewModel(
+                    speech = speech,
+                    openMicrophone = { throw SecurityException("The microphone is refused.") },
+                    quranText = quranText,
+                    script = flowOf(ScriptId.V2),
+                    isReciteActive = { false },
+                    listeningDispatcher = dispatcher,
+                )
+            val collector = launch { model.state.collect {} }
+
+            model.startListening()
+            advanceUntilIdle()
+
+            assertEquals(VoicePhase.Failed, model.state.value.phase)
+            collector.cancel()
+        }
 }

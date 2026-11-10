@@ -4,6 +4,8 @@ import app.awn.quran.core.data.AyahRef
 import app.awn.quran.core.data.Quarters
 import app.awn.quran.core.data.QuranTextRepository
 import app.awn.quran.core.data.ScriptId
+import app.awn.quran.core.data.bookmarks.ayahsOnPageOrNull
+import app.awn.quran.core.data.bookmarks.pageOfOrNull
 import app.awn.quran.core.quranfont.indoPakScripts
 
 private const val FIRST_PAGE = 1
@@ -24,7 +26,7 @@ internal suspend fun pageAfterPrintChange(
     if (from !in indoPakScripts && to !in indoPakScripts)
         return page.coerceIn(FIRST_PAGE, newPageCount)
     val firstAyah = firstAyahOnPage(quranText, page, from)
-    val newPage = firstAyah?.let { pageOfOrNull(quranText, it, to) }
+    val newPage = firstAyah?.let { quranText.pageOfOrNull(it, to) }
     return (newPage ?: page).coerceIn(FIRST_PAGE, newPageCount)
 }
 
@@ -41,28 +43,4 @@ private suspend fun firstAyahOnPage(
     quranText: QuranTextRepository,
     page: Int,
     script: ScriptId,
-): AyahRef? =
-    try {
-        quranText.ayahsOnPage(page, script).firstOrNull()
-    } catch (_: IllegalArgumentException) {
-        null
-    } catch (_: IllegalStateException) {
-        null
-    } catch (_: UnsupportedOperationException) {
-        null
-    }
-
-private suspend fun pageOfOrNull(
-    quranText: QuranTextRepository,
-    ayah: AyahRef,
-    script: ScriptId,
-): Int? =
-    try {
-        quranText.pageOf(ayah, script)
-    } catch (_: IllegalArgumentException) {
-        null
-    } catch (_: IllegalStateException) {
-        null
-    } catch (_: UnsupportedOperationException) {
-        null
-    }
+): AyahRef? = quranText.ayahsOnPageOrNull(page, script)?.firstOrNull()

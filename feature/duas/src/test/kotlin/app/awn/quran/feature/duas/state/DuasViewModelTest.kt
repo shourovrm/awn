@@ -139,6 +139,26 @@ class DuasViewModelTest {
     }
 
     @Test
+    fun aSearchLooksOnlyAtTheDuasTheFilterKeeps() {
+        val model = viewModel()
+        model.setFilter(DuasFilter.Rabbi)
+
+        model.setQuery("parents")
+
+        assertEquals(listOf("d2"), searchedEntries.last().map { it.dua.id })
+    }
+
+    @Test
+    fun aGroupWithNoDuaLeftByTheFilterDoesNotOpenADeck() {
+        val model = viewModel()
+        model.setFilter(DuasFilter.Rabbi)
+
+        model.openGroup("parents")
+
+        assertNull(model.state.value.deck)
+    }
+
+    @Test
     fun aGroupOpensItsDuasNarrowedByTheFilter() {
         val model = viewModel()
 

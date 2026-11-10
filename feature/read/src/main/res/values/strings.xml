@@ -3,6 +3,7 @@
   <!-- Used by page/MushafPageScreen until the page agent's branch removes it. -->
 
   <string name="page_unavailable">Can\'t show this page</string>
+  <string name="page_try_again">Try again</string>
 
   <string name="bar_index">Index</string>
   <string name="bar_title_subtitle">Page %1$d · Juz %2$d</string>

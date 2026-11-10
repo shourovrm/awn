@@ -23,7 +23,7 @@ abstract class AwnDatabase : RoomDatabase() {
     abstract fun userDataDao(): UserDataDao
 
     companion object {
-        const val CURRENT_VERSION = 2
+        const val CURRENT_VERSION = 3
         const val FILE_NAME = "awn.db"
 
         /**

@@ -49,7 +49,7 @@ class DuasViewModel(
         viewModelScope.launch { readCatalogue() }
         viewModelScope.launch {
             dependencies.progress.progress.collect { progress ->
-                mutableState.update { it.copy(progress = progress) }
+                mutableState.update { it.copy(progress = progress).withSearchHits(language.value) }
             }
         }
         viewModelScope.launch { keepCardsCurrent() }
@@ -106,7 +106,9 @@ class DuasViewModel(
         language.value = appLanguage
     }
 
-    fun setFilter(filter: DuasFilter) = mutableState.update { it.copy(filter = filter) }
+    fun setFilter(filter: DuasFilter) = mutableState.update {
+        it.copy(filter = filter).withSearchHits(language.value)
+    }
 
     fun setQuery(query: String) = mutableState.update {
         it.copy(query = query).withSearchHits(language.value)
@@ -137,7 +139,9 @@ class DuasViewModel(
     private fun openDeck(build: (DuaCatalogue, DuasState) -> DuaDeck) =
         mutableState.update { state ->
             val catalogue = state.catalogue ?: return@update state
-            state.copy(deck = build(catalogue, state))
+            val deck = build(catalogue, state)
+            // A deck with no duas has nothing to show, and Back would have to close it first.
+            if (deck.duaIds.isEmpty()) state else state.copy(deck = deck)
         }
 
     fun closeDeck() = mutableState.update { it.copy(deck = null) }
@@ -173,15 +177,17 @@ class DuasViewModel(
         }
         val groupNames = catalogue.groups.associate { it.key to it.name.inLanguage(appLanguage) }
         val entries =
-            catalogue.duas.mapNotNull { dua ->
-                val card = cards[dua.id] ?: return@mapNotNull null
-                DuaSearchEntry(
-                    dua = dua,
-                    arabic = card.duaArabic,
-                    translation = card.translation,
-                    groupName = groupNames.getValue(dua.groupKey),
-                )
-            }
+            catalogue.duas
+                .filter { filter.accepts(it, progress) }
+                .mapNotNull { dua ->
+                    val card = cards[dua.id] ?: return@mapNotNull null
+                    DuaSearchEntry(
+                        dua = dua,
+                        arabic = card.duaArabic,
+                        translation = card.translation,
+                        groupName = groupNames.getValue(dua.groupKey),
+                    )
+                }
         return copy(searchHits = search(query, entries))
     }
 

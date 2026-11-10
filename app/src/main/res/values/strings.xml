@@ -67,6 +67,7 @@
   <string name="search_voice_listening">Recite an ayah</string>
   <string name="search_voice_stop">Stop</string>
   <string name="search_voice_no_match">No ayah found</string>
+  <string name="search_showing_first">Showing the first %1$d</string>
   <string name="search_voice_again">Recite again</string>
   <string name="voice_search_too_short">Say a little more.</string>
   <string name="voice_search_many_matches">Many ayahs match. Say a little more.</string>

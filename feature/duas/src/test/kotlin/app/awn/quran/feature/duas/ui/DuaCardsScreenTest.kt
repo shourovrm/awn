@@ -59,7 +59,6 @@ class DuaCardsScreenTest {
 
     private var environment = DuasTestEnvironment()
     private var wentBack = 0
-    private var searched = 0
     private val toggledSaved = mutableListOf<Dua>()
     private val openedInMushaf = mutableListOf<Dua>()
     private val cleanRecitations = mutableListOf<Dua>()
@@ -106,7 +105,6 @@ class DuaCardsScreenTest {
                         actions =
                             DuaCardsActions(
                                 onBack = { wentBack++ },
-                                onSearch = { searched++ },
                                 onToggleSaved = { toggledSaved += it },
                                 onOpenMushaf = { openedInMushaf += it },
                                 onCleanRecitation = { cleanRecitations += it },
@@ -199,15 +197,6 @@ class DuaCardsScreenTest {
         show(state = stateOf(progress = DuaProgress(savedIds = setOf("d1"))))
 
         composeRule.onNodeWithContentDescription("Remove from saved").assertIsDisplayed()
-    }
-
-    @Test
-    fun theSearchButtonAsksForTheSearch() {
-        show()
-
-        composeRule.onNodeWithContentDescription("Search duas").performClick()
-
-        assertEquals(1, searched)
     }
 
     @Test
@@ -335,6 +324,7 @@ class DuaCardsScreenTest {
         chooseMode(DuaCardMode.Recite)
 
         composeRule.runOnIdle {
+            environment.recitation.phase.value = RecitationPhase.Listening
             environment.recitation.wordStates.value = d1Words.associateWith { WordState.Confirmed }
         }
         composeRule.waitForIdle()

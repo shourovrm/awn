@@ -21,13 +21,13 @@ class FakeBookmarkRepository(private val clock: () -> Long = System::currentTime
 
     override fun bookmarks(): Flow<List<Bookmark>> = bookmarkState
 
-    override suspend fun toggleBookmark(page: Int) {
+    override suspend fun toggleBookmark(page: Int, firstAyah: AyahRef?) {
         val current = bookmarkState.value
         bookmarkState.value =
             if (current.any { it.page == page }) {
                 current.filterNot { it.page == page }
             } else {
-                listOf(Bookmark(page, clock())) + current
+                listOf(Bookmark(page, clock(), firstAyah)) + current
             }
     }
 
@@ -45,9 +45,10 @@ class FakeBookmarkRepository(private val clock: () -> Long = System::currentTime
 
     override fun recentPages(): Flow<List<RecentPage>> = recentPageState
 
-    override suspend fun recordPageOpened(page: Int) {
+    override suspend fun recordPageOpened(page: Int, firstAyah: AyahRef?) {
         recentPageState.value =
-            listOf(RecentPage(page, clock())) + recentPageState.value.filterNot { it.page == page }
+            listOf(RecentPage(page, clock(), firstAyah)) +
+                recentPageState.value.filterNot { it.page == page }
     }
 
     override suspend fun exportJson(): String = "{}"

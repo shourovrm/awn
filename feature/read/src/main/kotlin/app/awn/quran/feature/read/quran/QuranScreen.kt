@@ -16,6 +16,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -80,6 +81,7 @@ import app.awn.quran.core.quranfont.PageFontCache
 import app.awn.quran.core.quranfont.SharedPageFontCache
 import app.awn.quran.core.quranfont.isGlyphScript
 import app.awn.quran.core.quranfont.rememberFontLookup
+import app.awn.quran.core.ui.components.AwnButton
 import app.awn.quran.core.ui.components.UndoMessage
 import app.awn.quran.core.ui.components.shareText
 import app.awn.quran.core.ui.theme.Awn
@@ -914,10 +916,17 @@ private fun QuranPager(
                 }
                 is PageLoad.Failed ->
                     Box(Modifier.fillMaxSize().then(tapToggle), Alignment.Center) {
-                        Text(
-                            text = stringResource(R.string.page_unavailable),
-                            style = AwnTypography.body,
-                        )
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = stringResource(R.string.page_unavailable),
+                                style = AwnTypography.body,
+                            )
+                            AwnButton(
+                                label = stringResource(R.string.page_try_again),
+                                onClick = { viewModel.retryLayout(pageNumber) },
+                                modifier = Modifier.padding(top = AwnSpacing.medium),
+                            )
+                        }
                     }
                 is PageLoad.Loading,
                 null -> Box(Modifier.fillMaxSize())

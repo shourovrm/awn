@@ -13,6 +13,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import app.awn.quran.core.data.WordKey
 import app.awn.quran.core.ui.theme.AwnSpacing
@@ -94,8 +95,10 @@ private fun ReciteControls(
         recitation.begin(dua.ayahs, isHidingWords)
         onDispose { recitation.end() }
     }
+    // Only speech counts: a card that is shown again with the words still clean is not a new run.
+    val latestPhase by rememberUpdatedState(phase)
     LaunchedEffect(isClean, dua.id) {
-        if (isClean) {
+        if (isClean && latestPhase == RecitationPhase.Listening) {
             recitation.stopMicrophone()
             actions.onCleanRecitation()
         }

@@ -40,18 +40,18 @@ class RoomBookmarkRepositoryTest {
 
     @Test
     fun toggleBookmarkAddsThenRemovesThePage() = runBlocking {
-        repository.toggleBookmark(5)
+        repository.toggleBookmark(5, null)
         assertEquals(listOf(5), repository.bookmarks().first().map { it.page })
 
-        repository.toggleBookmark(5)
+        repository.toggleBookmark(5, null)
         assertEquals(emptyList<Int>(), repository.bookmarks().first().map { it.page })
     }
 
     @Test
     fun bookmarksComeNewestFirst() = runBlocking {
-        repository.toggleBookmark(10)
+        repository.toggleBookmark(10, null)
         now = 2_000L
-        repository.toggleBookmark(20)
+        repository.toggleBookmark(20, null)
 
         assertEquals(listOf(20, 10), repository.bookmarks().first().map { it.page })
     }
@@ -78,11 +78,11 @@ class RoomBookmarkRepositoryTest {
 
     @Test
     fun recentPagesKeepOneEntryPerPageMostRecentFirst() = runBlocking {
-        repository.recordPageOpened(3)
+        repository.recordPageOpened(3, null)
         now = 2_000L
-        repository.recordPageOpened(4)
+        repository.recordPageOpened(4, null)
         now = 3_000L
-        repository.recordPageOpened(3)
+        repository.recordPageOpened(3, null)
 
         assertEquals(listOf(3, 4), repository.recentPages().first().map { it.page })
     }
@@ -91,7 +91,7 @@ class RoomBookmarkRepositoryTest {
     fun recentPagesAreCappedAtFifty() = runBlocking {
         for (page in 1..60) {
             now = page * 10L
-            repository.recordPageOpened(page)
+            repository.recordPageOpened(page, null)
         }
 
         val recent = repository.recentPages().first()
@@ -103,16 +103,16 @@ class RoomBookmarkRepositoryTest {
     @Test
     fun invalidPageIsRejected() {
         assertThrows(IllegalArgumentException::class.java) {
-            runBlocking { repository.toggleBookmark(605) }
+            runBlocking { repository.toggleBookmark(605, null) }
         }
     }
 
     @Test
     fun exportedJsonImportsIntoAnEmptyDatabaseUnchanged() = runBlocking {
-        repository.toggleBookmark(7)
+        repository.toggleBookmark(7, null)
         repository.saveAyah(AyahRef(18, 10), "cave")
         repository.saveAyah(AyahRef(1, 1), null)
-        repository.recordPageOpened(9)
+        repository.recordPageOpened(9, null)
         val exported = repository.exportJson()
 
         database.clearAllTables()
@@ -128,7 +128,7 @@ class RoomBookmarkRepositoryTest {
     fun importKeepsTheNewerSavedAyahAndTrimsRecentPagesToFifty() = runBlocking {
         now = 5_000L
         repository.saveAyah(AyahRef(2, 1), "local newer")
-        repository.recordPageOpened(1)
+        repository.recordPageOpened(1, null)
         val document =
             """{"format_version":1,"bookmarks":[],
               |"saved_ayahs":[{"surah":2,"ayah":1,"note":"imported older","created_at":100}],
@@ -143,7 +143,7 @@ class RoomBookmarkRepositoryTest {
 
     @Test
     fun malformedImportFailsWithoutChangingStoredData() = runBlocking {
-        repository.toggleBookmark(3)
+        repository.toggleBookmark(3, null)
 
         val malformed =
             listOf(
@@ -159,5 +159,25 @@ class RoomBookmarkRepositoryTest {
         }
 
         assertEquals(listOf(3), repository.bookmarks().first().map { it.page })
+    }
+
+    @Test
+    fun aBookmarkAndARecentPageKeepTheFirstAyahTheyWereSavedWith() = runBlocking {
+        repository.toggleBookmark(50, AyahRef(2, 142))
+        repository.recordPageOpened(50, AyahRef(2, 142))
+
+        assertEquals(AyahRef(2, 142), repository.bookmarks().first().single().firstAyah)
+        assertEquals(AyahRef(2, 142), repository.recentPages().first().single().firstAyah)
+    }
+
+    @Test
+    fun theFirstAyahSurvivesAnExportAndImport() = runBlocking {
+        repository.toggleBookmark(50, AyahRef(2, 142))
+        val exported = repository.exportJson()
+
+        database.clearAllTables()
+        repository.importJson(exported)
+
+        assertEquals(AyahRef(2, 142), repository.bookmarks().first().single().firstAyah)
     }
 }

@@ -2,6 +2,7 @@
 <resources>
 
   <string name="page_unavailable">পৃষ্ঠাটি দেখানো যাচ্ছে না</string>
+  <string name="page_try_again">আবার চেষ্টা করুন</string>
 
   <string name="bar_index">সূচি</string>
   <string name="bar_title_subtitle">পৃষ্ঠা %1$d · পারা %2$d</string>

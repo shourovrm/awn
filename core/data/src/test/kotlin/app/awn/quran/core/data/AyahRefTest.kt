@@ -18,9 +18,9 @@ class AyahRefTest {
     @Test
     fun fakeBookmarkToggleAddsThenRemoves() = runBlocking {
         val repository = FakeBookmarkRepository(clock = { 5L })
-        repository.toggleBookmark(10)
-        assertEquals(listOf(Bookmark(10, 5L)), repository.bookmarks().first())
-        repository.toggleBookmark(10)
+        repository.toggleBookmark(10, null)
+        assertEquals(listOf(Bookmark(10, 5L, null)), repository.bookmarks().first())
+        repository.toggleBookmark(10, null)
         assertTrue(repository.bookmarks().first().isEmpty())
     }
 }

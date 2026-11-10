@@ -2,6 +2,7 @@
 
 package app.awn.quran.feature.duas.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -29,7 +30,6 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import app.awn.quran.core.ui.R as UiR
 import app.awn.quran.core.ui.components.AwnIconButton
 import app.awn.quran.core.ui.theme.Awn
 import app.awn.quran.core.ui.theme.AwnSpacing
@@ -44,7 +44,6 @@ import kotlinx.coroutines.launch
 /** What the buttons of the card screen do. */
 internal class DuaCardsActions(
     val onBack: () -> Unit,
-    val onSearch: () -> Unit,
     val onToggleSaved: (Dua) -> Unit,
     val onOpenMushaf: (Dua) -> Unit,
     val onCleanRecitation: (Dua) -> Unit,
@@ -68,6 +67,8 @@ internal fun DuaCardsScreen(
     val pagerState = rememberPagerState(initialPage = startIndex) { duas.size }
     val dua = duas[pagerState.currentPage]
     val screenState = rememberCardScreenState()
+    // Back closes the word card first; the deck closes on the next Back.
+    BackHandler(enabled = screenState.wordCard != null) { screenState.wordCard = null }
     val playback by dependencies.audioPlayer.state.collectAsState(initial = PlaybackState.Idle)
     StopAudioWhenLeavingCard(pagerState, duas, dependencies, playback)
     val layers = state.progress.layers
@@ -280,12 +281,6 @@ private fun CardsTopBar(
     }
     DuasTopBar(title = title, subtitle = subtitle, onBack = actions.onBack) {
         CardLayersButton(layers = state.progress.layers, onLayersChange = saveLayers)
-        AwnIconButton(
-            icon = UiR.drawable.ic_ui_search,
-            contentDescription = stringResource(R.string.duas_search_button),
-            onClick = actions.onSearch,
-            tint = Awn.field.onBar,
-        )
         SaveButton(
             isSaved = state.progress.isSaved(dua.id),
             onClick = { actions.onToggleSaved(dua) },

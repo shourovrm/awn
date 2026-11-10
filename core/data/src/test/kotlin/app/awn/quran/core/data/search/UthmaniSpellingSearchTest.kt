@@ -1,6 +1,7 @@
 package app.awn.quran.core.data.search
 
 import app.awn.quran.core.data.AyahRef
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -97,7 +98,7 @@ class UthmaniSpellingSearchTest {
     private fun searchOver(vararg arabicTexts: String): TextSearch {
         val ayahs = arabicTexts.indices.map { AyahRef(1, it + 1) }
         val texts = SearchableTexts(SearchSource.Arabic, ayahs, arabicTexts.toList())
-        return TextSearch(loadTexts = { listOf(texts) })
+        return TextSearch(loadTexts = { listOf(texts) }, installedPacks = flowOf(emptyList()))
     }
 
     @Test

@@ -24,11 +24,12 @@ class RoomBookmarkRepository(
     private val exportFormat = BookmarkExportFormat()
 
     override fun bookmarks(): Flow<List<Bookmark>> =
-        dao.observeBookmarkedPages().map { rows -> rows.map { Bookmark(it.page, it.createdAt) } }
+        dao.observeBookmarkedPages().map { rows -> rows.map(::toBookmark) }
 
-    override suspend fun toggleBookmark(page: Int) {
+    override suspend fun toggleBookmark(page: Int, firstAyah: AyahRef?) {
         requirePage(page)
-        dao.toggleBookmarkedPage(page, clock())
+        firstAyah?.let(::requireAyah)
+        dao.toggleBookmarkedPage(bookmarkRow(Bookmark(page, clock(), firstAyah)))
     }
 
     override fun savedAyahs(): Flow<List<SavedAyah>> =
@@ -44,19 +45,20 @@ class RoomBookmarkRepository(
     }
 
     override fun recentPages(): Flow<List<RecentPage>> =
-        dao.observeRecentPages().map { rows -> rows.map { RecentPage(it.page, it.openedAt) } }
+        dao.observeRecentPages().map { rows -> rows.map(::toRecentPage) }
 
-    override suspend fun recordPageOpened(page: Int) {
+    override suspend fun recordPageOpened(page: Int, firstAyah: AyahRef?) {
         requirePage(page)
-        dao.recordPageOpened(page, clock(), RECENT_PAGE_LIMIT)
+        firstAyah?.let(::requireAyah)
+        dao.recordPageOpened(recentRow(RecentPage(page, clock(), firstAyah)), RECENT_PAGE_LIMIT)
     }
 
     override suspend fun exportJson(): String =
         exportFormat.write(
             BookmarkExport(
-                bookmarks = dao.bookmarkedPages().map { Bookmark(it.page, it.createdAt) },
+                bookmarks = dao.bookmarkedPages().map(::toBookmark),
                 savedAyahs = dao.savedAyahs().map(::toSavedAyah),
-                recentPages = dao.recentPages().map { RecentPage(it.page, it.openedAt) },
+                recentPages = dao.recentPages().map(::toRecentPage),
             ),
         )
 
@@ -66,9 +68,7 @@ class RoomBookmarkRepository(
         database.withTransaction {
             for (bookmark in imported.bookmarks) {
                 if (dao.countBookmarkedPage(bookmark.page) == 0) {
-                    dao.upsertBookmarkedPage(
-                        BookmarkedPageEntity(bookmark.page, bookmark.createdAt),
-                    )
+                    dao.upsertBookmarkedPage(bookmarkRow(bookmark))
                 }
             }
             for (saved in imported.savedAyahs) {
@@ -87,7 +87,7 @@ class RoomBookmarkRepository(
             for (recent in imported.recentPages) {
                 val existing = dao.recentPage(recent.page)
                 if (existing == null || existing.openedAt < recent.openedAt) {
-                    dao.upsertRecentPage(RecentPageEntity(recent.page, recent.openedAt))
+                    dao.upsertRecentPage(recentRow(recent))
                 }
             }
             dao.trimRecentPages(RECENT_PAGE_LIMIT)
@@ -96,6 +96,28 @@ class RoomBookmarkRepository(
 
     private fun toSavedAyah(row: SavedAyahEntity) =
         SavedAyah(AyahRef(row.surah, row.ayah), row.note, row.createdAt)
+
+    private fun toBookmark(row: BookmarkedPageEntity) =
+        Bookmark(row.page, row.createdAt, ayahOf(row.surah, row.ayah))
+
+    private fun toRecentPage(row: RecentPageEntity) =
+        RecentPage(row.page, row.openedAt, ayahOf(row.surah, row.ayah))
+
+    private fun bookmarkRow(bookmark: Bookmark) =
+        BookmarkedPageEntity(
+            page = bookmark.page,
+            createdAt = bookmark.createdAt,
+            surah = bookmark.firstAyah?.surah,
+            ayah = bookmark.firstAyah?.ayah,
+        )
+
+    private fun recentRow(recent: RecentPage) =
+        RecentPageEntity(
+            page = recent.page,
+            openedAt = recent.openedAt,
+            surah = recent.firstAyah?.surah,
+            ayah = recent.firstAyah?.ayah,
+        )
 
     private fun requirePage(page: Int) {
         require(page in FIRST_PAGE..LAST_PAGE) { "Page must be 1..604 but was $page." }
@@ -112,3 +134,7 @@ class RoomBookmarkRepository(
         const val LAST_SURAH = 114
     }
 }
+
+/** The ayah a row stores, or null for a row saved before ayahs were stored. */
+private fun ayahOf(surah: Int?, ayah: Int?): AyahRef? =
+    if (surah == null || ayah == null) null else AyahRef(surah, ayah)

@@ -10,14 +10,18 @@ import app.awn.quran.feature.recite.SpeechPreparation
 import app.awn.quran.tracker.AyahFinder
 import app.awn.quran.tracker.AyahMatch
 import app.awn.quran.tracker.TrackerInput
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -62,7 +66,8 @@ class VoiceSearchViewModel(
     private val speech: SpeechPreparation,
     private val openMicrophone: () -> StoppableInput,
     private val quranText: QuranTextRepository,
-    private val script: ScriptId,
+    /** The print on screen; a result's page is its page in this print. */
+    private val script: Flow<ScriptId>,
     private val isReciteActive: () -> Boolean,
     // The microphone read blocks its thread, so listening never runs on the main thread.
     private val listeningDispatcher: CoroutineDispatcher = Dispatchers.IO,
@@ -142,11 +147,21 @@ class VoiceSearchViewModel(
                 }
             }
             phase.compareAndSet(VoicePhase.Listening, VoicePhase.Finished)
+        } catch (problem: CancellationException) {
+            // Cancelling is not a failure. It is an IllegalStateException, so it must come first.
+            throw problem
         } catch (problem: IllegalStateException) {
             // Preparing failed (no model, or it could not load) or the speech process went away.
-            phase.compareAndSet(VoicePhase.GettingReady, VoicePhase.Failed)
-            phase.compareAndSet(VoicePhase.Listening, VoicePhase.Failed)
-            Log.w(LOG_TAG, "Voice search failed.", problem)
+            showFailure(problem)
+        } catch (problem: IllegalArgumentException) {
+            // The device refused the microphone settings.
+            showFailure(problem)
+        } catch (problem: SecurityException) {
+            // The microphone permission was refused or taken back.
+            showFailure(problem)
+        } catch (problem: IOException) {
+            // The speech files could not be read.
+            showFailure(problem)
         } finally {
             microphone?.stop()
             microphone = null
@@ -154,8 +169,15 @@ class VoiceSearchViewModel(
         }
     }
 
+    private fun showFailure(problem: Exception) {
+        phase.compareAndSet(VoicePhase.GettingReady, VoicePhase.Failed)
+        phase.compareAndSet(VoicePhase.Listening, VoicePhase.Failed)
+        Log.w(LOG_TAG, "Voice search failed.", problem)
+    }
+
     private suspend fun rowsFor(found: List<AyahMatch>): List<SearchRow> {
         if (found.isEmpty()) return emptyList()
+        val print = script.first()
         val names = quranText.chapters().associate { it.number to it.nameSimple }
         return found.map { match ->
             val ayah = AyahRef(match.surah, match.ayah)
@@ -163,7 +185,7 @@ class VoiceSearchViewModel(
             SearchRow(
                 hit = recitedHit(ayah, wordTexts, match.firstWord, match.lastWord),
                 surahName = names[match.surah].orEmpty(),
-                page = quranText.pageOf(ayah, script),
+                page = quranText.pageOf(ayah, print),
             )
         }
     }

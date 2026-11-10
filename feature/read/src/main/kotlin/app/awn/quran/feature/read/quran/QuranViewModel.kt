@@ -12,6 +12,8 @@ import app.awn.quran.core.data.ScriptId
 import app.awn.quran.core.data.TranslationId
 import app.awn.quran.core.data.TranslationInfo
 import app.awn.quran.core.data.WordKey
+import app.awn.quran.core.data.bookmarks.firstAyahStartingOn
+import app.awn.quran.core.data.bookmarks.savedPageIn
 import app.awn.quran.core.data.downloads.CatalogueModel
 import app.awn.quran.core.data.downloads.CatalogueRow
 import app.awn.quran.core.quranfont.AyahWord
@@ -256,10 +258,14 @@ class QuranViewModel(
     private val resumeTracker =
         ResumeTracker(
             viewModelScope,
-            save = { page -> dependencies.bookmarks.recordPageOpened(page) },
+            save = { page -> saveResumePage(page) },
         )
-    private val pageOfAyahCache = mutableMapOf<AyahRef, Int>()
+    // Keyed by print too: the same ayah is on another page in another print.
+    private val pageOfAyahCache = mutableMapOf<Pair<ScriptId, AyahRef>, Int>()
     private val pagesLoadingContent = mutableSetOf<Int>()
+
+    // Bumped on every reload. A text read before a reload holds the old settings, so it is dropped.
+    private var contentGeneration = 0
 
     // The Mushaf page reports a word tap and then the same tap as a page tap. The card of a problem
     // word opens only after its text is read, so without this the page tap would toggle the bars
@@ -309,8 +315,7 @@ class QuranViewModel(
                     if (!mutableState.value.isReciting) selectAyah(target.ayah)
                 }
                 null -> {
-                    val lastPage = dependencies.bookmarks.recentPages().first().firstOrNull()?.page
-                    showPage(lastPage ?: FIRST_PAGE, barsVisible = true)
+                    showPage(lastReadPageNow() ?: FIRST_PAGE, barsVisible = true)
                 }
             }
             revealBarsBriefly()
@@ -389,6 +394,12 @@ class QuranViewModel(
             movesPager = false,
             arrival = Arrival.Reading,
         )
+    }
+
+    /** Loads [page] again after its layout failed; the failed-page message offers this. */
+    fun retryLayout(page: Int) {
+        mutableState.update { it.copy(layouts = it.layouts - page) }
+        loadPage(page)
     }
 
     /** Starts loading the page, in the form the chosen view needs, unless it is loaded. */
@@ -560,7 +571,10 @@ class QuranViewModel(
 
     fun toggleBookmarkOfPage() {
         val page = mutableState.value.currentPage
-        viewModelScope.launch { dependencies.bookmarks.toggleBookmark(page) }
+        viewModelScope.launch {
+            val firstAyah = dependencies.quranText.firstAyahStartingOn(page, scriptNow())
+            dependencies.bookmarks.toggleBookmark(page, firstAyah)
+        }
     }
 
     /** Selects [ayah] on the page shown; selecting another ayah moves the selection and panel. */
@@ -931,6 +945,7 @@ class QuranViewModel(
     private fun loadContent(page: Int) {
         val state = mutableState.value
         if (state.contents[page] != null || !pagesLoadingContent.add(page)) return
+        val generation = contentGeneration
         viewModelScope.launch {
             val current = mutableState.value
             val content =
@@ -940,6 +955,8 @@ class QuranViewModel(
                     enabledTranslations = current.settings.translations,
                     chapters = current.chapters,
                 )
+            // A reload started meanwhile read the text with the new settings; this one is stale.
+            if (generation != contentGeneration) return@launch
             pagesLoadingContent.remove(page)
             mutableState.update { latest ->
                 latest.copy(contents = latest.contents + (page to content))
@@ -948,6 +965,8 @@ class QuranViewModel(
     }
 
     private fun reloadContents() {
+        contentGeneration++
+        pagesLoadingContent.clear()
         mutableState.update { it.copy(contents = emptyMap()) }
         if (mutableState.value.hasStarted) loadAroundPage(mutableState.value.currentPage)
     }
@@ -1226,14 +1245,30 @@ class QuranViewModel(
         }
     }
 
+    /** The bookmarked pages in the print on screen; a print change moves them with their ayah. */
     private suspend fun followBookmarks() {
-        dependencies.bookmarks
-            .bookmarks()
-            .map { bookmarks -> bookmarks.map { it.page }.toSet() }
+        val scripts = mutableState.map { it.settings.script }.distinctUntilChanged()
+        combine(dependencies.bookmarks.bookmarks(), scripts) { bookmarks, script ->
+                bookmarks
+                    .map { dependencies.quranText.savedPageIn(it.page, it.firstAyah, script) }
+                    .toSet()
+            }
             .collect { pages ->
                 bookmarkedPages = pages
                 mutableState.update { it.copy(isPageBookmarked = it.currentPage in pages) }
             }
+    }
+
+    /** Records the resume point: the page and the first ayah that starts on it in this print. */
+    private suspend fun saveResumePage(page: Int) {
+        val firstAyah = dependencies.quranText.firstAyahStartingOn(page, scriptNow())
+        dependencies.bookmarks.recordPageOpened(page, firstAyah)
+    }
+
+    /** The page read last, in the print on screen now; null when nothing was read yet. */
+    private suspend fun lastReadPageNow(): Int? {
+        val last = dependencies.bookmarks.recentPages().first().firstOrNull() ?: return null
+        return dependencies.quranText.savedPageIn(last.page, last.firstAyah, scriptNow())
     }
 
     private suspend fun followSavedAyahs() {
@@ -1302,8 +1337,12 @@ class QuranViewModel(
         return firstPage
     }
 
-    private suspend fun pageOfAyah(ayah: AyahRef): Int =
-        pageOfAyahCache.getOrPut(ayah) { dependencies.quranText.pageOf(ayah, scriptNow()) }
+    private suspend fun pageOfAyah(ayah: AyahRef): Int {
+        val script = scriptNow()
+        return pageOfAyahCache.getOrPut(script to ayah) {
+            dependencies.quranText.pageOf(ayah, script)
+        }
+    }
 
     private fun scriptNow(): ScriptId = mutableState.value.settings.script
 

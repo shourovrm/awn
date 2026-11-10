@@ -35,5 +35,20 @@ object AwnMigrations {
             }
         }
 
-    val all: List<Migration> = listOf(addPageBookmarksSavedAyahsAndRecentPages)
+    /**
+     * Stores the first ayah of each saved page next to its page number. The columns are nullable: a
+     * row saved before this version has no ayah, and the page number stays its only place.
+     */
+    val addFirstAyahToSavedPages =
+        object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `bookmarked_page` ADD COLUMN `surah` INTEGER")
+                db.execSQL("ALTER TABLE `bookmarked_page` ADD COLUMN `ayah` INTEGER")
+                db.execSQL("ALTER TABLE `recent_page` ADD COLUMN `surah` INTEGER")
+                db.execSQL("ALTER TABLE `recent_page` ADD COLUMN `ayah` INTEGER")
+            }
+        }
+
+    val all: List<Migration> =
+        listOf(addPageBookmarksSavedAyahsAndRecentPages, addFirstAyahToSavedPages)
 }

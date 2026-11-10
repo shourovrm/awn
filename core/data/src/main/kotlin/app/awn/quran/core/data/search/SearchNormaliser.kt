@@ -58,13 +58,14 @@ enum class DaggerAlefReading {
  *
  * Arabic: vowel signs, Quranic annotation marks and the tatweel (the stretching line) are dropped;
  * every alef form (with hamza above or below, with madda, or alef wasla) becomes a plain alef; alef
- * maqsura becomes ya, because the Uthmani text writes موسى where a keyboard writes موسي. The hamza
- * on a waw or ya seat becomes a bare hamza, and a bare hamza before an alef is dropped, so
- * ءَامَنُوا, آمنوا and امنوا agree and رَءُوف agrees with رؤوف. Uthmani letters that only the
- * Uthmani spelling has are read in [DaggerAlefReading] terms (see [normalise]). Latin: letters are
- * lower-cased and lose their accents, so "Rahman" finds "Raḥmān". Bangla keeps its vowel signs,
- * which are letters, but folds the spellings readers use interchangeably (see [BanglaSpelling]).
- * Other scripts pass through unchanged.
+ * maqsura becomes ya, because the Uthmani text writes موسى where a keyboard writes موسي. The
+ * Persian and Urdu keyboards type ی, ک, ہ and ھ for the Arabic letters, so those fold to ي, ك and
+ * ه. The hamza on a waw or ya seat becomes a bare hamza, and a bare hamza before an alef is
+ * dropped, so ءَامَنُوا, آمنوا and امنوا agree and رَءُوف agrees with رؤوف. Uthmani letters that
+ * only the Uthmani spelling has are read in [DaggerAlefReading] terms (see [normalise]). Latin:
+ * letters are lower-cased and lose their accents, so "Rahman" finds "Raḥmān". Bangla keeps its
+ * vowel signs, which are letters, but folds the spellings readers use interchangeably (see
+ * [BanglaSpelling]). Other scripts pass through unchanged.
  */
 object SearchNormaliser {
 
@@ -76,6 +77,11 @@ object SearchNormaliser {
     internal const val SPACE = ' '
     private val hamzaSeats = setOf('ؤ', 'ئ')
     private val alefForms = setOf('آ', 'أ', 'إ', 'ٱ', 'ٳ')
+    private const val KAF = 'ك'
+    private const val HEH = 'ه'
+
+    // Persian and Urdu letters that a keyboard types where the Arabic letter is meant.
+    private val persianLetterFolds = mapOf('ی' to YA, 'ک' to KAF, 'ہ' to HEH, 'ھ' to HEH)
 
     // Harakat and related signs, the dagger alef, and the Quranic annotation marks.
     private val markRanges = listOf('ً'..'ٟ', 'ٰ'..'ٰ', 'ۖ'..'ۭ', '࣓'..'ࣿ')
@@ -168,6 +174,7 @@ object SearchNormaliser {
             isIgnorableMark(character) -> Unit
             character in alefForms -> into.append(ALEF)
             character == ALEF_MAQSURA -> into.append(YA)
+            character in persianLetterFolds -> into.append(persianLetterFolds.getValue(character))
             character in hamzaSeats -> into.append(HAMZA)
             character in apostrophes -> Unit
             character in dashes || character.isWhitespace() -> into.append(SPACE)

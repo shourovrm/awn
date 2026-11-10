@@ -121,4 +121,17 @@ class SearchNormaliserTest {
 
         assertEquals("ٱللَّهِ", original.substring(range))
     }
+
+    @Test
+    fun persianAndUrduLettersFoldToTheArabicOnes() {
+        assertEquals("يكهه", SearchNormaliser.normalise("یکہھ"))
+    }
+
+    @Test
+    fun aPersianYaMatchesTheArabicYaInASearch() {
+        assertEquals(
+            SearchNormaliser.normalise("موسي"),
+            SearchNormaliser.normalise("موسی".replace('ى', 'ی')),
+        )
+    }
 }

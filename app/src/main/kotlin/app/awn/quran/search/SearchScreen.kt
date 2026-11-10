@@ -82,22 +82,9 @@ fun SearchScreen(
                 VoiceSearchPanel(voice.state, voice.speechModel, voice.actions, onOpen)
                 return@Column
             }
-            val rows = state.rows
-            if (rows != null || state.surahs.isNotEmpty()) {
-                if (rows != null) ResultCount(rows.size, state.isCloseMatch)
-                val ayahRows = rows.orEmpty()
-                LazyColumn(Modifier.fillMaxSize()) {
-                    items(state.surahs.size) { index ->
-                        val chapter = state.surahs[index]
-                        SurahResultRow(chapter) { onOpenSurah(chapter.number) }
-                    }
-                    items(ayahRows.size) { index ->
-                        ResultRow(ayahRows[index]) {
-                            onOpen(ayahRows[index].page, ayahRows[index].hit.ayah)
-                        }
-                    }
-                }
-            }
+            // Rows for an older query wait until the text has settled, so they never mismatch it.
+            val shown = state.takeIf { it.query == typedQuery } ?: return@Column
+            SearchResultsList(shown, onOpen, onOpenSurah)
         }
     }
 }
@@ -109,6 +96,44 @@ class VoiceSearchSlot(
     val actions: VoiceSearchActions,
     val onOpen: () -> Unit,
 )
+
+/** The surahs and ayahs of [shown], with the count, the cap note and the no-match line. */
+@Composable
+private fun SearchResultsList(
+    shown: SearchUiState,
+    onOpen: (page: Int, ayah: AyahRef?) -> Unit,
+    onOpenSurah: (surah: Int) -> Unit,
+) {
+    if (shown.rows == null && shown.surahs.isEmpty()) return
+    val rows = shown.rows.orEmpty()
+    if (rows.isEmpty() && shown.surahs.isEmpty()) {
+        Text(
+            text = stringResource(R.string.search_voice_no_match),
+            style = AwnTypography.small,
+            color = Awn.field.content,
+            modifier = Modifier.padding(AwnSpacing.screenMargin),
+        )
+        return
+    }
+    if (rows.isNotEmpty()) ResultCount(shown.matchCount, shown.isCloseMatch)
+    if (shown.matchCount > rows.size) {
+        Text(
+            text = stringResource(R.string.search_showing_first, rows.size),
+            style = AwnTypography.small,
+            color = Awn.field.content,
+            modifier = Modifier.padding(horizontal = AwnSpacing.screenMargin),
+        )
+    }
+    LazyColumn(Modifier.fillMaxSize()) {
+        items(shown.surahs.size) { index ->
+            val chapter = shown.surahs[index]
+            SurahResultRow(chapter) { onOpenSurah(chapter.number) }
+        }
+        items(rows.size) { index ->
+            ResultRow(rows[index]) { onOpen(rows[index].page, rows[index].hit.ayah) }
+        }
+    }
+}
 
 /** How many ayahs matched, and a line saying so when they are close matches only. */
 @Composable

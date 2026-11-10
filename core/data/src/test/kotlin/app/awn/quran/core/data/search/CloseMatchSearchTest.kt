@@ -2,6 +2,7 @@ package app.awn.quran.core.data.search
 
 import app.awn.quran.core.data.AyahRef
 import app.awn.quran.core.data.TranslationId
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -37,7 +38,8 @@ class CloseMatchSearchTest {
             ),
         )
 
-    private val search = TextSearch(loadTexts = { listOf(arabic, english) })
+    private val search =
+        TextSearch(loadTexts = { listOf(arabic, english) }, installedPacks = flowOf(emptyList()))
 
     @Test
     fun aMistypedWordFindsTheAyahsWithTheRealWord() = runBlocking {

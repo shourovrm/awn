@@ -7,6 +7,7 @@ import app.awn.quran.core.data.QuranTextRepository
 import app.awn.quran.core.data.SavedAyah
 import app.awn.quran.core.data.ScriptId
 import app.awn.quran.core.data.WordKey
+import app.awn.quran.core.data.bookmarks.savedPageIn
 
 /**
  * The print used for page numbers when the user's print has no page table (IndoPak not installed).
@@ -80,6 +81,10 @@ class IndexLoader(private val quranText: QuranTextRepository) {
             juzStartPages = juzPages,
         )
     }
+
+    /** The page a saved page is on in [script] now; a row saved with its first ayah follows it. */
+    suspend fun currentPage(page: Int, firstAyah: AyahRef?, script: ScriptId): Int =
+        quranText.savedPageIn(page, firstAyah, script)
 
     /** The surah that begins [page]'s text, used to name a bookmarked or resumed page. */
     suspend fun surahOnPage(page: Int, script: ScriptId): Int =

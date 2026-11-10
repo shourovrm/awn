@@ -69,6 +69,9 @@ internal fun DuasHomeScreen(
                             ),
                     )
                 }
+                item(key = "chips") {
+                    DuaFilterChips(selected = state.filter, onSelect = actions.onFilterChange)
+                }
                 if (state.query.isBlank()) {
                     browseItems(state, language, actions)
                 } else {
@@ -87,9 +90,6 @@ private fun LazyListScope.browseItems(
     val catalogue = state.catalogue ?: return
     val starters = starterDuas(catalogue, state.filter, state.progress)
     val rows = groupRows(catalogue, state.filter, state.progress)
-    item(key = "chips") {
-        DuaFilterChips(selected = state.filter, onSelect = actions.onFilterChange)
-    }
     if (rows.isEmpty()) {
         item(key = "empty") {
             Text(
@@ -163,6 +163,8 @@ private fun GroupRow(row: DuaGroupRow, language: String, onOpenGroup: (String) -
 }
 
 private fun LazyListScope.searchItems(state: DuasState, actions: DuasHomeActions) {
+    // The cards are still being read until they are all there; a search has nothing to say yet.
+    if (state.cards.isEmpty()) return
     val results = state.searchHits.mapNotNull { hit -> state.cards[hit.dua.id] }
     if (results.isEmpty()) {
         item(key = "no-results") { DuaSearchEmpty() }

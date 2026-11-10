@@ -6,6 +6,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import app.awn.quran.core.data.database.AwnDatabase
 import app.awn.quran.core.data.database.AwnMigrations
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -78,6 +79,31 @@ class MigrationTest {
                     "INSERT INTO saved_ayah (surah, ayah, note, createdAt) VALUES (1, 1, NULL, 1)",
                 )
                 migrated.execSQL("INSERT INTO recent_page (page, openedAt) VALUES (1, 1)")
+            }
+    }
+
+    @Test
+    fun versionTwoPagesGainNoAyahWhenMigratedToVersionThree() {
+        val databaseName = "migration-adds-first-ayah"
+        migrationHelper.createDatabase(databaseName, 2).use { oldDatabase ->
+            oldDatabase.execSQL("INSERT INTO bookmarked_page (page, createdAt) VALUES (5, 1)")
+            oldDatabase.execSQL("INSERT INTO recent_page (page, openedAt) VALUES (5, 1)")
+        }
+
+        migrationHelper
+            .runMigrationsAndValidate(databaseName, 3, true, *AwnMigrations.all.toTypedArray())
+            .use { migrated ->
+                migrated.query("SELECT page, surah, ayah FROM bookmarked_page").use { cursor ->
+                    cursor.moveToFirst()
+                    assertEquals(5, cursor.getInt(0))
+                    assertTrue(cursor.isNull(1))
+                    assertTrue(cursor.isNull(2))
+                }
+                migrated.query("SELECT surah, ayah FROM recent_page").use { cursor ->
+                    cursor.moveToFirst()
+                    assertTrue(cursor.isNull(0))
+                    assertTrue(cursor.isNull(1))
+                }
             }
     }
 }

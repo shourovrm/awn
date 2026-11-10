@@ -71,7 +71,6 @@ fun DuasScreen(
                     actions =
                         DuaCardsActions(
                             onBack = viewModel::closeDeck,
-                            onSearch = viewModel::closeDeck,
                             onToggleSaved = viewModel::toggleSaved,
                             onOpenMushaf = { dua ->
                                 scope.launch {

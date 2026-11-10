@@ -88,20 +88,22 @@ class IndexViewModel(
 
     private suspend fun toState(sources: Sources): IndexState {
         val script = sources.content.script
-        val lastPage = sources.recentPages.firstOrNull()?.page
+        val recentPages =
+            sources.recentPages.take(RECENT_PAGE_COUNT).map {
+                loader.currentPage(it.page, it.firstAyah, script)
+            }
+        val lastPage = recentPages.firstOrNull()
         val entries =
             sources.pageMarks.map {
-                BookmarkEntry.PageMark(it.page, it.createdAt, loader.surahOnPage(it.page, script))
+                val page = loader.currentPage(it.page, it.firstAyah, script)
+                BookmarkEntry.PageMark(page, it.createdAt, loader.surahOnPage(page, script))
             } + sources.savedAyahs.map { loader.toAyahMark(it, script) }
         return IndexState(
             content = sources.content,
             continueReading = loader.continueReading(lastPage, sources.content),
             lastPage = lastPage,
             lastSurah = lastPage?.let { loader.surahOnPage(it, script) },
-            recentPages =
-                sources.recentPages.take(RECENT_PAGE_COUNT).map {
-                    RecentRow(it.page, loader.surahOnPage(it.page, script))
-                },
+            recentPages = recentPages.map { RecentRow(it, loader.surahOnPage(it, script)) },
             bookmarks = sortBookmarks(entries, sources.preferences.sort),
             sort = sources.preferences.sort,
             showSurahNameMeaning = sources.preferences.showMeaning,

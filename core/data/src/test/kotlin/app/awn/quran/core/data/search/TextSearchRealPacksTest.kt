@@ -8,6 +8,7 @@ import app.awn.quran.core.data.realBundledPacksDirectory
 import app.awn.quran.core.data.realPackAssets
 import java.io.File
 import kotlin.system.measureTimeMillis
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -54,7 +55,7 @@ class TextSearchRealPacksTest {
         val texts = realTexts()
         var search: TextSearch? = null
         val loadMillis = measureTimeMillis {
-            search = TextSearch(texts::load).also { it.search("ab") }
+            search = TextSearch(texts::load, flowOf(emptyList())).also { it.search("ab") }
         }
         val engine = checkNotNull(search)
 
@@ -78,7 +79,7 @@ class TextSearchRealPacksTest {
     @Test
     fun closeMatchesForATypoAreFoundInTime() = runBlocking {
         val texts = realTexts()
-        val engine = TextSearch(texts::load)
+        val engine = TextSearch(texts::load, flowOf(emptyList()))
         engine.search("ab")
 
         for (typo in listOf("mercyy", "patiense", "الرحمنن")) {

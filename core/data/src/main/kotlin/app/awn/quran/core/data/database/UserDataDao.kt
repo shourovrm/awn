@@ -29,11 +29,11 @@ abstract class UserDataDao {
     abstract suspend fun deleteBookmarkedPage(page: Int)
 
     @Transaction
-    open suspend fun toggleBookmarkedPage(page: Int, now: Long) {
-        if (countBookmarkedPage(page) > 0) {
-            deleteBookmarkedPage(page)
+    open suspend fun toggleBookmarkedPage(bookmark: BookmarkedPageEntity) {
+        if (countBookmarkedPage(bookmark.page) > 0) {
+            deleteBookmarkedPage(bookmark.page)
         } else {
-            upsertBookmarkedPage(BookmarkedPageEntity(page, now))
+            upsertBookmarkedPage(bookmark)
         }
     }
 
@@ -72,8 +72,8 @@ abstract class UserDataDao {
     abstract suspend fun trimRecentPages(limit: Int)
 
     @Transaction
-    open suspend fun recordPageOpened(page: Int, now: Long, limit: Int) {
-        upsertRecentPage(RecentPageEntity(page, now))
+    open suspend fun recordPageOpened(recentPage: RecentPageEntity, limit: Int) {
+        upsertRecentPage(recentPage)
         trimRecentPages(limit)
     }
 }

@@ -1,8 +1,11 @@
 package app.awn.quran.core.data.search
 
 import app.awn.quran.core.data.AyahRef
+import app.awn.quran.core.data.InstalledPack
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -23,10 +26,13 @@ class SearchableTexts(
  * about 2 MB of text, so one `indexOf` per ayah is fast enough (see TextSearchPerformanceTest) and
  * no inverted index is built.
  *
- * [loadTexts] runs once, on the first search, and its result is kept for the life of the object.
+ * [loadTexts] runs on the first search and again whenever the installed translations change (see
+ * [loadIndex]); the index is kept in between.
  */
 class TextSearch(
     private val loadTexts: suspend () -> List<SearchableTexts>,
+    /** Emits the installed packs again after every install or removal. */
+    private val installedPacks: Flow<List<InstalledPack>>,
     private val computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : SearchRepository {
 
@@ -41,6 +47,7 @@ class TextSearch(
 
     private val loadLock = Mutex()
     private var index: List<IndexedTexts>? = null
+    private var indexedTranslations: Set<String> = emptySet()
 
     override suspend fun search(query: String): SearchResults =
         withContext(computeDispatcher) {
@@ -121,14 +128,25 @@ class TextSearch(
         return emptyList()
     }
 
+    /**
+     * The index, built again when the installed translations differ from the ones it was built
+     * from, so a translation installed or removed later is searched at once.
+     */
     private suspend fun loadIndex(): List<IndexedTexts> = loadLock.withLock {
-        index
-            ?: loadTexts()
-                .map { texts ->
-                    IndexedTexts(texts, texts.texts.map(SearchNormaliser::normalisedReadings))
-                }
-                .also { index = it }
+        val translations = installedTranslationIds()
+        index?.takeIf { translations == indexedTranslations } ?: buildIndex(translations)
     }
+
+    private suspend fun installedTranslationIds(): Set<String> =
+        installedPacks.first().filter { it.kind == TRANSLATION_KIND }.map { it.id }.toSet()
+
+    private suspend fun buildIndex(translations: Set<String>): List<IndexedTexts> =
+        loadTexts()
+            .map { IndexedTexts(it, it.texts.map(SearchNormaliser::normalisedReadings)) }
+            .also {
+                index = it
+                indexedTranslations = translations
+            }
 
     private fun collectHits(
         indexed: IndexedTexts,
@@ -141,7 +159,7 @@ class TextSearch(
             val isNewMatch =
                 ayah !in hitsByAyah &&
                     indexed.normalisedReadings[position].any { reading ->
-                        normalisedQueries.any { reading.contains(it) }
+                        normalisedQueries.any { occurrencesOf(reading, it).isNotEmpty() }
                     }
             if (isNewMatch) {
                 val original = indexed.texts.texts[position]
@@ -163,7 +181,9 @@ class TextSearch(
     private fun markedRanges(original: String, normalisedQueries: List<String>): List<IntRange> {
         for (reading in DaggerAlefReading.entries) {
             val positioned = SearchNormaliser.normaliseWithPositions(original, reading)
-            val query = normalisedQueries.firstOrNull { positioned.text.contains(it) } ?: continue
+            val query =
+                normalisedQueries.firstOrNull { occurrencesOf(positioned.text, it).isNotEmpty() }
+                    ?: continue
             return rangesOf(original, positioned, query)
         }
         return emptyList()
@@ -173,20 +193,13 @@ class TextSearch(
         original: String,
         positioned: NormalisedText,
         normalisedQuery: String,
-    ): List<IntRange> {
-        val ranges = mutableListOf<IntRange>()
-        var from = 0
-        while (true) {
-            val start = positioned.text.indexOf(normalisedQuery, from)
-            if (start < 0) break
-            val end = start + normalisedQuery.length
-            ranges += positioned.originalRange(original, start, end)
-            from = end
+    ): List<IntRange> =
+        occurrencesOf(positioned.text, normalisedQuery).map { start ->
+            positioned.originalRange(original, start, start + normalisedQuery.length)
         }
-        return ranges
-    }
 
     private companion object {
         const val MINIMUM_QUERY_LENGTH = 2
+        const val TRANSLATION_KIND = "translation"
     }
 }

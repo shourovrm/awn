@@ -173,7 +173,6 @@ private fun TopicCards(
         actions =
             DuaCardsActions(
                 onBack = viewModel::closeDeck,
-                onSearch = viewModel::closeDeck,
                 onToggleSaved = viewModel::toggleSaved,
                 onOpenMushaf = { card ->
                     scope.launch {

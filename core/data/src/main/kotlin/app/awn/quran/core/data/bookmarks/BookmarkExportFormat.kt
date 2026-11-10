@@ -17,9 +17,11 @@ data class BookmarkExport(
 
 /**
  * Reads and writes the export document:
- * `{"format_version":1,"bookmarks":[{"page":5,"created_at":1}],"saved_ayahs":[{"surah":2,"ayah":255,
- * "note":null,"created_at":1}],"recent_pages":[{"page":5,"opened_at":1}]}`. Timestamps are epoch
- * milliseconds.
+ * `{"format_version":1,"bookmarks":[{"page":5,"created_at":1,"surah":2,"ayah":142}],
+ * "saved_ayahs":[{"surah":2,"ayah":255,"note":null,"created_at":1}],
+ * "recent_pages":[{"page":5,"opened_at":1,"surah":2,"ayah":142}]}`. Timestamps are epoch
+ * milliseconds. The `surah` and `ayah` of a page are its first ayah, both null or both present; a
+ * file without them (older exports) reads as pages with no ayah.
  */
 class BookmarkExportFormat {
 
@@ -30,7 +32,10 @@ class BookmarkExportFormat {
             KEY_BOOKMARKS,
             JSONArray(
                 export.bookmarks.map {
-                    JSONObject().put(KEY_PAGE, it.page).put(KEY_CREATED_AT, it.createdAt)
+                    JSONObject()
+                        .put(KEY_PAGE, it.page)
+                        .put(KEY_CREATED_AT, it.createdAt)
+                        .putFirstAyah(it.firstAyah)
                 },
             ),
         )
@@ -50,7 +55,10 @@ class BookmarkExportFormat {
             KEY_RECENT_PAGES,
             JSONArray(
                 export.recentPages.map {
-                    JSONObject().put(KEY_PAGE, it.page).put(KEY_OPENED_AT, it.openedAt)
+                    JSONObject()
+                        .put(KEY_PAGE, it.page)
+                        .put(KEY_OPENED_AT, it.openedAt)
+                        .putFirstAyah(it.firstAyah)
                 },
             ),
         )
@@ -79,21 +87,33 @@ class BookmarkExportFormat {
     }
 
     private fun readBookmarks(rows: JSONArray): List<Bookmark> =
-        objectsOf(rows).map { Bookmark(readPage(it), it.getLong(KEY_CREATED_AT)) }
+        objectsOf(rows).map {
+            Bookmark(readPage(it), it.getLong(KEY_CREATED_AT), readFirstAyah(it))
+        }
 
     private fun readSavedAyahs(rows: JSONArray): List<SavedAyah> =
         objectsOf(rows).map {
-            val surah = it.getInt(KEY_SURAH)
-            val ayah = it.getInt(KEY_AYAH)
-            require(surah in 1..LAST_SURAH && ayah >= 1) {
-                "The bookmark file holds an invalid ayah $surah:$ayah."
-            }
             val note = if (it.isNull(KEY_NOTE)) null else it.getString(KEY_NOTE)
-            SavedAyah(AyahRef(surah, ayah), note, it.getLong(KEY_CREATED_AT))
+            SavedAyah(readAyah(it), note, it.getLong(KEY_CREATED_AT))
         }
 
     private fun readRecentPages(rows: JSONArray): List<RecentPage> =
-        objectsOf(rows).map { RecentPage(readPage(it), it.getLong(KEY_OPENED_AT)) }
+        objectsOf(rows).map {
+            RecentPage(readPage(it), it.getLong(KEY_OPENED_AT), readFirstAyah(it))
+        }
+
+    /** The first ayah of a page row, or null when the row has none. */
+    private fun readFirstAyah(row: JSONObject): AyahRef? =
+        if (row.isNull(KEY_SURAH) || row.isNull(KEY_AYAH)) null else readAyah(row)
+
+    private fun readAyah(row: JSONObject): AyahRef {
+        val surah = row.getInt(KEY_SURAH)
+        val ayah = row.getInt(KEY_AYAH)
+        require(surah in 1..LAST_SURAH && ayah >= 1) {
+            "The bookmark file holds an invalid ayah $surah:$ayah."
+        }
+        return AyahRef(surah, ayah)
+    }
 
     private fun readPage(row: JSONObject): Int {
         val page = row.getInt(KEY_PAGE)
@@ -103,6 +123,9 @@ class BookmarkExportFormat {
 
     private fun objectsOf(rows: JSONArray): List<JSONObject> =
         (0 until rows.length()).map { rows.getJSONObject(it) }
+
+    private fun JSONObject.putFirstAyah(ayah: AyahRef?): JSONObject =
+        put(KEY_SURAH, ayah?.surah ?: JSONObject.NULL).put(KEY_AYAH, ayah?.ayah ?: JSONObject.NULL)
 
     private companion object {
         const val FORMAT_VERSION = 1

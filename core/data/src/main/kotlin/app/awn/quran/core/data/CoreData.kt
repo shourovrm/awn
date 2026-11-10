@@ -63,6 +63,15 @@ class CoreData(
     val translations: TranslationRepository =
         SqliteTranslationRepository(catalog, storage, databases)
 
+    private fun quranTextRecord() =
+        requireNotNull(catalog.findPack(QURAN_TEXT_PACK_ID)) {
+            "scripts.json has no '$QURAN_TEXT_PACK_ID' entry."
+        }
+
+    val reciters: ReciterRepository = PackReciterRepository(catalog, storage, databases)
+
+    val packs: PackRepository = FilePackRepository(catalog, storage, databases)
+
     /** Searches the Arabic text and the installed translations; reads them on the first query. */
     val search: SearchRepository =
         TextSearch(
@@ -73,16 +82,8 @@ class CoreData(
                     storage = storage,
                     databases = databases,
                 )::load,
+            installedPacks = packs.installed(),
         )
-
-    private fun quranTextRecord() =
-        requireNotNull(catalog.findPack(QURAN_TEXT_PACK_ID)) {
-            "scripts.json has no '$QURAN_TEXT_PACK_ID' entry."
-        }
-
-    val reciters: ReciterRepository = PackReciterRepository(catalog, storage, databases)
-
-    val packs: PackRepository = FilePackRepository(catalog, storage, databases)
 
     private val wantedPacks = SharedPreferencesWantedPackStore(applicationContext)
 

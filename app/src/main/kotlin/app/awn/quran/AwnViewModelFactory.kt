@@ -4,7 +4,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import app.awn.quran.index.FALLBACK_INDEX_SCRIPT
 import app.awn.quran.index.IndexLoader
 import app.awn.quran.index.IndexViewModel
 import app.awn.quran.search.SearchViewModel
@@ -33,14 +32,14 @@ class AwnViewModelFactory(private val services: AwnServices) : ViewModelProvider
                     SearchViewModel(
                         search = services.coreData.search,
                         quranText = services.coreData.quranText,
-                        script = FALLBACK_INDEX_SCRIPT,
+                        script = services.readDependencies.settingsStore.settings.map { it.script },
                     )
                 VoiceSearchViewModel::class.java ->
                     VoiceSearchViewModel(
                         speech = services.speechPreparation,
                         openMicrophone = services::openVoiceSearchMicrophone,
                         quranText = services.coreData.quranText,
-                        script = FALLBACK_INDEX_SCRIPT,
+                        script = services.readDependencies.settingsStore.settings.map { it.script },
                         isReciteActive = { services.recite.isActive.value },
                     )
                 SettingsViewModel::class.java -> SettingsViewModel(services)

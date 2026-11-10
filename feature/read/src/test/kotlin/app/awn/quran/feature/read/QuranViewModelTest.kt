@@ -419,7 +419,7 @@ class QuranViewModelTest {
 
     @Test
     fun openingATargetDoesNotMoveTheResumePointUntilTheReaderStays() = runTest {
-        fixture.bookmarks.recordPageOpened(1)
+        fixture.bookmarks.recordPageOpened(1, null)
 
         viewModel.open(QuranTarget.Page(2))
         advanceTimeBy(RESUME_DEBOUNCE_MS - 1)
@@ -431,7 +431,7 @@ class QuranViewModelTest {
 
     @Test
     fun leavingAfterALookupKeepsTheOldResumePoint() = runTest {
-        fixture.bookmarks.recordPageOpened(1)
+        fixture.bookmarks.recordPageOpened(1, null)
 
         viewModel.setScreenActive(true)
         viewModel.open(QuranTarget.Ayah(AyahRef(2, 1)))
@@ -444,7 +444,7 @@ class QuranViewModelTest {
 
     @Test
     fun goToPageIsALookupToo() = runTest {
-        fixture.bookmarks.recordPageOpened(1)
+        fixture.bookmarks.recordPageOpened(1, null)
         viewModel.open(QuranTarget.Page(1))
         advanceTimeBy(RESUME_DEBOUNCE_MS + 1)
 
