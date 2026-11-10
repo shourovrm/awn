@@ -71,10 +71,10 @@ class ExoAudioPlayer(
         }
     }
 
-    override suspend fun playWord(reciterId: String, ayah: AyahRef, position: Int) {
+    override suspend fun playWords(reciterId: String, ayah: AyahRef, first: Int, last: Int) {
         withContext(Dispatchers.Main.immediate) {
             ensureServiceRunning()
-            controller.playWord(reciterId, ayah, position)
+            controller.playWords(reciterId, ayah, first, last)
         }
     }
 

@@ -3,6 +3,7 @@ package app.awn.quran.feature.recite
 import app.awn.quran.core.data.AyahRef
 import app.awn.quran.core.data.WordKey
 import app.awn.quran.player.AudioPlayer
+import app.awn.quran.player.playWord
 import app.awn.quran.tracker.DurationCheck
 import app.awn.quran.tracker.DurationVerdict
 import app.awn.quran.tracker.TrackerEvent

@@ -23,7 +23,15 @@ class FakeAudioPlayer : AudioPlayer {
 
     val currentState = MutableStateFlow<PlaybackState>(PlaybackState.Idle)
     val playCalls = mutableListOf<Triple<String, AyahRef, AyahRef?>>()
-    val wordCalls = mutableListOf<Triple<String, AyahRef, Int>>()
+    val wordRangeCalls = mutableListOf<Triple<String, AyahRef, IntRange>>()
+
+    /** The calls that played a single word, as (reciter, ayah, word position). */
+    val wordCalls: List<Triple<String, AyahRef, Int>>
+        get() =
+            wordRangeCalls
+                .filter { (_, _, words) -> words.first == words.last }
+                .map { (reciter, ayah, words) -> Triple(reciter, ayah, words.first) }
+
     var nextCalls = 0
         private set
 
@@ -48,9 +56,9 @@ class FakeAudioPlayer : AudioPlayer {
         currentState.value = PlaybackState.Playing(reciterId, from, null, 0L, null)
     }
 
-    override suspend fun playWord(reciterId: String, ayah: AyahRef, position: Int) {
-        wordCalls += Triple(reciterId, ayah, position)
-        currentState.value = PlaybackState.Playing(reciterId, ayah, position, 0L, null)
+    override suspend fun playWords(reciterId: String, ayah: AyahRef, first: Int, last: Int) {
+        wordRangeCalls += Triple(reciterId, ayah, first..last)
+        currentState.value = PlaybackState.Playing(reciterId, ayah, first, 0L, null)
     }
 
     override fun pause() {

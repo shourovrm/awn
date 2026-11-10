@@ -172,7 +172,23 @@ class DownloadingAudioPlayerTest {
         downloads.gate?.complete(Unit)
         runCurrent()
 
-        assertEquals(listOf(Triple("alafasy", AyahRef(1, 2), 1)), inner.wordCalls)
+        assertEquals(listOf(Triple("alafasy", AyahRef(1, 2), 1..1)), inner.wordRangeCalls)
+        assertTrue(inner.playCalls.isEmpty())
+    }
+
+    @Test
+    fun aStretchOfWordsTappedWhileTheRangeDownloadsReplacesTheRange() = runTest {
+        val player = player()
+        downloads.gate = CompletableDeferred()
+        player.play("alafasy", AyahRef(1, 2), AyahRef(1, 3))
+        runCurrent()
+
+        player.playWords("alafasy", AyahRef(1, 2), 1, 2)
+        runCurrent()
+        downloads.gate?.complete(Unit)
+        runCurrent()
+
+        assertEquals(listOf(Triple("alafasy", AyahRef(1, 2), 1..2)), inner.wordRangeCalls)
         assertTrue(inner.playCalls.isEmpty())
     }
 

@@ -8,6 +8,7 @@ import app.awn.quran.core.data.downloads.CatalogueRow
 import app.awn.quran.core.data.downloads.PackTransfer
 import app.awn.quran.core.data.wordReciterIdFor
 import app.awn.quran.feature.read.ReadDependencies
+import app.awn.quran.player.playWord
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine

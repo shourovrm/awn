@@ -77,12 +77,12 @@ class DownloadingAudioPlayer(
         player.stop()
     }
 
-    /** A single word replaces a range that is still downloading or waiting for the answer. */
-    override suspend fun playWord(reciterId: String, ayah: AyahRef, position: Int) {
+    /** A word or words replace a range that is still downloading or waiting for the answer. */
+    override suspend fun playWords(reciterId: String, ayah: AyahRef, first: Int, last: Int) {
         requestJob?.cancel()
         requestJob = null
         overlay.value = null
-        player.playWord(reciterId, ayah, position)
+        player.playWords(reciterId, ayah, first, last)
     }
 
     override fun cancelPending() {

@@ -117,9 +117,11 @@ interface AudioPlayer {
     suspend fun play(reciterId: String, from: AyahRef, to: AyahRef?)
 
     /**
-     * Plays only the word at [position] (1-based) of [ayah]; needs word timings for the reciter.
+     * Plays from the start of word [first] to the end of word [last] (1-based, both included) of
+     * [ayah], cut from the reciter's recitation of that ayah. Needs word timings for the reciter;
+     * moves to [PlaybackState.Error] when a word has no timing or the audio cannot be found.
      */
-    suspend fun playWord(reciterId: String, ayah: AyahRef, position: Int)
+    suspend fun playWords(reciterId: String, ayah: AyahRef, first: Int, last: Int)
 
     fun pause()
 
@@ -175,3 +177,12 @@ interface AudioPlayer {
 }
 
 private val NoDownloadPrompt: StateFlow<DownloadPrompt?> = MutableStateFlow(null)
+
+/**
+ * Plays only the word at [position] (1-based) of [ayah]; needs word timings for the reciter.
+ *
+ * An extension rather than an interface default, so a wrapper that delegates with `by` cannot skip
+ * its own [AudioPlayer.playWords].
+ */
+suspend fun AudioPlayer.playWord(reciterId: String, ayah: AyahRef, position: Int) =
+    playWords(reciterId, ayah, position, position)
