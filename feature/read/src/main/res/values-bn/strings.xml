@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-  <string name="page_unavailable">পৃষ্ঠাটি দেখানো যাচ্ছে না</string>
+  <string name="page_unavailable">এই পৃষ্ঠা দেখানো যাচ্ছে না</string>
   <string name="page_try_again">আবার চেষ্টা করুন</string>
 
   <string name="bar_index">সূচি</string>
@@ -92,9 +92,9 @@
   <string name="value_off">বন্ধ</string>
   <string name="value_none">নেই</string>
   <string name="pack_list_translations">অনুবাদ</string>
-  <string name="pack_list_tafsir">তাফসীর</string>
-  <string name="layer_tafsir">তাফসীর</string>
-  <string name="setting_tafsir">তাফসীর</string>
+  <string name="pack_list_tafsir">তাফসির</string>
+  <string name="layer_tafsir">তাফসির</string>
+  <string name="setting_tafsir">তাফসির</string>
   <string name="tafsir_less">কম</string>
   <string name="pack_list_transliteration">উচ্চারণ</string>
   <string name="pack_list_word_by_word">শব্দে শব্দে</string>
@@ -103,10 +103,10 @@
   <string name="pack_list_lesson_sounds">পাঠের শব্দ</string>
   <string name="reading_group_mushaf">মুসহাফ</string>
   <string name="setting_surah_name_meaning">সূরার নামের অর্থ</string>
-  <string name="pack_list_word_roots">শব্দের মূল</string>
-  <string name="word_card_root">মূল</string>
+  <string name="pack_list_word_roots">শব্দমূল</string>
+  <string name="word_card_root">মূল ধাতু</string>
   <plurals name="word_card_root_words">
-    <item quantity="one">এই মূল থেকে %1$d টি শব্দ</item>
-    <item quantity="other">এই মূল থেকে %1$d টি শব্দ</item>
+    <item quantity="one">এই মূল ধাতুর %1$dটি শব্দ</item>
+    <item quantity="other">এই মূল ধাতুর %1$dটি শব্দ</item>
   </plurals>
 </resources>

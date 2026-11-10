@@ -158,7 +158,7 @@
     <item quantity="one">%dটি আয়াত বাকি</item>
     <item quantity="other">%dটি আয়াত বাকি</item>
   </plurals>
-  <string name="course_session_length">দিনে নতুন শব্দ</string>
+  <string name="course_session_length">প্রতিদিন নতুন শব্দ</string>
   <string name="course_change_choices">অক্ষর ও প্রতিদিনের সময়</string>
   <string name="course_sources">সূত্র</string>
   <string name="course_meanings_title">শব্দের অর্থ</string>
@@ -173,7 +173,7 @@
   <string name="first_letters_yes_detail">শব্দ দিয়ে শুরু</string>
   <string name="first_letters_no">এখনো না</string>
   <string name="first_letters_no_detail">অক্ষরের পাঠ দিয়ে শুরু</string>
-  <string name="first_time_heading">দিনে নতুন শব্দ</string>
+  <string name="first_time_heading">প্রতিদিন নতুন শব্দ</string>
   <plurals name="first_new_words">
     <item quantity="one">%dটি নতুন শব্দ</item>
     <item quantity="other">%dটি নতুন শব্দ</item>
@@ -226,8 +226,8 @@
   <string name="figure_to_review">ঝালাই বাকি</string>
   <string name="figure_new">নতুন</string>
   <string name="figure_minutes">মিনিট</string>
-  <string name="figure_reviewed">ঝালাই করা</string>
-  <string name="figure_came_back">ফিরেছে</string>
+  <string name="figure_reviewed">ঝালানো হয়েছে</string>
+  <string name="figure_came_back">আবার এসেছে</string>
   <plurals name="end_learn_more">
     <item quantity="one">আরও %dটি শিখুন</item>
     <item quantity="other">আরও %dটি শিখুন</item>
@@ -343,8 +343,8 @@
   <string name="unit_done_numbered">শেষ হলো পাঠ %d</string>
   <string name="unit_checks_right">ঠিক: %2$dটির মধ্যে %1$dটি</string>
   <string name="unit_checks_left_title">এখনও শেষ হয়নি</string>
-  <string name="unit_checks_left">উত্তর দেওয়া হয়নি: %1$s</string>
-  <string name="unit_back_to_check">প্রশ্ন %1$d-এ ফিরুন</string>
+  <string name="unit_checks_left">যেসব প্রশ্নের উত্তর বাকি: %1$s</string>
+  <string name="unit_back_to_check">%1$d নম্বর প্রশ্নে ফিরে যান</string>
   <string name="unit_next_in">%s-এ এরপর</string>
   <string name="unit_numbered_title">%1$d · %2$s</string>
   <string name="unit_next">পরের পাঠ</string>
@@ -424,7 +424,7 @@
   <string name="progress_chart_you_label">আপনি</string>
   <string name="progress_chart_percent">%1$.1f%%</string>
   <string name="practice_tap_to_hear">আবার শুনতে ট্যাপ করুন</string>
-  <string name="lesson_cannot_play">এখন চালানো যাচ্ছে না</string>
+  <string name="lesson_cannot_play">এখন এটি চালানো যাবে না</string>
   <string name="level_complete_badge">লেভেল</string>
   <string name="level_complete_title">লেভেল %1$d শেষ</string>
   <string name="level_complete_text">আলহামদুলিল্লাহ। কুরআনে সবচেয়ে বেশি আসা %1$sটি শব্দ আপনি শিখেছেন।</string>
@@ -439,20 +439,20 @@
     <item quantity="other">%1$dটি আয়াত</item>
   </plurals>
   <plurals name="word_ayahs_filtered">
-    <item quantity="one">%2$dটির মধ্যে %1$dটি আয়াত</item>
-    <item quantity="other">%2$dটির মধ্যে %1$dটি আয়াত</item>
+    <item quantity="one">%2$dটি আয়াতের মধ্যে %1$dটি</item>
+    <item quantity="other">%2$dটি আয়াতের মধ্যে %1$dটি</item>
   </plurals>
-  <string name="root_title">মূল</string>
-  <string name="root_label">মূল</string>
+  <string name="root_title">মূল ধাতু</string>
+  <string name="root_label">মূল ধাতু</string>
   <plurals name="root_quran_words">
-    <item quantity="one">কুরআনে %1$d টি শব্দ</item>
-    <item quantity="other">কুরআনে %1$d টি শব্দ</item>
+    <item quantity="one">কুরআনে %1$dটি শব্দ</item>
+    <item quantity="other">কুরআনে %1$dটি শব্দ</item>
   </plurals>
-  <string name="root_known_count">আপনি %2$d টির মধ্যে %1$d টি জানেন</string>
+  <string name="root_known_count">মোট %2$dটির মধ্যে %1$dটি জানেন</string>
   <plurals name="root_learn_new">
-    <item quantity="one">নতুন %1$d টি শিখুন</item>
-    <item quantity="other">নতুন %1$d টি শিখুন</item>
+    <item quantity="one">নতুন %1$dটি শিখুন</item>
+    <item quantity="other">নতুন %1$dটি শিখুন</item>
   </plurals>
   <string name="root_chip_new">নতুন</string>
-  <string name="new_word_same_root">যে শব্দগুলো আপনি জানেন, তাদের একই মূল</string>
+  <string name="new_word_same_root">আপনার জানা শব্দগুলোর একই মূল ধাতু</string>
 </resources>

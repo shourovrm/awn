@@ -4,12 +4,12 @@
   <string name="recite_stop">থামান</string>
   <string name="recite_strictness">কঠোরতা</string>
 
-  <string name="recite_status_no_text">কুরআনের লেখা খোলা যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।</string>
-  <string name="recite_status_no_microphone">মাইক্রোফোন ব্যবহার করা যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।</string>
-  <string name="recite_status_no_recitation_files">তিলাওয়াত যাচাই এখনও প্রস্তুত হয়নি। একটু পরে আবার চেষ্টা করুন।</string>
-  <string name="recite_status_grade_not_saved">সংরক্ষণ করা যায়নি। আবার ট্যাপ করুন।</string>
+  <string name="recite_status_no_text">কুরআনের লেখা পড়া যাচ্ছে না। একটু পর আবার চেষ্টা করুন।</string>
+  <string name="recite_status_no_microphone">মাইক্রোফোন ব্যবহার করা যাচ্ছে না। একটু পর আবার চেষ্টা করুন।</string>
+  <string name="recite_status_no_recitation_files">তিলাওয়াত যাচাইয়ের ব্যবস্থা প্রস্তুত নয়। একটু পর আবার চেষ্টা করুন।</string>
+  <string name="recite_status_grade_not_saved">সংরক্ষণ হয়নি। আবার ট্যাপ করুন।</string>
   <string name="recite_status_listening">শুনছি</string>
-  <string name="recite_status_start_on_screen">স্ক্রিনের আয়াত থেকে শুরু করুন</string>
+  <string name="recite_status_start_on_screen">স্ক্রিনে থাকা আয়াত থেকে শুরু করুন</string>
   <string name="recite_status_skipped">বাদ পড়েছে: আয়াত %1$d, শব্দ %2$d</string>
   <string name="recite_status_inserted">বাড়তি শব্দ: আয়াত %1$d, শব্দ %2$d-এর পরে</string>
   <string name="recite_status_anchored">জায়গা পেয়েছি: আয়াত %1$d, শব্দ %2$d</string>
@@ -49,7 +49,7 @@
 
   <string name="recite_close">বন্ধ করুন</string>
   <string name="recite_hide_words">শব্দ লুকান</string>
-  <string name="recite_strictness_lenient">নমনীয়</string>
+  <string name="recite_strictness_lenient">শিথিল</string>
   <string name="recite_strictness_normal">স্বাভাবিক</string>
   <string name="recite_strictness_strict">কঠোর</string>
   <string name="recite_status_preparing">প্রস্তুত হচ্ছে…</string>
