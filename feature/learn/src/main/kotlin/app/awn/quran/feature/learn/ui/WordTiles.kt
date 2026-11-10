@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import app.awn.quran.core.data.AyahRef
 import app.awn.quran.core.data.WordKey
+import app.awn.quran.core.quranfont.QuranAyahText
 import app.awn.quran.core.quranfont.QuranWordText
 import app.awn.quran.core.quranfont.ShrinkToFit
 import app.awn.quran.core.ui.components.AwnButton
@@ -64,9 +65,9 @@ import kotlinx.coroutines.launch
 val LocalOpenAyah = compositionLocalOf<((AyahRef) -> Unit)?> { null }
 
 /**
- * Quran words two to a row, each with its caption and the surah it comes from. A tap plays the word
- * with the user's reciter; Play all plays them in order. The tile of the word playing is filled, so
- * the reader can follow along.
+ * Quran words two to a row, or a phrase alone on its row, each with its caption and the surah it
+ * comes from. A tap plays the word with the user's reciter; Play all plays them in order. The tile
+ * of the word playing is filled, so the reader can follow along.
  */
 @Composable
 internal fun WordTiles(block: LessonBlock.Words) {
@@ -84,7 +85,7 @@ internal fun WordTiles(block: LessonBlock.Words) {
         Unit
     }
     Column(verticalArrangement = Arrangement.spacedBy(AwnSpacing.small)) {
-        block.items.chunked(TILES_PER_ROW).forEach { row ->
+        tileRows(block.items).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(AwnSpacing.small)) {
                 row.forEach { tile ->
                     WordTileView(
@@ -92,10 +93,14 @@ internal fun WordTiles(block: LessonBlock.Words) {
                         mark = block.mark,
                         isPlaying = playing in tile.keys,
                         onPlay = { play(tile.keys) },
-                        modifier = Modifier.weight(1f),
+                        modifier =
+                            if (tile.isWide) Modifier.fillMaxWidth() else Modifier.weight(1f),
                     )
                 }
-                repeat(TILES_PER_ROW - row.size) { Spacer(Modifier.weight(1f)) }
+                // A wide tile fills its row by itself, so there is no empty half to fill.
+                if (row.none(WordTile::isWide)) {
+                    repeat(TILES_PER_ROW - row.size) { Spacer(Modifier.weight(1f)) }
+                }
             }
         }
         AwnButton(
@@ -124,7 +129,8 @@ private fun WordTileView(
                 .clip(AwnShapes.control)
                 .background(background)
                 .clickable(role = Role.Button, onClick = onPlay)
-                .padding(AwnSpacing.small),
+                .padding(AwnSpacing.small)
+                .testTag(WORD_TILE_TAG),
     ) {
         Icon(
             painter = painterResource(R.drawable.ic_learn_play),
@@ -156,20 +162,35 @@ private fun WordTileView(
 @Composable
 private fun MarkedWord(tile: WordTile, markColor: Color, content: Color) {
     if (tile.letters.isEmpty()) {
-        PrintedTileWords(tile.keys, content)
+        PrintedTileWords(tile, content)
     } else {
         MarkedLettersWord(tile, markColor, content)
     }
 }
 
-/** Two words on one line are too wide for a tile at full size, so the pair shrinks, not wraps. */
+/**
+ * Two words on one line are too wide for a tile at full size, so the pair shrinks, not wraps. A
+ * phrase keeps its full size and wraps onto a second line, as the words of a Mushaf line do.
+ */
 @Composable
-private fun PrintedTileWords(keys: List<WordKey>, content: Color) {
+private fun PrintedTileWords(tile: WordTile, content: Color) {
     val style = AwnTypography.quran.copy(fontSize = AwnTypography.quran.fontSize * WORD_SCALE)
-    ShrinkToFit {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-            Row(horizontalArrangement = Arrangement.spacedBy(AwnSpacing.small)) {
-                keys.forEach { key -> QuranWordText(key = key, style = style, color = content) }
+    if (tile.isWide) {
+        QuranAyahText(
+            ayah = tile.ayah,
+            wordRange = tile.keys.first().wordPosition..tile.keys.last().wordPosition,
+            showEndMarker = false,
+            style = style,
+            color = content,
+        )
+    } else {
+        ShrinkToFit {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                Row(horizontalArrangement = Arrangement.spacedBy(AwnSpacing.small)) {
+                    tile.keys.forEach { key ->
+                        QuranWordText(key = key, style = style, color = content)
+                    }
+                }
             }
         }
     }
@@ -186,20 +207,27 @@ private fun MarkedLettersWord(tile: WordTile, markColor: Color, content: Color) 
         }
     val styled = remember(words, tile.letters, markColor) { colourLetters(words, tile, markColor) }
     val largestSize = AwnTypography.quran.fontSize * WORD_SCALE
-    // Two words on one line are too wide for a tile at the full size; they shrink rather than wrap,
-    // because a wrapped pair reads as two separate examples. softWrap is off because a word that
-    // does not fit would otherwise break between letters and maxLines would hide the rest.
-    BasicText(
-        text = styled,
-        style = wordTileTextStyle(environment?.arabic?.fontFamily, largestSize, content),
-        maxLines = 1,
-        softWrap = false,
-        autoSize =
-            TextAutoSize.StepBased(
-                minFontSize = AwnTypography.lead.fontSize,
-                maxFontSize = largestSize,
-            ),
-    )
+    val style = wordTileTextStyle(environment?.arabic?.fontFamily, largestSize, content)
+    if (tile.isWide) {
+        // A phrase keeps the full size and wraps onto a second line; the tile grows to hold it.
+        BasicText(text = styled, style = style)
+    } else {
+        // Two words on one line are too wide for a tile at the full size; they shrink rather than
+        // wrap, because a wrapped pair reads as two separate examples. softWrap is off because a
+        // word that does not fit would otherwise break between letters and maxLines would hide the
+        // rest.
+        BasicText(
+            text = styled,
+            style = style,
+            maxLines = 1,
+            softWrap = false,
+            autoSize =
+                TextAutoSize.StepBased(
+                    minFontSize = AwnTypography.lead.fontSize,
+                    maxFontSize = largestSize,
+                ),
+        )
+    }
 }
 
 /**
@@ -278,10 +306,10 @@ private fun markColor(mark: WordMark?, isPlaying: Boolean): Color {
     }
 }
 
-private const val TILES_PER_ROW = 2
 private const val WORD_SEPARATOR = " "
 
 // A tile word is drawn larger than ayah text: it stands alone and the coloured letters must read.
 private const val WORD_SCALE = 1.4f
 
 internal const val WORD_TILE_AYAH_TAG = "word-tile-ayah"
+internal const val WORD_TILE_TAG = "word-tile"
