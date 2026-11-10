@@ -244,3 +244,4 @@
 2026-11-10 | Word course follows Anki: learning steps, a queue from the database, new words a day (learn.md) | a wrong word was not asked again that day
 2026-11-10 | Page bookmarks and the resume point store the page's first ayah; search uses the print on screen (read.md) | page numbers differ between prints
 2026-11-10 | Search: under 3 letters matches whole words, 200 rows at most; audio downloads retry, respect Wi-Fi mid-download (player.md) | review findings
+2026-11-10 | A pager swipe pauses playback following only until the next ayah, like a list scroll (read.md) | user: looking ahead must not lose the recitation

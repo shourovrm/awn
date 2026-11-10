@@ -138,10 +138,11 @@ data class QuranUiState(
      */
     val isFollowing: Boolean = true,
     /**
-     * True when [isFollowing] is off only because the reader scrolled a list. The next ayah that
-     * starts turns following back on; a pager drag or another page clears this, so those stay off.
+     * True when [isFollowing] is off only because the reader swiped to another page or scrolled a
+     * list to look around. The next ayah that starts turns following back on and brings the screen
+     * to it. A jump (Go to page, the index, search) clears this, so following then stays off.
      */
-    val isFollowPausedByListScroll: Boolean = false,
+    val resumesFollowingAtNextAyah: Boolean = false,
     /** No audio is playing, paused or downloading; only then do the volume keys turn pages. */
     val isAudioIdle: Boolean = true,
     /** Install state and progress of each printed page type, for the print offer card. */
@@ -485,20 +486,24 @@ class QuranViewModel(
         viewModelScope.launch { dependencies.settingsStore.update(transform) }
     }
 
-    /** The reader dragged the pager: stop turning pages for the audio until they come back. */
-    fun onPagerDragged() {
-        pauseReciteFollow()
-        mutableState.update { it.copy(isFollowing = false, isFollowPausedByListScroll = false) }
-    }
+    /** The reader dragged the pager: see [lookAround]. */
+    fun onPagerDragged() = lookAround()
+
+    /** The reader scrolled a list: see [lookAround]. */
+    fun onListScrolled() = lookAround()
 
     /**
-     * The reader scrolled a list: the list stays where it is during this ayah, and following
-     * resumes when the next ayah starts. A reader who had already stopped following stays stopped.
+     * The reader moved the page by hand while audio plays: the screen stays where they put it
+     * during this ayah, and following resumes when the next ayah starts. A reader who stopped
+     * following by jumping elsewhere stays stopped.
      */
-    fun onListScrolled() {
+    private fun lookAround() {
         pauseReciteFollow()
         mutableState.update {
-            it.copy(isFollowing = false, isFollowPausedByListScroll = it.isFollowing)
+            it.copy(
+                isFollowing = false,
+                resumesFollowingAtNextAyah = it.isFollowing || it.resumesFollowingAtNextAyah,
+            )
         }
     }
 
@@ -513,7 +518,7 @@ class QuranViewModel(
     fun backToPlaying() {
         val state = mutableState.value
         val page = state.playingPage ?: return
-        mutableState.update { it.copy(isFollowing = true, isFollowPausedByListScroll = false) }
+        mutableState.update { it.copy(isFollowing = true, resumesFollowingAtNextAyah = false) }
         if (page != state.currentPage) {
             showPage(page, barsVisible = state.areBarsVisible)
         } else {
@@ -874,7 +879,8 @@ class QuranViewModel(
                 wordPopup = null,
                 isPageBookmarked = validPage in bookmarkedPages,
                 isFollowing = isFollowingOn(it.isFollowing, it.playingPage, validPage),
-                isFollowPausedByListScroll = false,
+                // A swipe only looks around; a jump is the reader's choice to leave the audio.
+                resumesFollowingAtNextAyah = it.resumesFollowingAtNextAyah && !movesPager,
                 layouts = keepPagesNear(it.layouts, validPage),
                 contents = keepPagesNear(it.contents, validPage),
             )
@@ -1287,7 +1293,7 @@ class QuranViewModel(
             val hasStarted = previousAyah == null && ayah != null
             val isNextAyah = ayah != null && ayah != previousAyah
             mutableState.update {
-                val resumesAfterListScroll = isNextAyah && it.isFollowPausedByListScroll
+                val resumesNow = isNextAyah && it.resumesFollowingAtNextAyah
                 it.copy(
                     playingAyah = ayah,
                     isPlaybackPaused = playback is PlaybackState.Paused,
@@ -1300,8 +1306,8 @@ class QuranViewModel(
                             playback !is PlaybackState.Error,
                     // A new playback is followed from its first ayah, wherever the reader is.
                     isFollowing =
-                        if (hasStarted || resumesAfterListScroll) true else it.isFollowing,
-                    isFollowPausedByListScroll = it.isFollowPausedByListScroll && !isNextAyah,
+                        if (hasStarted || resumesNow) true else it.isFollowing,
+                    resumesFollowingAtNextAyah = it.resumesFollowingAtNextAyah && !isNextAyah,
                 )
             }
             if (ayah != null && ayah != previousAyah) followPlayingAyah(playingPage)

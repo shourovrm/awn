@@ -259,17 +259,18 @@ class QuranViewModelTest {
     }
 
     @Test
-    fun playbackDoesNotPullBackAReaderWhoDraggedAway() = runTest {
+    fun theNextAyahBringsBackAReaderWhoSwipedAway() = runTest {
         viewModel.open(QuranTarget.Page(1))
         play(AyahRef(1, 7))
         viewModel.onPagerDragged()
         viewModel.onPageSettled(2)
+        assertFalse(viewModel.state.value.isFollowing)
+        assertTrue(viewModel.state.value.showBackToPlaying)
 
         play(AyahRef(1, 6))
 
-        assertEquals(2, viewModel.state.value.currentPage)
-        assertFalse(viewModel.state.value.isFollowing)
-        assertTrue(viewModel.state.value.showBackToPlaying)
+        assertEquals(1, viewModel.state.value.currentPage)
+        assertTrue(viewModel.state.value.isFollowing)
     }
 
     @Test
@@ -301,7 +302,7 @@ class QuranViewModelTest {
     }
 
     @Test
-    fun aPagerDragAfterAListScrollStaysPausedAcrossAyahs() = runTest {
+    fun aPagerDragAfterAListScrollStillResumesOnTheNextAyah() = runTest {
         viewModel.open(QuranTarget.Page(1))
         play(AyahRef(1, 5))
         viewModel.onListScrolled()
@@ -309,19 +310,20 @@ class QuranViewModelTest {
 
         play(AyahRef(1, 6))
 
-        assertFalse(viewModel.state.value.isFollowing)
+        assertTrue(viewModel.state.value.isFollowing)
     }
 
     @Test
-    fun aListScrollWhileNotFollowingDoesNotResumeOnTheNextAyah() = runTest {
+    fun aReaderWhoJumpedToAnotherPageIsNotBroughtBack() = runTest {
         viewModel.open(QuranTarget.Page(1))
         play(AyahRef(1, 5))
-        viewModel.onPagerDragged()
+        viewModel.jumpToPage(2)
         viewModel.onListScrolled()
 
         play(AyahRef(1, 6))
 
         assertFalse(viewModel.state.value.isFollowing)
+        assertEquals(2, viewModel.state.value.currentPage)
     }
 
     @Test
