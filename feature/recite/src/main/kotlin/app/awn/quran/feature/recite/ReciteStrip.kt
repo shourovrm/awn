@@ -35,6 +35,9 @@ internal sealed interface ReciteStripMessage {
 
     data class Grade(val ayah: Int) : ReciteStripMessage
 
+    /** The grade could not be saved; its prompt stays, so the user taps the grade again. */
+    data object GradeNotSaved : ReciteStripMessage
+
     data class Finding(val status: ReciteStatus) : ReciteStripMessage
 
     data class Revising(val remaining: Int) : ReciteStripMessage
@@ -89,6 +92,7 @@ private fun progressMessage(inputs: ReciteStripInputs): ReciteStripMessage? {
     val isListening = inputs.phase == RecitationPhase.Listening
     val isWaitingToStart = inputs.phase == RecitationPhase.Idle
     return when {
+        inputs.failure == ReciteFailure.Grade -> ReciteStripMessage.GradeNotSaved
         inputs.gradeAyah != null && !isListening -> ReciteStripMessage.Grade(inputs.gradeAyah)
         inputs.status != null -> ReciteStripMessage.Finding(inputs.status)
         inputs.isRevising && inputs.revisionRemaining > 0 && isWaitingToStart ->
@@ -100,6 +104,8 @@ private fun progressMessage(inputs: ReciteStripInputs): ReciteStripMessage? {
 private fun failureMessage(inputs: ReciteStripInputs): ReciteStripMessage? =
     when (inputs.failure) {
         null -> null
+        // The grade line comes from progressMessage, above the grade prompt it belongs to.
+        ReciteFailure.Grade -> null
         ReciteFailure.Microphone -> ReciteStripMessage.NoMicrophone
         ReciteFailure.RecitationFiles -> ReciteStripMessage.NoRecitationFiles
         ReciteFailure.QuranText -> ReciteStripMessage.NoText
@@ -228,6 +234,7 @@ private fun stripText(message: ReciteStripMessage): String =
         ReciteStripMessage.NoRecitationFiles ->
             stringResource(R.string.recite_status_no_recitation_files)
         ReciteStripMessage.NoMicrophone -> stringResource(R.string.recite_status_no_microphone)
+        ReciteStripMessage.GradeNotSaved -> stringResource(R.string.recite_status_grade_not_saved)
     }
 
 @Composable

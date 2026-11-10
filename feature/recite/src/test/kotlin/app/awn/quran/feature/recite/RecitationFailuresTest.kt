@@ -18,6 +18,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -34,6 +35,10 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 @RunWith(RobolectricTestRunner::class)
 class RecitationFailuresTest {
+    private val escaped = EscapedFailures()
+
+    /** The sessions here throw on purpose; a failure that gets past the session fails the test. */
+    @After fun noFailureEscapesTheSession() = escaped.assertNone()
 
     @Test
     fun aMicrophoneFailureEndsInErrorNamingTheMicrophone() = runTest {
@@ -152,7 +157,7 @@ class RecitationFailuresTest {
             progressEvents = FakeProgressEvents(),
             phonemeSourceFactory = source,
             inputFactory = { ScriptedInput(blocks) },
-            scope = CoroutineScope(dispatcher),
+            scope = CoroutineScope(dispatcher + escaped.handler),
             recognitionDispatcher = dispatcher,
             nextAyahs = nextAyahs,
         )

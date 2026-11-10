@@ -62,6 +62,9 @@ class RevealAndHideWordsTest {
         assertNotNull(fixture.controller.session.gradePrompt.value)
 
         fixture.controller.setHideWords(false)
+        // The saved choice is written in the background; it must finish before the test folder
+        // goes.
+        fixture.controller.joinPendingWork()
 
         assertNull(fixture.controller.session.gradePrompt.value)
         assertNull(fixture.controller.session.hint.value)

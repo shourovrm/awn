@@ -122,6 +122,17 @@ class ReciteStripTest {
     }
 
     @Test
+    fun aGradeThatCannotBeSavedSaysSoAboveItsPrompt() {
+        val waiting = quiet.copy(gradeAyah = 1, failure = ReciteFailure.Grade)
+
+        assertEquals(ReciteStripMessage.GradeNotSaved, reciteStripMessageOf(waiting))
+        assertEquals(
+            ReciteStripMessage.GradeNotSaved,
+            reciteStripMessageOf(waiting.copy(phase = RecitationPhase.Listening)),
+        )
+    }
+
+    @Test
     fun aClearedFailureShowsNoMessage() {
         val cleared = quiet.copy(phase = RecitationPhase.Stopped, failure = null)
 

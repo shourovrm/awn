@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,13 +55,15 @@ private const val OPTIONS_PER_ROW = 2
 internal fun ListenPickItem(check: LessonCheck, pick: Int?, onPick: (Int) -> Unit) {
     val sounds = LocalUnitSounds.current
     val scope = rememberCoroutineScope()
+    var cannotPlay by remember { mutableStateOf(false) }
     PlayOnShowAndAfterAnswer(check, pick)
     Column(
         verticalArrangement = Arrangement.spacedBy(AwnSpacing.large),
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        PlayButton { scope.launch { sounds.playClips(check.clipIds) } }
+        PlayButton { scope.launch { cannotPlay = !sounds.playClips(check.clipIds) } }
+        if (cannotPlay) CannotPlayLine()
         Text(
             text = stringResource(R.string.practice_tap_to_hear),
             style = AwnTypography.small,

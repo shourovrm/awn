@@ -1,5 +1,6 @@
 package app.awn.quran.feature.recite
 
+import android.database.sqlite.SQLiteException
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import app.awn.quran.core.data.AyahRef
 import app.awn.quran.core.data.Word
@@ -56,6 +57,9 @@ class ControllerFixture(
     /** The Word audio reciter of Settings; null means the recite reciter is used. */
     wordReciter: String? = null,
 ) {
+    /** When true, the grade write fails, as a database error would. */
+    var failGrades = false
+
     val first = WordKey(1, 1, 1)
     val second = WordKey(1, 1, 2)
     val third = WordKey(1, 2, 1)
@@ -119,6 +123,7 @@ class ControllerFixture(
     // Everything the fixture started that outlives a test body: a blocked recogniser thread, a load
     // that waits for preparation, and the controller's coroutines.
     private val controllerJob = Job()
+    private val escaped = EscapedFailures()
     private val openedInputs = mutableListOf<TrackerInput>()
     private val ownedRecognitionThread = recognitionThread
 
@@ -154,10 +159,13 @@ class ControllerFixture(
                     synchronized(openedInputs) { openedInputs += input }
                     input
                 },
-                scope = CoroutineScope(dispatcher + controllerJob),
+                scope = CoroutineScope(dispatcher + controllerJob + escaped.handler),
                 trackerFactory = trackerFactory ?: fakeTrackers ?: DefaultTrackerFactory,
                 recognitionDispatcher = recognitionThread ?: dispatcher,
-                gradeSink = { ayah, grade -> graded += ayah to grade },
+                gradeSink = { ayah, grade ->
+                    if (failGrades) throw SQLiteException("The progress database is locked.")
+                    graded += ayah to grade
+                },
                 revisionQueue = { dueAyahs.toList() },
                 onOpenAyah = { opened += it },
                 hasWordTimings = { _, _ -> hasWordTimings },
@@ -179,6 +187,7 @@ class ControllerFixture(
                 settingsScope.coroutineContext.job.cancelAndJoin()
             }
         }
+        escaped.assertNone()
         (ownedRecognitionThread as? AutoCloseable)?.close()
     }
 

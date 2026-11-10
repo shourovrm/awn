@@ -69,6 +69,9 @@ enum class ReciteFailure {
 
     /** The Quran text could not be read from the database. */
     QuranText,
+
+    /** The grade could not be saved; its prompt stays, so the user taps the grade again. */
+    Grade,
 }
 
 /** The last thing worth telling the user; the screen turns it into a sentence. */
@@ -283,6 +286,21 @@ class RecitationSession(
         stop()
         failures.record(failure)
         endLoadWithError()
+    }
+
+    /** Shows that the grade for the ayah in [gradePrompt] could not be saved; the prompt stays. */
+    fun gradeNotSaved() {
+        failures.record(ReciteFailure.Grade)
+    }
+
+    /** Shows the Quran text line for a page read that failed outside a load; the words stay. */
+    fun quranTextNotRead() {
+        failures.record(ReciteFailure.QuranText)
+    }
+
+    /** Removes the grade line once a save works, so an earlier failure does not stay. */
+    fun gradeSaved() {
+        if (failures.failure.value == ReciteFailure.Grade) failures.clear()
     }
 
     private fun endLoadWithError() {

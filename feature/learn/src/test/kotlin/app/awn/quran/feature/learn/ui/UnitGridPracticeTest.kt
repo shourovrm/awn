@@ -22,14 +22,15 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** Remembers what the unit asked to play; every clip counts as played. */
+/** Remembers what the unit asked to play; every clip counts as played unless [canPlay] is false. */
 private class RecordingSounds : UnitSounds {
+    var canPlay = true
     val clipRequests = mutableListOf<Pair<List<String>, Float>>()
     val words = mutableListOf<WordKey>()
 
     override suspend fun playClips(clipIds: List<String>, speed: Float): Boolean {
         clipRequests += clipIds to speed
-        return true
+        return canPlay
     }
 
     override suspend fun playWord(word: WordKey) {
@@ -179,6 +180,23 @@ class UnitGridPracticeTest {
 
         composeRule.onNodeWithText("Practice finished").assertExists()
         composeRule.onNodeWithText("Right: 1 of 1").assertDoesNotExist()
+    }
+
+    @Test
+    fun aReadAloudItemThatCannotPlaySaysSoUntilATapPlays() {
+        sounds.canPlay = false
+        show(practiceScreens = readAloudScreen)
+        composeRule.onNodeWithContentDescription("Page 2").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag(PRACTICE_LISTEN_TAG).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Can't play this now").assertIsDisplayed()
+
+        sounds.canPlay = true
+        composeRule.onNodeWithTag(PRACTICE_SLOW_TAG).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Can't play this now").assertDoesNotExist()
     }
 
     @Test

@@ -22,6 +22,7 @@ import app.awn.quran.tracker.TrackerInput
 import app.awn.quran.tracker.WordProblem
 import app.awn.quran.tracker.WordState
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -184,7 +185,7 @@ class ReciteController(
         scope.launch { audioPlayer.state.collect(::followAudioWhileListeningOnward) }
         scope.launch {
             combine(session.currentWord, mutableOpenPage, ::Pair).collectLatest { (word, page) ->
-                mutableNextPageAyah.value = ayahPastOpenPage(word, page)
+                mutableNextPageAyah.value = readingQuranText { ayahPastOpenPage(word, page) }
             }
         }
         scope.launch {
@@ -246,10 +247,28 @@ class ReciteController(
         val word = session.currentWord.value
         onOpenAyah(ayah)
         scope.launch {
-            mutableOpenPage.value =
+            mutableOpenPage.value = readingQuranText {
                 if (word == null) quranText.pageOf(ayah, pageScript) else pageOfWord(word)
+            }
         }
     }
+
+    /**
+     * Runs a Quran text read made outside [load]. A failed read shows the Quran text line and gives
+     * null; a cancelled read propagates, and on the JVM it is an IllegalStateException too.
+     */
+    private suspend fun <T> readingQuranText(read: suspend () -> T): T? =
+        try {
+            read()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: IllegalStateException) {
+            session.quranTextNotRead()
+            null
+        } catch (_: SQLiteException) {
+            session.quranTextNotRead()
+            null
+        }
 
     private suspend fun ayahPastOpenPage(word: WordKey?, openPage: Int?): AyahRef? {
         if (word == null || openPage == null) return null
@@ -329,6 +348,11 @@ class ReciteController(
                 session.load(boundedAyahs ?: ayahsFrom(ayah))
                 mutableOpenPage.value =
                     if (boundedAyahs == null) quranText.pageOf(ayah, pageScript) else null
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: IllegalStateException) {
+                // An ayah with no page in this print fails like an unreadable text.
+                session.failLoad(ReciteFailure.QuranText)
             } catch (_: SQLiteException) {
                 // The bar shows the error line instead of an empty recite bar.
                 session.failLoad(ReciteFailure.QuranText)
@@ -382,10 +406,28 @@ class ReciteController(
      */
     fun grade(grade: AyahGrade) {
         scope.launch {
-            val graded = session.grade(grade) ?: return@launch
+            val graded = saveGrade(grade) ?: return@launch
             if (mutableRevising.value) continueRevisionAfter(graded)
         }
     }
+
+    /**
+     * Saves [grade] for the waiting ayah. A database error keeps the prompt and shows the grade
+     * line, so the user taps again; a cancelled save is not a database error and propagates.
+     */
+    private suspend fun saveGrade(grade: AyahGrade): AyahRef? =
+        try {
+            session.grade(grade).also { session.gradeSaved() }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: SQLiteException) {
+            session.gradeNotSaved()
+            null
+        } catch (_: IllegalStateException) {
+            // A database closed under the save throws IllegalStateException, not SQLiteException.
+            session.gradeNotSaved()
+            null
+        }
 
     private fun continueRevisionAfter(graded: AyahRef) {
         synchronized(revisionLock) {
@@ -506,7 +548,7 @@ class ReciteController(
     // Tells the session where the next start goes on. An ayah that is not loaded (the audio ran on
     // past the loaded words) is loaded fresh, which also ends the old marks: the page has moved on.
     private suspend fun settleContinuationPoint() {
-        val ayah = continuationAyah() ?: return
+        val ayah = readingQuranText { continuationAyah() } ?: return
         // Used once: a later listening of another kind must not go back to this ayah.
         lastListenedAyah = null
         val isLoaded =
@@ -514,10 +556,16 @@ class ReciteController(
         if (isLoaded) {
             session.continueAt(ayah)
         } else {
-            session.load(ayahsFrom(ayah))
-            // The audio turned the page to this ayah.
-            mutableOpenPage.value = quranText.pageOf(ayah, pageScript)
+            loadFreshAt(ayah)
         }
+    }
+
+    /** Loads the words from [ayah] on, and opens the page of [ayah] the audio turned to. */
+    private suspend fun loadFreshAt(ayah: AyahRef) {
+        val ayahs = readingQuranText { ayahsFrom(ayah) } ?: return
+        val page = readingQuranText { quranText.pageOf(ayah, pageScript) } ?: return
+        session.load(ayahs)
+        mutableOpenPage.value = page
     }
 
     // The ayah where reciting goes on after listening: the one playing when the audio was stopped,

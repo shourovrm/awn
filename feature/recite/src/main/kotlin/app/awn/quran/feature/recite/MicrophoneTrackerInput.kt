@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
+import androidx.core.content.ContextCompat
 import app.awn.quran.tracker.TrackerInput
 
 /**
@@ -69,9 +70,6 @@ class MicrophoneTrackerInput(private val context: Context) : TrackerInput, AutoC
             record?.let {
                 return it
             }
-            if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != GRANTED) {
-                microphoneFailure("The microphone permission was not granted.")
-            }
             val minimumBufferBytes =
                 AudioRecord.getMinBufferSize(
                     TrackerInput.SAMPLE_RATE_HZ,
@@ -92,8 +90,13 @@ class MicrophoneTrackerInput(private val context: Context) : TrackerInput, AutoC
             created
         }
 
-    private fun createRecord(bufferBytes: Int): AudioRecord =
-        try {
+    private fun createRecord(bufferBytes: Int): AudioRecord {
+        if (
+            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != GRANTED
+        ) {
+            microphoneFailure("The microphone permission was not granted.")
+        }
+        return try {
             AudioRecord(
                 MediaRecorder.AudioSource.VOICE_RECOGNITION,
                 TrackerInput.SAMPLE_RATE_HZ,
@@ -104,6 +107,7 @@ class MicrophoneTrackerInput(private val context: Context) : TrackerInput, AutoC
         } catch (problem: IllegalArgumentException) {
             microphoneFailure("The microphone rejected 16 kHz mono recording.", problem)
         }
+    }
 
     private fun releaseRecord() {
         synchronized(lock) {

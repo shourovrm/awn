@@ -77,11 +77,15 @@ internal fun ListenQuestion(
     result: Boolean?,
     onAnswer: (Boolean) -> Unit,
 ) {
+    val sounds = LocalUnitSounds.current
+    val scope = rememberCoroutineScope()
+    var cannotPlay by remember { mutableStateOf(false) }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(AwnSpacing.medium),
     ) {
-        PlayButton(question.clipIds)
+        PlayButton { scope.launch { cannotPlay = !sounds.playClips(question.clipIds) } }
+        if (cannotPlay) CannotPlayLine()
         ChoiceQuestion(question.options, question.correctIndex, result, onAnswer)
     }
 }
@@ -105,18 +109,13 @@ internal fun NameQuestion(
 }
 
 @Composable
-private fun PlayButton(clipIds: List<String>) {
-    val sounds = LocalUnitSounds.current
-    val scope = rememberCoroutineScope()
+private fun PlayButton(onClick: () -> Unit) {
     Box(
         modifier =
             Modifier.size(AwnSpacing.quizPlayButtonSize)
                 .clip(CircleShape)
                 .background(Awn.field.buttonFill)
-                .clickable(
-                    role = Role.Button,
-                    onClick = { scope.launch { sounds.playClips(clipIds) } },
-                ),
+                .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
