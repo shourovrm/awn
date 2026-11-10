@@ -12,7 +12,7 @@ data class CreditLine(val sourceName: String, val sourceUrl: String) {
 }
 
 /** The manifests whose `credit` fields are listed on the Credits screen. */
-private val CREDIT_MANIFESTS = listOf("scripts", "translations", "reciters")
+private val CREDIT_MANIFESTS = listOf("scripts", "translations", "reciters", "word-roots")
 
 /**
  * Reads every entry of the three manifests, decodes the markup in the names, and lists each source

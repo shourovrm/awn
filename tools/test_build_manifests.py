@@ -142,5 +142,36 @@ class LearnAudioEntryTest(unittest.TestCase):
         self.assertEqual(["quran-text", "learn-qaida-audio"], ids)
 
 
+class RootsEntryTest(unittest.TestCase):
+    def test_the_entry_describes_the_pack_by_hash_and_size(self):
+        path = os.path.join(DATA_ROOT, "next", "roots-test.sqlite")
+        with open(path, "wb") as handle:
+            handle.write(b"roots bytes")
+
+        entry = build_manifests.roots_entry(path)
+
+        self.assertEqual(hashlib.sha256(b"roots bytes").hexdigest(), entry["sha256"])
+        self.assertEqual(11, entry["bytes"])
+        self.assertEqual("word-roots", entry["kind"])
+        self.assertEqual("word-roots", entry["id"])
+        self.assertEqual("Word roots", entry["name"])
+        self.assertIn("Tarteel QUL", entry["credit"])
+
+    def test_adding_twice_keeps_one_roots_entry(self):
+        path = os.path.join(tempfile.mkdtemp(prefix="awn-manifest-test-"), "scripts.json")
+        with open(path, "w", encoding="utf-8") as handle:
+            json.dump({"format_version": 1, "packs": [{"id": "quran-text"}]}, handle)
+        roots = os.path.join(build_manifests.DATA_ROOT, "roots.sqlite")
+        with open(roots, "wb") as handle:
+            handle.write(b"roots bytes")
+
+        build_manifests.add_roots_to_manifest(path)
+        build_manifests.add_roots_to_manifest(path)
+
+        with open(path, encoding="utf-8") as handle:
+            ids = [entry["id"] for entry in json.load(handle)["packs"]]
+        self.assertEqual(["quran-text", "word-roots"], ids)
+
+
 if __name__ == "__main__":
     unittest.main()

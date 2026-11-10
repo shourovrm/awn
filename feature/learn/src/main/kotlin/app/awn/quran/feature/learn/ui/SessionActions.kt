@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,7 +18,6 @@ import androidx.compose.ui.text.style.TextAlign
 import app.awn.quran.core.data.AyahRef
 import app.awn.quran.core.data.fsrs.FsrsRating
 import app.awn.quran.core.ui.components.AwnButton
-import app.awn.quran.core.ui.theme.Awn
 import app.awn.quran.core.ui.theme.AwnSpacing
 import app.awn.quran.core.ui.theme.AwnTypography
 import app.awn.quran.feature.learn.R
@@ -68,40 +66,6 @@ internal fun SessionScreen(
             is SessionFrame.Answer -> AnswerFrame(frame, actions)
             is SessionFrame.Finished -> FinishedFrame(frame.summary, actions, learnMore)
         }
-    }
-}
-
-@Composable
-private fun NewWordFrame(frame: SessionFrame.NewWord, actions: SessionActions) {
-    BodyWithBottom(
-        bottom = {
-            Column(verticalArrangement = Arrangement.spacedBy(AwnSpacing.small)) {
-                AwnButton(
-                    label = stringResource(R.string.answer_next),
-                    onClick = actions.onNext,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                QuietButton(
-                    label = stringResource(R.string.new_word_know),
-                    onClick = actions.onKnowNewWord,
-                )
-            }
-        },
-    ) {
-        ArabicWord(frame.info.representative, style = AwnTypography.poster)
-        Text(
-            text = frame.info.meaning,
-            style = AwnTypography.lead,
-            color = Awn.field.content,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Text(
-            text = stringResource(R.string.new_word_in_quran),
-            style = AwnTypography.bodyStrong,
-            color = Awn.field.content,
-        )
-        frame.ayahs.forEach { AyahCard(it, highlights = frame.occurrences.toSet()) }
     }
 }
 

@@ -44,7 +44,7 @@ class PageWordsReturnTest {
     private var requestedPage: Int? = null
     private lateinit var navController: NavHostController
 
-    private fun navigation(): TabNavigation {
+    private fun navigation(): PageWordsNavigation {
         composeRule.setContent {
             navController = rememberNavController()
             NavHost(navController = navController, startDestination = Routes.TABS) {
@@ -65,15 +65,17 @@ class PageWordsReturnTest {
             }
         }
         composeRule.waitForIdle()
-        return TabNavigation(
-            navController = navController,
-            selectTab = { selectedTab = it },
-            requestPageWords = { requestedPage = it },
-            currentTab = selectedTab,
-            pageWordsReturn = remembered,
-            rememberPageWordsReturn = { remembered = it },
-        )
+        return pageWordsNavigation(currentTab = selectedTab)
     }
+
+    private fun pageWordsNavigation(currentTab: AwnTab) =
+        PageWordsNavigation(
+            tabs = TabNavigation(navController = navController, selectTab = { selectedTab = it }),
+            currentTab = currentTab,
+            requestPageWords = { requestedPage = it },
+            requestRootPage = {},
+            returnSlot = PageWordsReturnSlot(current = remembered, save = { remembered = it }),
+        )
 
     @Test
     fun showPageWordsRemembersThePageAndTheTabItCameFrom() {
@@ -92,14 +94,7 @@ class PageWordsReturnTest {
         composeRule.runOnIdle { navigation.showPageWords(page = 25) }
         selectedTab = AwnTab.Learn
 
-        val afterShowing =
-            TabNavigation(
-                navController = navController,
-                selectTab = { selectedTab = it },
-                currentTab = selectedTab,
-                pageWordsReturn = remembered,
-                rememberPageWordsReturn = { remembered = it },
-            )
+        val afterShowing = pageWordsNavigation(currentTab = selectedTab)
         composeRule.runOnIdle { afterShowing.leavePageWords() }
         composeRule.waitForIdle()
 

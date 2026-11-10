@@ -32,6 +32,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDirection
 import app.awn.quran.R
 import app.awn.quran.core.data.AyahRef
+import app.awn.quran.core.data.WordRoot
 import app.awn.quran.core.data.search.SearchSource
 import app.awn.quran.core.ui.R as UiR
 import app.awn.quran.core.ui.components.AwnIconButton
@@ -58,6 +59,7 @@ fun SearchScreen(
     onBack: () -> Unit,
     onOpen: (page: Int, ayah: AyahRef?) -> Unit,
     onOpenSurah: (surah: Int) -> Unit,
+    onOpenRoot: (root: WordRoot, page: Int) -> Unit,
     voice: VoiceSearchSlot,
     modifier: Modifier = Modifier,
 ) {
@@ -84,7 +86,7 @@ fun SearchScreen(
             }
             // Rows for an older query wait until the text has settled, so they never mismatch it.
             val shown = state.takeIf { it.query == typedQuery } ?: return@Column
-            SearchResultsList(shown, onOpen, onOpenSurah)
+            SearchResultsList(shown, onOpen, onOpenSurah, onOpenRoot)
         }
     }
 }
@@ -103,10 +105,11 @@ private fun SearchResultsList(
     shown: SearchUiState,
     onOpen: (page: Int, ayah: AyahRef?) -> Unit,
     onOpenSurah: (surah: Int) -> Unit,
+    onOpenRoot: (root: WordRoot, page: Int) -> Unit,
 ) {
     if (shown.rows == null && shown.surahs.isEmpty()) return
     val rows = shown.rows.orEmpty()
-    if (rows.isEmpty() && shown.surahs.isEmpty()) {
+    if (rows.isEmpty() && shown.surahs.isEmpty() && shown.root == null) {
         Text(
             text = stringResource(R.string.search_voice_no_match),
             style = AwnTypography.small,
@@ -125,6 +128,9 @@ private fun SearchResultsList(
         )
     }
     LazyColumn(Modifier.fillMaxSize()) {
+        shown.root?.let { root ->
+            item { RootResultRow(root) { onOpenRoot(root.root, root.page) } }
+        }
         items(shown.surahs.size) { index ->
             val chapter = shown.surahs[index]
             SurahResultRow(chapter) { onOpenSurah(chapter.number) }

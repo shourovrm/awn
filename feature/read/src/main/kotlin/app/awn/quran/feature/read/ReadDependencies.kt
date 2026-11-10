@@ -6,7 +6,9 @@ import app.awn.quran.core.data.PackRepository
 import app.awn.quran.core.data.ProgressEvents
 import app.awn.quran.core.data.QuranTextRepository
 import app.awn.quran.core.data.ReciterRepository
+import app.awn.quran.core.data.RootRepository
 import app.awn.quran.core.data.TranslationRepository
+import app.awn.quran.core.data.WordRoot
 import app.awn.quran.core.data.downloads.PackDownloads
 import app.awn.quran.feature.read.quran.PrintOfferStore
 import app.awn.quran.feature.read.settings.ReadSettingsStore
@@ -46,6 +48,10 @@ data class ReadDependencies(
     val isNetworkMetered: () -> Boolean = { false },
     /** The word list of the Learn course; null hides "Add to my words" on the word card. */
     val myWords: MyWords? = null,
+    /** The Word roots pack; null hides the root rows on the word card. */
+    val roots: RootRepository? = null,
+    /** Opens the root page of [root] in Learn; [quranPage] is the page Back returns to. */
+    val onOpenRootPage: (root: WordRoot, quranPage: Int) -> Unit = { _, _ -> },
 ) {
     companion object {
         /** The reciter tests and previews start with; the app passes the listen settings choice. */

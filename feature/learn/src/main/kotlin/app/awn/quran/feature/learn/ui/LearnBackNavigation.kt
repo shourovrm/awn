@@ -17,6 +17,7 @@ internal fun learnBackFrom(route: LearnRoute): LearnRoute? =
         LearnRoute.FirstOpen -> null
         is LearnRoute.WordPage -> route.from ?: LearnRoute.WordList
         is LearnRoute.WordAyahs -> route.from
+        is LearnRoute.RootPage -> route.from ?: LearnRoute.Hub
         is LearnRoute.SetPage,
         is LearnRoute.PageWords -> LearnRoute.Track(LearnTrack.Words)
         is LearnRoute.CourseUnit -> learnBackFromUnit(route)

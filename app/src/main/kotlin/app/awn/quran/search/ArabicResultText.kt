@@ -18,6 +18,22 @@ internal fun SearchHit.withFallbackText(): SearchHit {
 }
 
 /**
+ * The hit of the words of [ayah] that a root search marks: the words joined by spaces, each made
+ * ready for the Hafs fallback font on its own, with one marked range for each word whose index
+ * (counted from 0) is in [markedWords].
+ */
+internal fun wordsHit(ayah: AyahRef, wordTexts: List<String>, markedWords: Set<Int>): SearchHit {
+    val words = wordTexts.map(::normalizeFallbackText)
+    val matches = mutableListOf<IntRange>()
+    var start = 0
+    words.forEachIndexed { index, word ->
+        if (index in markedWords) matches += start until start + word.length
+        start += word.length + 1
+    }
+    return SearchHit(ayah, SearchSource.Arabic, words.joinToString(separator = " "), matches)
+}
+
+/**
  * The hit of a recitation match: the words of [ayah] joined by spaces, each made ready for the Hafs
  * fallback font on its own (so a pause mark joins its word), with one marked range over the words
  * from [firstWord] to [lastWord] (counted from 0). A word number the text does not have is left

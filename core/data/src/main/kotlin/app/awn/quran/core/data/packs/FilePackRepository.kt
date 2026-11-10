@@ -46,6 +46,7 @@ class FilePackRepository(
             "translations" -> catalog.translationPacks
             "reciters" -> catalog.timingPacks
             "learn-audio" -> catalog.learnAudioPacks
+            "word-roots" -> catalog.wordRootsPacks
             "models" -> emptyList()
             else -> throw IllegalArgumentException("Unknown manifest '$kind'.")
         }.map { it.entry }

@@ -33,6 +33,7 @@ class AwnViewModelFactory(private val services: AwnServices) : ViewModelProvider
                         search = services.coreData.search,
                         quranText = services.coreData.quranText,
                         script = services.readDependencies.settingsStore.settings.map { it.script },
+                        roots = services.coreData.roots,
                     )
                 VoiceSearchViewModel::class.java ->
                     VoiceSearchViewModel(

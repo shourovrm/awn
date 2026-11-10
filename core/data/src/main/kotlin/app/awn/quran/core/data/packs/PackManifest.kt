@@ -11,6 +11,9 @@ enum class PackKind {
 
     /** The recorded sounds of the Learn units: one zip of short clips. */
     LearnAudio,
+
+    /** The Arabic word roots: one SQLite file, its own download. */
+    WordRoots,
 }
 
 /** One downloadable file, as listed in a manifest such as `scripts.json`. */

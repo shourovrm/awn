@@ -5,6 +5,7 @@ import app.awn.quran.core.data.Chapter
 import app.awn.quran.core.data.QuranTextRepository
 import app.awn.quran.core.data.ScriptId
 import app.awn.quran.core.data.fakes.FakeQuranTextRepository
+import app.awn.quran.core.data.fakes.FakeRootRepository
 import app.awn.quran.core.data.fakes.FakeSearchRepository
 import app.awn.quran.core.data.search.SearchHit
 import app.awn.quran.core.data.search.SearchSource
@@ -45,6 +46,7 @@ class SearchViewModelSurahTest {
             search = FakeSearchRepository(),
             quranText = FakeQuranTextRepository(chapterList = chapters),
             script = flowOf(ScriptId.V2),
+            roots = FakeRootRepository(installed = false),
         )
 
     @Test
@@ -82,6 +84,7 @@ class SearchViewModelSurahTest {
                     search = search,
                     quranText = FakeQuranTextRepository(chapterList = chapters),
                     script = flowOf(ScriptId.V2),
+                    roots = FakeRootRepository(installed = false),
                 )
             val collector = launch { model.state.collect {} }
 
@@ -102,7 +105,13 @@ class SearchViewModelSurahTest {
                 }
             val hit = SearchHit(AyahRef(2, 255), SearchSource.Arabic, "text", emptyList())
             val print = MutableStateFlow(ScriptId.V1)
-            val model = SearchViewModel(FakeSearchRepository(hits = listOf(hit)), quranText, print)
+            val model =
+                SearchViewModel(
+                    FakeSearchRepository(hits = listOf(hit)),
+                    quranText,
+                    print,
+                    FakeRootRepository(installed = false),
+                )
             val collector = launch { model.state.collect {} }
 
             model.setQuery("baqara")
@@ -126,6 +135,7 @@ class SearchViewModelSurahTest {
                     FakeSearchRepository(hits = hits),
                     quranText,
                     flowOf(ScriptId.V2),
+                    FakeRootRepository(installed = false),
                 )
             val collector = launch { model.state.collect {} }
 

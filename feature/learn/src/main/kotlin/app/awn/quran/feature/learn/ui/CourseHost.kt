@@ -16,7 +16,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.awn.quran.core.data.AyahRef
 import app.awn.quran.core.data.PackRepository
+import app.awn.quran.core.data.RootRepository
 import app.awn.quran.core.data.TranslationRepository
+import app.awn.quran.core.data.WordRoot
 import app.awn.quran.core.data.downloads.PackDownloads
 import app.awn.quran.core.data.downloads.PackTransfer
 import app.awn.quran.feature.learn.CourseAssets
@@ -59,6 +61,7 @@ internal class CourseDependencies(
 internal class CourseRuntime(
     val assets: CourseAssets,
     private val dependencies: CourseDependencies,
+    val roots: RootRepository,
 ) {
     private val infoSource =
         RepositoryWordInfoSource(
@@ -81,6 +84,7 @@ internal class CourseRuntime(
             choices = choices,
             languageCode = dependencies.languageCode,
             celebratedLevels = { dependencies.services.settings.celebratedLevels.first() },
+            roots = roots,
         )
 
     fun todaySource(choices: CourseChoices, extraNewWords: Int) =
@@ -174,9 +178,10 @@ internal fun CourseRoutes(
         is LearnRoute.CourseUnit -> TrackRoutes(route, context, actions, dueAyahs, modifier)
         is LearnRoute.Session -> SessionRouteOrHub(request, context, modifier)
         LearnRoute.QuizStart -> QuizStartRoute(context, modifier)
-        LearnRoute.WordList -> WordListRoute(context, modifier)
-        is LearnRoute.WordPage -> WordPageRoute(route, context, modifier)
-        is LearnRoute.WordAyahs -> WordAyahsRoute(route, context, modifier)
+        LearnRoute.WordList,
+        is LearnRoute.WordPage,
+        is LearnRoute.WordAyahs,
+        is LearnRoute.RootPage -> WordRoutes(route, context, content, modifier)
         LearnRoute.ReadingProgress,
         LearnRoute.ReviseAyahs ->
             ReadingOrReviseRoute(route, content, onReviseAt, context, modifier)
@@ -323,6 +328,23 @@ private fun QuizStartRoute(context: CourseScreenContext, modifier: Modifier) {
     )
 }
 
+/** The Words screens: the list, a word, the ayahs of a word and the root of a word. */
+@Composable
+private fun WordRoutes(
+    route: LearnRoute,
+    context: CourseScreenContext,
+    content: LearnRouteContent,
+    modifier: Modifier,
+) {
+    when (route) {
+        LearnRoute.WordList -> WordListRoute(context, modifier)
+        is LearnRoute.WordPage -> WordPageRoute(route, context, modifier)
+        is LearnRoute.WordAyahs -> WordAyahsRoute(route, context, modifier)
+        is LearnRoute.RootPage -> RootPageRoute(route, context, content, modifier)
+        else -> error("$route is not a word screen.")
+    }
+}
+
 @Composable
 private fun WordListRoute(context: CourseScreenContext, modifier: Modifier) {
     val lookups = context.runtime.lookups
@@ -352,14 +374,30 @@ private fun WordPageRoute(
         onBack = { context.onRouteChange(learnBackFrom(route) ?: LearnRoute.WordList) },
         modifier = modifier,
     ) { rank ->
-        WordPageOfRank(rank, context) {
-            context.onRouteChange(LearnRoute.WordAyahs(rank, LearnRoute.WordPage(rank, route.from)))
-        }
+        WordPageOfRank(
+            rank,
+            context,
+            onOpenRoot = { root ->
+                context.onRouteChange(
+                    LearnRoute.RootPage(root, LearnRoute.WordPage(rank, route.from)),
+                )
+            },
+            onOpenAyahs = {
+                context.onRouteChange(
+                    LearnRoute.WordAyahs(rank, LearnRoute.WordPage(rank, route.from)),
+                )
+            },
+        )
     }
 }
 
 @Composable
-private fun WordPageOfRank(rank: Int, context: CourseScreenContext, onOpenAyahs: () -> Unit) {
+private fun WordPageOfRank(
+    rank: Int,
+    context: CourseScreenContext,
+    onOpenRoot: (WordRoot) -> Unit,
+    onOpenAyahs: () -> Unit,
+) {
     val lookups = context.runtime.lookups
     val snapshot = context.snapshot
     val details by
@@ -370,12 +408,18 @@ private fun WordPageOfRank(rank: Int, context: CourseScreenContext, onOpenAyahs:
                     buildWordDetails(lookups, snapshot, rank, nowMillis)
                 }
         }
+    val root by
+        produceState<WordRoot?>(null, rank) {
+            value = context.runtime.roots.rootOf(lookups.frequency.representative(rank))
+        }
     details?.let { shown ->
         WordPageBody(
             details = shown,
             onReviseNow = { context.startSession(SessionRequest.Quiz(singleWordQuiz(rank))) },
             onAdd = { context.scope.launch { context.services.courseRepository.queueWord(rank) } },
             onOpenAyahs = onOpenAyahs,
+            root = root,
+            onOpenRoot = { root?.let(onOpenRoot) },
         )
     }
 }

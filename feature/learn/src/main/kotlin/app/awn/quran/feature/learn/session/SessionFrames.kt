@@ -26,6 +26,11 @@ sealed interface SessionFrame {
         override val label: FrameLabel,
         /** The places of the word inside [ayahs], marked in the ayah cards. */
         val occurrences: List<WordKey> = emptyList(),
+        /**
+         * Up to three words of the same root that the user knows or is learning; empty hides the
+         * card.
+         */
+        val sameRootWords: List<WordKey> = emptyList(),
     ) : SessionFrame
 
     /** One reading screen of a lesson. */

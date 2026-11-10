@@ -1,6 +1,7 @@
 package app.awn.quran.feature.learn.ui
 
 import androidx.compose.runtime.saveable.Saver
+import app.awn.quran.core.data.WordRoot
 import app.awn.quran.feature.learn.course.LearnTrack
 
 /** Where the user is inside the Learn tab. */
@@ -27,6 +28,12 @@ internal sealed interface LearnRoute {
 
     /** Every ayah the word at [rank] appears in; Back returns to [from]. */
     data class WordAyahs(val rank: Int, val from: WordPage) : LearnRoute
+
+    /**
+     * The words of [root]; [from] is the screen Back returns to. A root opened from the Quran
+     * screen has no [from]: Back goes to the Quran page it came from.
+     */
+    data class RootPage(val root: WordRoot, val from: LearnRoute? = null) : LearnRoute
 
     /** Every distinct word on one Quran page, with the user's progress on each. */
     data class PageWords(val page: Int) : LearnRoute
@@ -98,6 +105,7 @@ internal fun encodeLearnRoute(route: LearnRoute): String =
         is LearnRoute.WordAyahs ->
             listOf("word_ayahs", route.rank, encodeLearnRoute(route.from))
                 .joinToString(ROUTE_SEPARATOR)
+        is LearnRoute.RootPage -> encodeRootPage(route)
         is LearnRoute.SetPage -> listOf("set_page", route.number).joinToString(ROUTE_SEPARATOR)
         is LearnRoute.PageWords -> listOf("page_words", route.page).joinToString(ROUTE_SEPARATOR)
         is LearnRoute.Track -> listOf("track", route.track.name).joinToString(ROUTE_SEPARATOR)
@@ -114,6 +122,7 @@ private fun decodeRouteWithValues(parts: List<String>): LearnRoute? =
     when (parts[0]) {
         "word_page" -> decodeWordPage(parts)
         "word_ayahs" -> decodeWordAyahs(parts)
+        "root_page" -> decodeRootPage(parts)
         "set_page" -> parts.getOrNull(1)?.toIntOrNull()?.let { LearnRoute.SetPage(it) }
         "page_words" -> parts.getOrNull(1)?.toIntOrNull()?.let { LearnRoute.PageWords(it) }
         "track" -> parts.getOrNull(1)?.let { LearnRoute.Track(LearnTrack.valueOf(it)) }
@@ -146,6 +155,26 @@ private fun encodeWordPage(route: LearnRoute.WordPage): String {
 private fun decodeWordPage(parts: List<String>): LearnRoute? {
     val rank = parts.getOrNull(1)?.toIntOrNull() ?: return null
     return LearnRoute.WordPage(rank, parts.getOrNull(2)?.let(::decodeLearnRoute))
+}
+
+// The root's id, count and letters come first; the screen Back returns to is the rest of the text,
+// which the second split keeps whole. The letters hold no separator.
+private fun encodeRootPage(route: LearnRoute.RootPage): String {
+    val root = route.root
+    val parts =
+        mutableListOf("root_page", root.id.toString(), root.quranWordCount.toString(), root.letters)
+    route.from?.let { parts += encodeLearnRoute(it) }
+    return parts.joinToString(ROUTE_SEPARATOR)
+}
+
+private fun decodeRootPage(parts: List<String>): LearnRoute? {
+    val id = parts.getOrNull(1)?.toIntOrNull()
+    val fields = parts.getOrNull(2)?.split(ROUTE_SEPARATOR, limit = 3).orEmpty()
+    val count = fields.getOrNull(0)?.toIntOrNull()
+    val letters = fields.getOrNull(1)
+    if (id == null || count == null || letters == null) return null
+    val root = WordRoot(id, letters, count)
+    return LearnRoute.RootPage(root, fields.getOrNull(2)?.let(::decodeLearnRoute))
 }
 
 private fun decodeWordAyahs(parts: List<String>): LearnRoute? {

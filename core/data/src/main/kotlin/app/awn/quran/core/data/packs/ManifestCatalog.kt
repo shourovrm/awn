@@ -71,7 +71,9 @@ class ManifestCatalog(
     }
 
     val scriptPacks: List<PackRecord> by lazy {
-        scriptsManifestRecords.filter { it.kindLabel != LEARN_AUDIO_KIND }
+        scriptsManifestRecords.filter {
+            it.kindLabel != LEARN_AUDIO_KIND && it.kindLabel != WORD_ROOTS_KIND
+        }
     }
 
     /**
@@ -79,6 +81,11 @@ class ManifestCatalog(
      */
     val learnAudioPacks: List<PackRecord> by lazy {
         scriptsManifestRecords.filter { it.kindLabel == LEARN_AUDIO_KIND }
+    }
+
+    /** The Arabic word roots; listed in `scripts.json` beside the fonts, but not a script. */
+    val wordRootsPacks: List<PackRecord> by lazy {
+        scriptsManifestRecords.filter { it.kindLabel == WORD_ROOTS_KIND }
     }
 
     val translationPacks: List<PackRecord> by lazy {
@@ -99,7 +106,7 @@ class ManifestCatalog(
     val timingPacks: List<PackRecord> by lazy { reciters.mapNotNull { it.timingPack } }
 
     val allPacks: List<PackRecord> by lazy {
-        scriptPacks + learnAudioPacks + translationPacks + timingPacks
+        scriptPacks + learnAudioPacks + wordRootsPacks + translationPacks + timingPacks
     }
 
     fun findPack(id: String): PackRecord? = allPacks.firstOrNull { it.entry.id == id }
@@ -128,6 +135,7 @@ class ManifestCatalog(
             "text" -> "script"
             "font" -> "font"
             LEARN_AUDIO_KIND -> LEARN_AUDIO_KIND
+            WORD_ROOTS_KIND -> WORD_ROOTS_KIND
             else -> throw IllegalArgumentException("scripts.json has an unknown kind '$kind'.")
         }
 
@@ -193,6 +201,7 @@ class ManifestCatalog(
             "translation" -> PackKind.Translation
             "timing" -> PackKind.Timing
             LEARN_AUDIO_KIND -> PackKind.LearnAudio
+            WORD_ROOTS_KIND -> PackKind.WordRoots
             else -> throw IllegalArgumentException("Unknown pack kind label '$kindLabel'.")
         }
 
@@ -236,6 +245,9 @@ class ManifestCatalog(
 
         /** The manifest `kind` and the label of the Learn sounds pack. */
         const val LEARN_AUDIO_KIND = "learn-audio"
+
+        /** The manifest `kind` and the label of the Word roots pack (one SQLite file). */
+        const val WORD_ROOTS_KIND = "word-roots"
         const val HTTPS_PREFIX = "https://"
         const val DATA_RELEASE_URL = "https://github.com/shourovrm/awn/releases/download/data-v1"
 

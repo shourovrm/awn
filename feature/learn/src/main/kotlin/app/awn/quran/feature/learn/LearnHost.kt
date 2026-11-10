@@ -24,7 +24,9 @@ import app.awn.quran.core.data.AyahRef
 import app.awn.quran.core.data.Chapter
 import app.awn.quran.core.data.PackRepository
 import app.awn.quran.core.data.QuranTextRepository
+import app.awn.quran.core.data.RootRepository
 import app.awn.quran.core.data.TranslationRepository
+import app.awn.quran.core.data.WordRoot
 import app.awn.quran.core.data.downloads.PackDownloads
 import app.awn.quran.core.data.fsrs.FsrsRating
 import app.awn.quran.core.ui.theme.AwnField
@@ -81,7 +83,8 @@ private val EMPTY_SNAPSHOT =
  * [pageLinks] ties the tab to the Quran and Hifz tabs. A [pageWordsRequest] (from the Quran page
  * menu or the Hifz bar) opens the words of that page; [onPageWordsRequestHandled] tells :app to
  * forget it, so turning the screen does not open it again. Back from those words calls
- * [onPageWordsBack] instead of showing the words track.
+ * [onPageWordsBack] instead of showing the words track. A [rootRequest] (the Quran word card) opens
+ * the root page of that root the same way; Back from it calls [onPageWordsBack] too.
  */
 @Composable
 fun LearnScreen(
@@ -89,6 +92,7 @@ fun LearnScreen(
     translations: TranslationRepository,
     packs: PackRepository,
     downloads: PackDownloads,
+    roots: RootRepository,
     modifier: Modifier = Modifier,
     onReviseAt: ((AyahRef) -> Unit)? = null,
     barActions: @Composable RowScope.() -> Unit = {},
@@ -98,12 +102,13 @@ fun LearnScreen(
     pageWordsRequest: Int? = null,
     onPageWordsRequestHandled: () -> Unit = {},
     onPageWordsBack: (() -> Unit)? = null,
+    rootRequest: WordRoot? = null,
+    onRootRequestHandled: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val services = remember { LearnServices.get(context) }
     val locale = LocalConfiguration.current.locales[0]
     val language = rememberLessonLanguage(services, locale)
-    val scope = rememberCoroutineScope()
 
     val routeState = rememberStartRoute(services)
     val route = routeState.value
@@ -115,7 +120,56 @@ fun LearnScreen(
             onPageWordsRequestHandled,
             onPageWordsBack,
         )
+    RootPageRequest(rootRequest, routeState, onRootRequestHandled)
+    // Registered after the route's own handler, so it wins for a root page the Quran screen opened.
+    BackHandler(enabled = isRootPageFromQuran(route, onPageWordsBack != null)) {
+        onPageWordsBack?.invoke()
+    }
 
+    val current = route ?: return
+    LearnRouteHost(
+        route = current,
+        onRouteChange = requestedWords::changeRoute,
+        services = services,
+        language = language,
+        locale = locale,
+        quranText = quranText,
+        translations = translations,
+        packs = packs,
+        downloads = downloads,
+        roots = roots,
+        wordSound = wordSound,
+        pageLinks = pageLinks,
+        onOpenAyah = onOpenAyah,
+        onReviseAt = onReviseAt,
+        onPageWordsBack = onPageWordsBack,
+        barActions = barActions,
+        modifier = modifier,
+    )
+}
+
+/** Draws the Learn screen for [route] with the course data and sounds it reads. */
+@Composable
+private fun LearnRouteHost(
+    route: LearnRoute,
+    onRouteChange: (LearnRoute) -> Unit,
+    services: LearnServices,
+    language: LearnLanguage,
+    locale: Locale,
+    quranText: QuranTextRepository,
+    translations: TranslationRepository,
+    packs: PackRepository,
+    downloads: PackDownloads,
+    roots: RootRepository,
+    wordSound: WordSound,
+    pageLinks: LearnPageLinks,
+    onOpenAyah: ((AyahRef) -> Unit)?,
+    onReviseAt: ((AyahRef) -> Unit)?,
+    onPageWordsBack: (() -> Unit)?,
+    barActions: @Composable RowScope.() -> Unit,
+    modifier: Modifier,
+) {
+    val scope = rememberCoroutineScope()
     val snapshot by remember {
         services.progress.observeSnapshot()
     }
@@ -132,12 +186,11 @@ fun LearnScreen(
     val assets by produceState<CourseAssets?>(null) { value = services.courseAssets() }
     val runtime =
         remember(assets, courseDependencies) {
-            assets?.let { CourseRuntime(it, courseDependencies) }
+            assets?.let { CourseRuntime(it, courseDependencies, roots) }
         }
 
     val unitSounds = rememberUnitSounds(packs, wordSound)
 
-    val current = route ?: return
     CompositionLocalProvider(
         LocalLearnEnvironment provides environment,
         LocalLearnPageLinks provides pageLinks,
@@ -145,14 +198,15 @@ fun LearnScreen(
         LocalOpenAyah provides onOpenAyah,
     ) {
         LearnRoutes(
-            route = current,
-            onRouteChange = requestedWords::changeRoute,
+            route = route,
+            onRouteChange = onRouteChange,
             content =
                 LearnRouteContent(
                     snapshot = snapshot,
                     locale = locale,
                     quranText = quranText,
                     surahName = surahName,
+                    onBackToQuran = onPageWordsBack,
                 ),
             course = CourseRouteContext(courseDependencies, runtime),
             rate = { ayah, rating -> scope.launch { services.progress.gradeAyah(ayah, rating) } },
@@ -168,6 +222,8 @@ internal class LearnRouteContent(
     val snapshot: ProgressSnapshot,
     val locale: Locale,
     val quranText: QuranTextRepository,
+    /** Back from a root page the Quran screen opened: the Quran page it came from. */
+    val onBackToQuran: (() -> Unit)?,
     val surahName: (Int) -> String,
 )
 

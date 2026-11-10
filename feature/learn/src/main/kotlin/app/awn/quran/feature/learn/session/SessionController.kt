@@ -1,6 +1,7 @@
 package app.awn.quran.feature.learn.session
 
 import app.awn.quran.core.data.AyahRef
+import app.awn.quran.core.data.RootRepository
 import app.awn.quran.core.data.WordKey
 import app.awn.quran.core.data.fsrs.FsrsRating
 import app.awn.quran.feature.learn.course.CourseChoices
@@ -18,6 +19,7 @@ import app.awn.quran.feature.learn.words.LevelComplete
 import app.awn.quran.feature.learn.words.WordCourseRepository
 import app.awn.quran.feature.learn.words.WordFrequency
 import app.awn.quran.feature.learn.words.WordProgress
+import app.awn.quran.feature.learn.words.sameRootWordKeys
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -37,6 +39,8 @@ class SessionDependencies(
     val clock: LearnClock = LearnClock.System,
     /** The word levels whose completion screen the user has already seen. */
     val celebratedLevels: suspend () -> Set<Int> = { emptySet() },
+    /** The Word roots lookup; null leaves the new-word screen without the same-root card. */
+    val roots: RootRepository? = null,
 )
 
 /**
@@ -258,7 +262,23 @@ class SessionController(
         val metToday = repository.todayCounts().newWordsMet
         val label =
             FrameLabel.NewWord(number = metToday + 1, total = metToday + source.newWordsLeft())
-        return SessionFrame.NewWord(info, ayahs, label, shown)
+        return SessionFrame.NewWord(info, ayahs, label, shown, sameRootWords(rank))
+    }
+
+    /**
+     * The other words of the new word's root that the user knows or is learning; none without the
+     * roots.
+     */
+    private suspend fun sameRootWords(rank: Int): List<WordKey> {
+        val roots = dependencies.roots
+        val root = roots?.rootOf(dependencies.frequency.representative(rank))
+        if (roots == null || root == null) return emptyList()
+        return sameRootWordKeys(
+            roots.wordsOfRoot(root.id),
+            dependencies.frequency,
+            repository.snapshot().wordCards,
+            rank,
+        )
     }
 
     /** The shortest ayahs with the word, so they fit the screen. */

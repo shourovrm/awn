@@ -16,6 +16,7 @@ import app.awn.quran.core.data.packs.PackStorage
 import app.awn.quran.core.data.packs.ReadOnlyDatabases
 import app.awn.quran.core.data.quran.SqliteQuranTextRepository
 import app.awn.quran.core.data.reciters.PackReciterRepository
+import app.awn.quran.core.data.roots.SqliteRootRepository
 import app.awn.quran.core.data.search.SearchRepository
 import app.awn.quran.core.data.search.SqliteSearchTexts
 import app.awn.quran.core.data.search.TextSearch
@@ -62,6 +63,9 @@ class CoreData(
 
     val translations: TranslationRepository =
         SqliteTranslationRepository(catalog, storage, databases)
+
+    /** The Arabic word roots; empty until the Word roots download is installed. */
+    val roots: RootRepository = SqliteRootRepository(catalog, storage, databases)
 
     private fun quranTextRecord() =
         requireNotNull(catalog.findPack(QURAN_TEXT_PACK_ID)) {

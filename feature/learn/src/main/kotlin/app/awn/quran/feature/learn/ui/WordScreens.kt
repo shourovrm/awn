@@ -27,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import app.awn.quran.core.data.WordKey
+import app.awn.quran.core.data.WordRoot
 import app.awn.quran.core.ui.components.AwnChoiceRow
 import app.awn.quran.core.ui.components.AwnSearchField
 import app.awn.quran.core.ui.theme.Awn
@@ -196,7 +197,8 @@ internal data class WordDetails(
 
 /**
  * One word of the word page: the word to tap and hear, its meaning and its example ayahs. The
- * "Appears" line opens every ayah the word is in ([onOpenAyahs]).
+ * "Appears" line opens every ayah the word is in ([onOpenAyahs]). When the word has a [root], its
+ * line opens the root page ([onOpenRoot]).
  */
 @Composable
 internal fun WordPageBody(
@@ -205,6 +207,8 @@ internal fun WordPageBody(
     onAdd: () -> Unit,
     onOpenAyahs: () -> Unit,
     modifier: Modifier = Modifier,
+    root: WordRoot? = null,
+    onOpenRoot: () -> Unit = {},
 ) {
     val isMet = details.status != WordStatus.NotMet
     BodyWithButton(
@@ -237,7 +241,32 @@ internal fun WordPageBody(
             onClick = onOpenAyahs,
         )
         InfoLine(stringResource(R.string.word_state), stateText(details))
+        root?.let { RootLine(it, onClick = onOpenRoot) }
         details.ayahs.forEach { AyahCard(it.ayah, highlights = it.wordKeys.toSet()) }
+    }
+}
+
+/** The root of the word: its letters in the lesson font, and a tap opens the root page. */
+@Composable
+private fun RootLine(root: WordRoot, onClick: () -> Unit) {
+    Row(
+        modifier =
+            Modifier.fillMaxWidth()
+                .heightIn(min = AwnSpacing.touchTarget)
+                .clickable(role = Role.Button, onClick = onClick),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.root_label),
+            style = AwnTypography.body,
+            color = Awn.field.content,
+        )
+        ArabicText(
+            text = root.letters,
+            size = AwnTypography.lead.fontSize,
+            color = Awn.field.content,
+        )
     }
 }
 

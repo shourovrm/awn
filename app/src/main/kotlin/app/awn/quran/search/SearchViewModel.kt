@@ -5,7 +5,10 @@ import androidx.lifecycle.viewModelScope
 import app.awn.quran.core.data.AyahRef
 import app.awn.quran.core.data.Chapter
 import app.awn.quran.core.data.QuranTextRepository
+import app.awn.quran.core.data.RootRepository
 import app.awn.quran.core.data.ScriptId
+import app.awn.quran.core.data.WordRoot
+import app.awn.quran.core.data.rootLettersKey
 import app.awn.quran.core.data.search.SearchHit
 import app.awn.quran.core.data.search.SearchRepository
 import app.awn.quran.core.data.search.SearchResults
@@ -26,8 +29,17 @@ private const val STOP_TIMEOUT_MILLIS = 5_000L
 /** The most rows built for one query; the rest are counted but not turned into rows. */
 private const val MAX_ROWS = 200
 
+/** A typed query is a root when it has this many letters. */
+private val rootLetterCount = 3..4
+
+/** The Arabic letters, from hamza to ya; a root query is written in these only. */
+private val arabicLetters = 'ء'..'ي'
+
 /** One result row: the hit with where it is in the Quran. */
 data class SearchRow(val hit: SearchHit, val surahName: String, val page: Int)
+
+/** The root row: [root], and [page], the page of its first ayah, where Back from its page leads. */
+data class SearchRoot(val root: WordRoot, val page: Int)
 
 /** [rows] is null until a query has been searched; an empty list means nothing matched. */
 data class SearchUiState(
@@ -39,6 +51,8 @@ data class SearchUiState(
     val isCloseMatch: Boolean = false,
     /** How many ayahs matched, including those past the first [MAX_ROWS] rows. */
     val matchCount: Int = 0,
+    /** The root that [query] spells, when the Word roots pack is installed; its row comes first. */
+    val root: SearchRoot? = null,
 )
 
 /** Searches while the user types, after a short pause so each letter does not start a search. */
@@ -48,6 +62,7 @@ class SearchViewModel(
     private val quranText: QuranTextRepository,
     /** The print on screen; a result's page is its page in this print. */
     private val script: Flow<ScriptId>,
+    private val roots: RootRepository,
 ) : ViewModel() {
 
     private val query = MutableStateFlow("")
@@ -74,7 +89,13 @@ class SearchViewModel(
         val surahs = surahsMatching(text, quranText.chapters())
         if (text.isBlank()) return SearchUiState(text, rows = null, surahs = surahs)
         val results = search.search(text)
-        return SearchUiState(text, rowsFor(results), surahs, results.isCloseMatch, results.count)
+        val root = rootOfQuery(text)
+        return if (root == null) {
+            val rows = rowsFor(results.hits.take(MAX_ROWS), surahNames())
+            SearchUiState(text, rows, surahs, results.isCloseMatch, results.count)
+        } else {
+            rootState(text, root, results, surahs)
+        }
     }
 
     /** The page a surah starts on, for the surah rows. */
@@ -85,14 +106,61 @@ class SearchViewModel(
         return pageCache.getOrPut(print to ayah) { quranText.pageOf(ayah, print) }
     }
 
-    private suspend fun rowsFor(results: SearchResults): List<SearchRow> {
-        val names = quranText.chapters().associate { it.number to it.nameSimple }
-        return results.hits.take(MAX_ROWS).map { hit ->
+    /** The root the typed text spells: three or four Arabic letters that a root has. */
+    private suspend fun rootOfQuery(text: String): WordRoot? {
+        val letters = rootLettersKey(text)
+        if (letters.length !in rootLetterCount || !letters.all { it in arabicLetters }) return null
+        return roots.rootByLetters(text)
+    }
+
+    /** The root row, then the ayahs that hold a word of [root], then the other matches. */
+    private suspend fun rootState(
+        text: String,
+        root: WordRoot,
+        results: SearchResults,
+        surahs: List<Chapter>,
+    ): SearchUiState {
+        // Every root in the pack has words, so it has a first ayah.
+        val ayahs = roots.ayahsOfRoot(root.id)
+        val names = surahNames()
+        val rootRows = rootAyahRows(ayahs.take(MAX_ROWS), root.id, names)
+        val listed = ayahs.toSet()
+        val others = results.hits.filter { it.ayah !in listed }
+        return SearchUiState(
+            query = text,
+            rows = rootRows + rowsFor(others.take(MAX_ROWS - rootRows.size), names),
+            surahs = surahs,
+            isCloseMatch = results.isCloseMatch && others.isNotEmpty(),
+            matchCount = ayahs.size + others.size,
+            root = SearchRoot(root, pageOf(ayahs.first())),
+        )
+    }
+
+    /** The rows of [ayahs], each with the words of [rootId] marked. */
+    private suspend fun rootAyahRows(
+        ayahs: List<AyahRef>,
+        rootId: Int,
+        names: Map<Int, String>,
+    ): List<SearchRow> = ayahs.map { ayah ->
+        val words = quranText.wordsOfAyah(ayah)
+        val rootWords = roots.wordsOfRootIn(rootId, ayah).toSet()
+        val marked = words.indices.filter { words[it].key in rootWords }.toSet()
+        SearchRow(
+            hit = wordsHit(ayah, words.map { it.textUthmani }, marked),
+            surahName = names[ayah.surah].orEmpty(),
+            page = pageOf(ayah),
+        )
+    }
+
+    private suspend fun rowsFor(hits: List<SearchHit>, names: Map<Int, String>): List<SearchRow> =
+        hits.map { hit ->
             SearchRow(
                 hit = hit.withFallbackText(),
                 surahName = names[hit.ayah.surah].orEmpty(),
                 page = pageOf(hit.ayah),
             )
         }
-    }
+
+    private suspend fun surahNames(): Map<Int, String> =
+        quranText.chapters().associate { it.number to it.nameSimple }
 }
