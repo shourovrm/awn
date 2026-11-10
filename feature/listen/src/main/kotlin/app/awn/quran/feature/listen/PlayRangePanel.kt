@@ -123,8 +123,8 @@ internal fun RangeEnd(
         Text(text = label, style = AwnTypography.small)
         Row(horizontalArrangement = Arrangement.spacedBy(AwnSpacing.small)) {
             Picker(
-                text = chapter?.let { "${it.number}  ${it.nameSimple}" } ?: ayah.surah.toString(),
-                options = chapters.map { it.number to "${it.number}  ${it.nameSimple}" },
+                text = chapter?.let { surahLabel(it) } ?: ayah.surah.toString(),
+                options = chapters.map { it.number to surahLabel(it) },
                 onSelect = onSurah,
                 modifier = Modifier.weight(2f),
             )
@@ -137,6 +137,11 @@ internal fun RangeEnd(
         }
     }
 }
+
+/** "1 Al-Fatihah": the surah number and its name, for the surah pickers. */
+@Composable
+private fun surahLabel(chapter: Chapter): String =
+    stringResource(R.string.panel_surah_label, chapter.number, chapter.nameSimple)
 
 /** A 48 dp field that opens a menu of numbered [options] (value to label). */
 @Composable

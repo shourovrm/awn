@@ -124,7 +124,8 @@ class AwnServices(private val application: Application) {
     val audioFreeSpace = DirectoryFreeSpace(application, audioRoot)
 
     /** Audio downloads run in WorkManager, so they finish after the app closes. */
-    private val audioDownloadRunner = WorkManagerDownloadRunner(application)
+    private val audioDownloadRunner =
+        WorkManagerDownloadRunner(application) { listenSettings.wifiOnly.first() }
 
     private val exoPlayer =
         ExoAudioPlayer(application, coreData.reciters, coreData.quranText, okHttpClient)

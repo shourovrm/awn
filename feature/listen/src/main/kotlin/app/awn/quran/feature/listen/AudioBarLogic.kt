@@ -5,13 +5,12 @@ import app.awn.quran.player.PlaybackOptions
 import app.awn.quran.player.SleepTimer
 import java.math.BigDecimal
 import java.math.RoundingMode
-import kotlin.math.abs
 
 /** The repeat counts the panel offers and the bar steps through; the last one is "forever". */
 internal val REPEAT_CHOICES = listOf(1, 2, 3, 5, 10, PlaybackOptions.INFINITE_REPEAT)
 
-/** The speeds the bar's speed button steps through, starting from normal speed. */
-internal val SPEED_CHOICES = listOf(1f, 1.25f, 1.5f, 0.75f)
+/** The speeds the bar's speed button steps through, slowest first. */
+internal val SPEED_CHOICES = listOf(0.75f, 1f, 1.25f, 1.5f)
 
 /** The sleep timer choices of the play options, in menu order; null is "off". */
 internal val SLEEP_TIMER_CHOICES: List<SleepTimer?> =
@@ -33,11 +32,13 @@ internal fun nextRepeat(current: Int): Int {
     return REPEAT_CHOICES[(index + 1) % REPEAT_CHOICES.size]
 }
 
-/** Returns the speed after [current] in [SPEED_CHOICES]; an unknown speed goes to normal. */
-internal fun nextSpeed(current: Float): Float {
-    val index = SPEED_CHOICES.indexOfFirst { abs(it - current) < SPEED_TOLERANCE }
-    return SPEED_CHOICES[(index + 1) % SPEED_CHOICES.size]
-}
+/**
+ * Returns the first of [SPEED_CHOICES] faster than [current], wrapping to the slowest after the
+ * fastest. The panel slider moves in 0.05 steps, so a speed between two choices moves to the next
+ * choice up.
+ */
+internal fun nextSpeed(current: Float): Float =
+    SPEED_CHOICES.firstOrNull { it > current + SPEED_TOLERANCE } ?: SPEED_CHOICES.first()
 
 /** Formats a speed with at most two decimals: 1.25, 1.5, 0.75, 1. */
 fun formatSpeed(speed: Float): String =

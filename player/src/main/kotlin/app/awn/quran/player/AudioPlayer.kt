@@ -43,10 +43,11 @@ sealed interface PlaybackState {
 
 /**
  * The audio of a range is missing and [sizeBytes] is a lot to fetch (or the network is [metered]),
- * so the player waits for the user to choose: download it, or stream it. Answer with
- * [AudioPlayer.answerDownloadPrompt]. While it shows, [AudioPlayer.state] stays idle.
+ * so the player waits for the user to choose: download it, or stream it. [sizeBytes] is null when
+ * the size could not be found out. Answer with [AudioPlayer.answerDownloadPrompt]. While it shows,
+ * [AudioPlayer.state] stays idle.
  */
-data class DownloadPrompt(val sizeBytes: Long, val metered: Boolean)
+data class DownloadPrompt(val sizeBytes: Long?, val metered: Boolean)
 
 /** How long the learner gets to repeat an ayah before the next one starts. */
 @Suppress("MagicNumber") // The factors are what the names say.

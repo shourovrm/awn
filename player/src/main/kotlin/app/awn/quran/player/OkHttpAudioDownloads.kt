@@ -4,6 +4,7 @@ import app.awn.quran.core.data.AyahAudio
 import app.awn.quran.core.data.AyahRef
 import app.awn.quran.core.data.QuranTextRepository
 import app.awn.quran.core.data.ReciterRepository
+import app.awn.quran.core.data.packs.PackFailureReason
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.FileOutputStream
@@ -31,6 +32,7 @@ import okhttp3.Request
 import okhttp3.Response
 
 private const val HTTP_PARTIAL_CONTENT = 206
+private const val HTTP_NOT_FOUND = 404
 private const val HTTP_RANGE_NOT_SATISFIABLE = 416
 private const val COPY_BUFFER_BYTES = 16 * 1024
 
@@ -38,7 +40,8 @@ private const val COPY_BUFFER_BYTES = 16 * 1024
  * Downloads reciter audio into `<audioRoot>/<reciterId>/` (see [LocalAudioStore]) with OkHttp.
  *
  * - A file is written as `<name>.part` and renamed once its size matches the server's
- *   `Content-Length`, so a file with its final name is whole.
+ *   `Content-Length`, or a HEAD request's when the response has none. A file whose size no answer
+ *   confirms is not renamed, so a file with its final name is whole.
  * - A `.part` file left by an interrupted download is continued with an HTTP `Range` request.
  * - A failed request is tried again on the `.quranicaudio.org` domain.
  * - One download runs at a time; later calls wait for the earlier ones.
@@ -241,7 +244,7 @@ class OkHttpAudioDownloads(
             store
                 .reciterDirectory(reciterId)
                 .walkTopDown()
-                .filter { it.isFile }
+                .filter { it.isFile && !it.name.endsWith(".part") }
                 .sumOf { it.length() }
         }
 
@@ -394,7 +397,9 @@ class OkHttpAudioDownloads(
         try {
             fetch(target.url, target.file, fileProgress)
         } catch (primaryFailure: IOException) {
-            val fallbackUrl = AudioUrls.fallbackUrl(target.url) ?: throw primaryFailure
+            val fallbackUrl =
+                if (isServerProblem(primaryFailure)) AudioUrls.fallbackUrl(target.url) else null
+            if (fallbackUrl == null) throw primaryFailure
             try {
                 fetch(fallbackUrl, target.file, fileProgress)
             } catch (fallbackFailure: IOException) {
@@ -436,16 +441,19 @@ class OkHttpAudioDownloads(
             client.newCall(request.build()).execute().use { response ->
                 when (val plan = planFor(response, url, resumeFrom)) {
                     Plan.AlreadyComplete -> {
-                        fileProgress.started(resumeFrom, resumeFrom)
+                        val expectedTotal = headLength(url)
+                        fileProgress.started(expectedTotal, resumeFrom)
+                        checkComplete(url, partFile, expectedTotal)
                         promote(partFile, target)
                         null
                     }
                     is Plan.Restart -> plan.reason
                     is Plan.Copy -> {
                         val resumed = if (plan.append) resumeFrom else 0L
-                        fileProgress.started(plan.expectedTotal, resumed)
-                        copyBody(response, partFile, plan.append, fileProgress)
-                        checkComplete(url, partFile, plan.expectedTotal)
+                        val expectedTotal = plan.expectedTotal ?: headLength(url)
+                        fileProgress.started(expectedTotal, resumed)
+                        copyBody(response, partFile, plan.append, expectedTotal, fileProgress)
+                        checkComplete(url, partFile, expectedTotal)
                         promote(partFile, target)
                         null
                     }
@@ -464,6 +472,8 @@ class OkHttpAudioDownloads(
             val partIsWhole = resumeFrom > 0L && range.total == resumeFrom
             return if (partIsWhole) Plan.AlreadyComplete else Plan.Restart("range rejected")
         }
+        // A missing file will not appear on a retry, so the worker must not keep trying for it.
+        if (response.code == HTTP_NOT_FOUND) throw FileNotFoundException("No audio file at $url")
         if (!response.isSuccessful) throw IOException("HTTP ${response.code} for $url")
 
         val contentLength = response.body.contentLength().takeIf { it >= 0L }
@@ -476,10 +486,17 @@ class OkHttpAudioDownloads(
         response: Response,
         partFile: File,
         append: Boolean,
+        expectedTotal: Long,
         fileProgress: FileProgress,
     ) {
         FileOutputStream(partFile, append).use { output ->
-            response.body.byteStream().use { input -> copyStream(input, output, fileProgress) }
+            response.body.byteStream().use { input ->
+                try {
+                    copyStream(input, output, fileProgress)
+                } catch (failed: IOException) {
+                    throw spaceFailureOf(failed, expectedTotal - partFile.length(), partFile)
+                }
+            }
         }
     }
 
@@ -491,6 +508,8 @@ class OkHttpAudioDownloads(
         val buffer = ByteArray(COPY_BUFFER_BYTES)
         while (true) {
             currentCoroutineContext().ensureActive()
+            // Checked per buffer, so a download that started on Wi-Fi pauses when Wi-Fi is gone.
+            if (!networkPolicy.mayDownload()) throw DownloadNotAllowedException()
             val readBytes = input.read(buffer)
             if (readBytes < 0) return
             output.write(buffer, 0, readBytes)
@@ -498,9 +517,12 @@ class OkHttpAudioDownloads(
         }
     }
 
-    /** A short file stays as `.part` so the next try resumes it; a long one is discarded. */
-    private fun checkComplete(url: String, partFile: File, expectedTotal: Long?) {
-        if (expectedTotal == null || partFile.length() == expectedTotal) return
+    /**
+     * Refuses a file whose size the server (or a HEAD request) does not confirm. A short file stays
+     * as `.part` so the next try resumes it; a long one is discarded.
+     */
+    private fun checkComplete(url: String, partFile: File, expectedTotal: Long) {
+        if (partFile.length() == expectedTotal) return
         val actual = partFile.length()
         if (actual > expectedTotal) partFile.delete()
         throw IOException("Size mismatch for $url: got $actual bytes, expected $expectedTotal")
@@ -619,3 +641,21 @@ class OkHttpAudioDownloads(
         val CONTENT_RANGE = Regex("bytes (?:(\\d+)-\\d+|\\*)/(\\d+|\\*)")
     }
 }
+
+/**
+ * A refused download or a full disk is the same on every server, so only a failure of the server or
+ * the route to it is tried on the other domain.
+ */
+private fun isServerProblem(error: IOException): Boolean =
+    error !is DownloadNotAllowedException && error !is InsufficientSpaceException
+
+/**
+ * A write that found the disk full becomes [InsufficientSpaceException], which the worker does not
+ * retry; any other failure is returned unchanged.
+ */
+internal fun spaceFailureOf(failed: IOException, neededBytes: Long, partFile: File): IOException =
+    if (PackFailureReason.of(failed) == PackFailureReason.NoSpace) {
+        InsufficientSpaceException(neededBytes, partFile.usableSpace)
+    } else {
+        failed
+    }

@@ -106,8 +106,12 @@ class FilePackRepository(
                 val partFile = File(storage.downloadsDirectory, "${record.fileName}.part")
                 requireFreeSpace(record)
                 downloadAndVerify(entry, record, partFile, onProgress)
-                place(record, partFile)
-                partFile.delete()
+                try {
+                    place(record, partFile)
+                } finally {
+                    // A failed install must not leave its archive behind to fill the phone.
+                    partFile.delete()
+                }
                 storage.recordInstalledSha(record, entry.sha256)
             }
         }
@@ -300,21 +304,25 @@ class FilePackRepository(
         val temporary = File(destination.parentFile, "${destination.name}.tmp")
         temporary.deleteRecursively()
         destination.parentFile?.mkdirs()
-        val extractedCount =
-            if (record.layout == PackFileLayout.AudioArchive) {
-                PackFiles.extractAudioArchive(archive, temporary, record.fileName)
-            } else {
-                PackFiles.extractFontArchive(archive, temporary, record.fileName)
+        try {
+            val extractedCount =
+                if (record.layout == PackFileLayout.AudioArchive) {
+                    PackFiles.extractAudioArchive(archive, temporary, record.fileName)
+                } else {
+                    PackFiles.extractFontArchive(archive, temporary, record.fileName)
+                }
+            if (record.memberCount != null && extractedCount != record.memberCount) {
+                throw PackInstallException(
+                    record.fileName,
+                    "archive holds $extractedCount files but the manifest lists ${record.memberCount}",
+                )
             }
-        if (record.memberCount != null && extractedCount != record.memberCount) {
+            destination.deleteRecursively()
+            Files.move(temporary.toPath(), destination.toPath(), StandardCopyOption.ATOMIC_MOVE)
+        } finally {
+            // Whatever failed, the unfinished folder goes; after a move it no longer exists.
             temporary.deleteRecursively()
-            throw PackInstallException(
-                record.fileName,
-                "archive holds $extractedCount files but the manifest lists ${record.memberCount}",
-            )
         }
-        destination.deleteRecursively()
-        Files.move(temporary.toPath(), destination.toPath(), StandardCopyOption.ATOMIC_MOVE)
     }
 
     private fun moveInto(source: File, destination: File) {

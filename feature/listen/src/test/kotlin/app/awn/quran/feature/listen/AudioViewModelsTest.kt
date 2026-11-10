@@ -463,6 +463,33 @@ class AudioViewModelsTest {
     }
 
     @Test
+    fun deletingEverythingEmptiesEveryShownRowOfThatReciter() = runTest {
+        val downloads = FakeAudioDownloads(bytesPerAyah = 10L)
+        // Everything reaches the last surah, so the fake text needs all 114.
+        val text =
+            FakeQuranTextRepository(
+                chapterList =
+                    (1..114).map { Chapter(it, "", "Surah $it", null, 7, "makkah", true) },
+            )
+        val viewModel = DownloadsManagerViewModel(downloads, reciters, text, backgroundScope)
+        val surah = ItemScope.Surah(1)
+        val surahKey = DownloadsManagerViewModel.itemKey("alafasy", surah)
+        val everythingKey = DownloadsManagerViewModel.itemKey("alafasy", ItemScope.Everything)
+        downloads.download("alafasy", (1..7).map { AyahRef(1, it) })
+
+        viewModel.load("alafasy", surah)
+        viewModel.load("alafasy", ItemScope.Everything)
+        settle()
+        assertTrue(viewModel.items.value.getValue(surahKey).status!!.complete)
+
+        viewModel.delete("alafasy", ItemScope.Everything)
+        settle()
+
+        assertEquals(0, viewModel.items.value.getValue(surahKey).status!!.presentAyahs)
+        assertEquals(0, viewModel.items.value.getValue(everythingKey).status!!.presentAyahs)
+    }
+
+    @Test
     fun barAsksBeforeABigDownloadAndNamesAFailureCause() = runTest {
         val viewModel = barViewModel()
         player.prompt.value = app.awn.quran.player.DownloadPrompt(32_000_000L, metered = false)

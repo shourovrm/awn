@@ -58,6 +58,7 @@
   <string name="pause_once">1×</string>
   <string name="pause_one_half">1.5×</string>
   <string name="pause_twice">2×</string>
+  <string name="panel_surah_label">"%1$d  %2$s"</string>
   <string name="panel_cumulative">Cumulative repeat</string>
   <string name="panel_cumulative_hint">Plays 1, 2, 1+2, 3, 1+2+3 and so on</string>
   <string name="panel_sleep">Sleep timer</string>
@@ -75,6 +76,7 @@
   <string name="download_problem_internet">No internet</string>
   <string name="download_problem_server">Server not reachable</string>
   <string name="audio_download_question">Download %1$s?</string>
+  <string name="audio_download_question_no_size">Download audio?</string>
   <string name="audio_download_action">Download</string>
   <string name="audio_stream_action">Stream</string>
   <string name="audio_group_playback">Playback</string>

@@ -24,7 +24,11 @@ import kotlinx.coroutines.flow.first
  * Downloads queue one after another under one unique work name, matching the downloader's own
  * one-at-a-time lock.
  */
-class WorkManagerDownloadRunner(context: Context) : AudioDownloadRunner {
+class WorkManagerDownloadRunner(
+    context: Context,
+    /** Read when the download is queued: true lets it start only on an unmetered network. */
+    private val wifiOnly: suspend () -> Boolean,
+) : AudioDownloadRunner {
 
     private val appContext = context.applicationContext
     // Created on first use: this runner is built while AwnApplication builds its services, and
@@ -40,12 +44,11 @@ class WorkManagerDownloadRunner(context: Context) : AudioDownloadRunner {
         deleteStaleJobFiles()
         val jobFile = File(jobDirectory, "${System.nanoTime()}.txt")
         AudioDownloadJob(reciterId, ayahs).write(jobFile)
+        val networkType = if (wifiOnly()) NetworkType.UNMETERED else NetworkType.CONNECTED
         val request =
             OneTimeWorkRequestBuilder<AudioDownloadWorker>()
                 .setInputData(workDataOf(AudioDownloadWorker.KEY_JOB_FILE to jobFile.path))
-                .setConstraints(
-                    Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build(),
-                )
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(networkType).build())
                 .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
                 .build()
         workManager.enqueueUniqueWork(

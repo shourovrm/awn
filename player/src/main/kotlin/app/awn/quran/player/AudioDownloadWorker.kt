@@ -14,6 +14,7 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import app.awn.quran.core.data.AyahRef
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.IOException
 
 /**
@@ -48,6 +49,10 @@ class AudioDownloadWorker(context: Context, params: WorkerParameters) :
             File(jobPath).delete()
             Result.success()
         } catch (failed: IOException) {
+            // The job file stays, so the next attempt fetches the same files and resumes the parts.
+            // A server that keeps failing must not keep the download waiting for ever.
+            val mayRetry = isWorthRetrying(failed) && runAttemptCount < MAXIMUM_ATTEMPTS
+            if (mayRetry) return Result.retry()
             File(jobPath).delete()
             val problem = DownloadProblem.classify(failed, environment.network.isOnline())
             Result.failure(Data.Builder().putAll(problem.toFields()).build())
@@ -133,8 +138,18 @@ class AudioDownloadWorker(context: Context, params: WorkerParameters) :
         private const val NOTIFICATION_ID = 4_201
         private const val PROGRESS_SCALE = 1_000
         private const val REPORT_INTERVAL_MS = 500L
+
+        /** Tries of one download before it is reported as failed. */
+        private const val MAXIMUM_ATTEMPTS = 5
     }
 }
+
+/**
+ * True when the same download can succeed later: a dropped connection or a pause for the Wi-Fi rule
+ * can. A full disk and a file the server does not have cannot be cured by waiting.
+ */
+internal fun isWorthRetrying(error: IOException): Boolean =
+    error !is InsufficientSpaceException && error !is FileNotFoundException
 
 /** What [AudioDownloadWorker] needs from the app; set once by [AudioDownloadWork.install]. */
 class AudioDownloadEnvironment(

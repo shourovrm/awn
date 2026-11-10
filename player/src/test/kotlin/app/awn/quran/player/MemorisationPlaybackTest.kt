@@ -264,6 +264,40 @@ class MemorisationPlaybackTest {
     }
 
     @Test
+    fun sleepTimerAtEndOfAyahWaitsForTheLastRepeat() = runTest {
+        val controller = controller()
+        controller.setOptions(PlaybackOptions(repeatEachAyah = 3))
+        controller.play("alafasy", AyahRef(2, 2), AyahRef(2, 4))
+        controller.setSleepTimer(SleepTimer.EndOfAyah)
+        runCurrent()
+
+        endPlays(2)
+        assertTrue(controller.state.value is PlaybackState.Playing)
+        assertEquals(3, engine.starts.size)
+
+        endPlays(1)
+        assertEquals(PlaybackState.Idle, controller.state.value)
+        assertEquals(listOf("002002.mp3", "002002.mp3", "002002.mp3"), fileNames())
+    }
+
+    @Test
+    fun playDuringTheSilenceStartsTheNextAyahAtOnce() = runTest {
+        val controller = controller()
+        controller.setOptions(PlaybackOptions(pauseAfterAyah = PauseAfterAyah.Twice))
+        controller.play("alafasy", AyahRef(1, 1), AyahRef(1, 2))
+        endPlays(1) // silence of 3200 ms begins
+        advanceTimeBy(1_000)
+        runCurrent()
+        assertEquals(1, engine.starts.size)
+
+        controller.resume()
+        runCurrent()
+
+        assertEquals(2, engine.starts.size)
+        assertEquals("001002.mp3", fileNames().last())
+    }
+
+    @Test
     fun sleepTimerAtEndOfSurahStopsWhenTheNextSurahWouldBegin() = runTest {
         val controller = controller()
         controller.play("alafasy", AyahRef(1, 2), AyahRef(2, 2))

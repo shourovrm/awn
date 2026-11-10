@@ -86,6 +86,9 @@ class DownloadsManagerViewModel(
         MutableStateFlow(RangeSelection(from = AyahRef(1, 1), to = AyahRef(1, 7)))
     private val jobs = mutableMapOf<String, Job>()
 
+    /** The reciter and scope behind each row key that the screen has shown. */
+    private val rowsByKey = mutableMapOf<String, Pair<String, ItemScope>>()
+
     val chapters: StateFlow<List<Chapter>> = mutableChapters
 
     /** Item states keyed by [itemKey]. */
@@ -134,7 +137,7 @@ class DownloadsManagerViewModel(
     /** Reads how much of [scope] [reciterId] has on disk and what downloading the rest takes. */
     fun load(reciterId: String, scope: ItemScope) {
         viewModelScope.launch {
-            val key = itemKey(reciterId, scope)
+            val key = registerRow(reciterId, scope)
             val known = mutableItems.value[key]
             val alreadyRead =
                 known?.status != null && (known.status.complete || known.estimateBytes != null)
@@ -150,7 +153,7 @@ class DownloadsManagerViewModel(
     }
 
     fun download(reciterId: String, scope: ItemScope) {
-        val key = itemKey(reciterId, scope)
+        val key = registerRow(reciterId, scope)
         if (jobs[key]?.isActive == true) return
         jobs[key] = downloadScope.launch { runDownload(reciterId, scope, key) }
     }
@@ -166,8 +169,21 @@ class DownloadsManagerViewModel(
             } else {
                 downloads.removeAyahs(reciterId, ayahsOf(scope))
             }
-            refreshStatus(reciterId, scope, itemKey(reciterId, scope))
+            refreshRows(reciterId)
         }
+    }
+
+    /** Returns the key of the row, remembering its reciter and scope for [refreshRows]. */
+    private fun registerRow(reciterId: String, scope: ItemScope): String {
+        val key = itemKey(reciterId, scope)
+        rowsByKey[key] = reciterId to scope
+        return key
+    }
+
+    /** Re-reads every shown row of [reciterId]: deleting one range can empty the others too. */
+    private suspend fun refreshRows(reciterId: String) {
+        val rows = rowsByKey.filterValues { it.first == reciterId }
+        for ((key, row) in rows) refreshStatus(reciterId, row.second, key)
     }
 
     private suspend fun runDownload(reciterId: String, scope: ItemScope, key: String) {

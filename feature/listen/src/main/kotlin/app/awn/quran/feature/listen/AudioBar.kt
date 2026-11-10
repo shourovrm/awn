@@ -256,7 +256,10 @@ private fun idleText(state: AudioBarState.Idle): String =
         else -> state.reciterName
     }
 
-/** "Download 3.2 MB?" with a Download and a Stream action, in place of the buttons. */
+/**
+ * "Download 3.2 MB?" with a Download and a Stream action, in place of the buttons. Without a known
+ * size it reads "Download audio?".
+ */
 @Composable
 private fun RowScope.ConfirmBar(state: AudioBarState.Confirm, actions: AudioBarActions) {
     val tint = Awn.field.onBar
@@ -266,9 +269,15 @@ private fun RowScope.ConfirmBar(state: AudioBarState.Confirm, actions: AudioBarA
         actions.onStop,
         tint = tint,
     )
-    val size = Formatter.formatShortFileSize(LocalContext.current, state.sizeBytes)
+    val question =
+        if (state.sizeBytes == null) {
+            stringResource(R.string.audio_download_question_no_size)
+        } else {
+            val size = Formatter.formatShortFileSize(LocalContext.current, state.sizeBytes)
+            stringResource(R.string.audio_download_question, size)
+        }
     Text(
-        text = stringResource(R.string.audio_download_question, size),
+        text = question,
         style = AwnTypography.bodyStrong,
         color = tint,
         maxLines = 1,

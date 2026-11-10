@@ -30,8 +30,11 @@ sealed interface AudioBarState {
         val problem: DownloadProblem? = null,
     ) : AudioBarState
 
-    /** The audio is missing and big: ask whether to download [sizeBytes] or stream. */
-    data class Confirm(val sizeBytes: Long, val metered: Boolean) : AudioBarState
+    /**
+     * The audio is missing and big (or the network is metered): ask whether to download
+     * [sizeBytes], or stream. The size is null when it could not be found out.
+     */
+    data class Confirm(val sizeBytes: Long?, val metered: Boolean) : AudioBarState
 
     /**
      * Audio plays ([isPlaying]) or is paused. [repeatCount] and [speed] are null at their defaults,

@@ -87,9 +87,9 @@ class FilePackRepositoryTest {
     }
 
     /** Builds the catalog, storage and repository around the synthetic packs in [packFiles]. */
-    private fun buildWorld(packFiles: Map<String, File>) {
+    private fun buildWorld(packFiles: Map<String, File>, v2Archive: ByteArray = fontArchive) {
         val hafs = temporaryFolder.newFile("hafs.ttf").also { it.writeBytes(hafsFont) }
-        val archive = temporaryFolder.newFile("v2.zip").also { it.writeBytes(fontArchive) }
+        val archive = temporaryFolder.newFile("v2.zip").also { it.writeBytes(v2Archive) }
         val v1Archive = temporaryFolder.newFile("v1.zip").also { it.writeBytes(v1Fonts) }
         val v4Archive = temporaryFolder.newFile("v4-tajweed.zip").also { it.writeBytes(v4Fonts) }
         val translation = packFiles.getValue("en_test.sqlite")
@@ -113,7 +113,7 @@ class FilePackRepositoryTest {
                     "hafs.ttf" to hafsFont,
                 ),
             )
-        servedFiles["v2.zip"] = fontArchive
+        servedFiles["v2.zip"] = v2Archive
         servedFiles["v1.zip"] = v1Fonts
         servedFiles["v4-tajweed.zip"] = v4Fonts
         servedFiles["en_test.sqlite"] = translation.readBytes()
@@ -373,6 +373,23 @@ class FilePackRepositoryTest {
 
         assertEquals("en_test.sqlite", error.fileName)
         assertTrue(error.message.orEmpty().contains("404"))
+    }
+
+    @Test
+    fun failedUnpackLeavesNeitherTheArchiveNorTheUnpackedFolder() {
+        // The manifest lists three files, so this two-file archive is refused after unpacking.
+        buildWorld(
+            mapOf("en_test.sqlite" to translationPackFile()),
+            v2Archive = zipOf("p1.ttf" to "one", "p2.ttf" to "two"),
+        )
+
+        assertThrows(PackInstallException::class.java) {
+            runBlocking { repository.install(entry("v2")) {} }
+        }
+
+        val destination = storage.locationOf(catalog.findPack("v2")!!)
+        assertFalse(File(storage.downloadsDirectory, "v2.zip.part").exists())
+        assertFalse(File(destination.parentFile, "${destination.name}.tmp").exists())
     }
 
     @Test

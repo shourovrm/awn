@@ -116,9 +116,17 @@ class PlaybackController(
             )
     }
 
+    /**
+     * Continues a pause. A play command during the learner's silence ends the silence at once: the
+     * notification's play button arrives here while the state still says playing.
+     */
     fun resume() {
-        if (session == null || mutableState.value !is PlaybackState.Paused) return
-        continueAfterPause()
+        if (session == null) return
+        if (mutableState.value is PlaybackState.Paused) {
+            continueAfterPause()
+        } else if (silenceEndsAtMs != null) {
+            endSilence()
+        }
     }
 
     fun stop() {
@@ -361,6 +369,7 @@ class PlaybackController(
 
     /**
      * True when the sleep timer wants playback to end between [finished] and what [following] is.
+     * "End of ayah" waits for the last repeat: a repeat of the same ayah is not the end.
      */
     private fun sleepTimerEndsAfter(
         finished: Turn,
@@ -368,7 +377,9 @@ class PlaybackController(
         following: PlaySchedule.Position,
     ): Boolean =
         when (mutableSleepTimer.value) {
-            SleepTimer.EndOfAyah -> finished.kind == TurnKind.Ayah
+            SleepTimer.EndOfAyah ->
+                finished.kind == TurnKind.Ayah &&
+                    active.schedule.turnAt(following).ayah != finished.ayah
             SleepTimer.EndOfSurah ->
                 active.schedule.ayahAt(following).surah != finished.ayah.surah ||
                     following.round != active.position.round
@@ -394,6 +405,13 @@ class PlaybackController(
         publishPlaying()
         delay(lengthMs)
         silenceEndsAtMs = null
+    }
+
+    /** Stops waiting for the learner and starts the next turn now. */
+    private fun endSilence() {
+        turnJob?.cancel()
+        silenceEndsAtMs = null
+        turnJob = scope.launch { runGuarded { startCurrentTurn() } }
     }
 
     /** Remembers what is left of the silence when the learner pauses during it. */

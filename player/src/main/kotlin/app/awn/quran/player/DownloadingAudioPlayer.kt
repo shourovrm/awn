@@ -21,9 +21,9 @@ import kotlinx.coroutines.launch
  * [stop] cancels it.
  *
  * What is downloaded follows [downloadAmount] (see [DownloadAmount]). There are no surprise
- * downloads: when the missing audio is over [promptAboveBytes], or the network is metered, [state]
- * becomes [PlaybackState.DownloadPrompt] and nothing is fetched until [answerDownloadPrompt]. Below
- * that the download starts at once.
+ * downloads: when the missing audio is over [promptAboveBytes], or the network is metered (whatever
+ * the size), [state] becomes [PlaybackState.DownloadPrompt] and nothing is fetched until
+ * [answerDownloadPrompt]. Below that the download starts at once.
  *
  * A download that is refused (Wi-Fi only on a metered network) or fails streams the range instead,
  * because streaming plays the same audio. Two failures are shown as [PlaybackState.Error] with a
@@ -77,6 +77,14 @@ class DownloadingAudioPlayer(
         player.stop()
     }
 
+    /** A single word replaces a range that is still downloading or waiting for the answer. */
+    override suspend fun playWord(reciterId: String, ayah: AyahRef, position: Int) {
+        requestJob?.cancel()
+        requestJob = null
+        overlay.value = null
+        player.playWord(reciterId, ayah, position)
+    }
+
     override fun cancelPending() {
         val pendingJob = requestJob
         if (pendingJob == null || !pendingJob.isActive) return
@@ -127,9 +135,8 @@ class DownloadingAudioPlayer(
             if (!networkPolicy.mayDownload()) return true
             val missingBytes =
                 downloads.estimateBytes(reciterId, ayahs)?.let { it - onDisk.presentBytes }
-            val needsPrompt =
-                missingBytes != null && (missingBytes > promptAboveBytes || network.isMetered())
-            if (needsPrompt) {
+            val overLimit = missingBytes != null && missingBytes > promptAboveBytes
+            if (overLimit || network.isMetered()) {
                 if (!askToDownload(missingBytes)) return true
                 askedByUser = true
             }
@@ -142,17 +149,16 @@ class DownloadingAudioPlayer(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failed: IOException) {
-            return handleFailure(failed, askedByUser)
-        } catch (
-            @Suppress("SwallowedException", "TooGenericExceptionCaught")
-            unavailable: RuntimeException,) {
-            // No page or audio information for the ayah: the player reports a real problem itself.
-            return true
+            // Streams instead of failing, except where the user must be told why.
+            val problem = DownloadProblem.classify(failed, network.isOnline())
+            val mustShow = askedByUser || problem == DownloadProblem.NoInternet
+            if (mustShow) overlay.value = PlaybackState.Error(problem.englishMessage(), problem)
+            return !mustShow
         }
     }
 
-    /** Shows the size and waits for the user's answer; true means download. */
-    private suspend fun askToDownload(missingBytes: Long): Boolean {
+    /** Shows the size (or that it is unknown) and waits for the answer; true means download. */
+    private suspend fun askToDownload(missingBytes: Long?): Boolean {
         val answer = CompletableDeferred<Boolean>()
         promptAnswer = answer
         player.stop()
@@ -163,15 +169,6 @@ class DownloadingAudioPlayer(
             promptAnswer = null
             prompt.value = null
         }
-    }
-
-    /** Streams instead of failing, except where the user must be told why. */
-    private fun handleFailure(failed: IOException, askedByUser: Boolean): Boolean {
-        val problem = DownloadProblem.classify(failed, network.isOnline())
-        val mustShow = askedByUser || problem == DownloadProblem.NoInternet
-        if (!mustShow) return true
-        overlay.value = PlaybackState.Error(problem.englishMessage(), problem)
-        return false
     }
 
     /**

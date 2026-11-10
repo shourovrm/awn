@@ -1,12 +1,16 @@
 package app.awn.quran.player
 
 import app.awn.quran.core.data.AyahRef
+import app.awn.quran.core.data.fakes.FakeQuranTextRepository
 import app.awn.quran.player.fakes.FakeAudioDownloads
 import app.awn.quran.player.fakes.FakeAudioPlayer
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -154,5 +158,43 @@ class DownloadingAudioPlayerTest {
 
         assertEquals(1, inner.playCalls.size)
         assertTrue(downloads.downloadCalls.isEmpty())
+    }
+
+    @Test
+    fun aWordTappedWhileTheRangeDownloadsReplacesTheRange() = runTest {
+        val player = player()
+        downloads.gate = CompletableDeferred()
+        player.play("alafasy", AyahRef(1, 2), AyahRef(1, 3))
+        runCurrent()
+
+        player.playWord("alafasy", AyahRef(1, 2), 1)
+        runCurrent()
+        downloads.gate?.complete(Unit)
+        runCurrent()
+
+        assertEquals(listOf(Triple("alafasy", AyahRef(1, 2), 1)), inner.wordCalls)
+        assertTrue(inner.playCalls.isEmpty())
+    }
+
+    @Test
+    fun anUnexpectedFailureIsReportedNotHiddenAsStreaming() = runTest {
+        val failures = mutableListOf<Throwable>()
+        val handler = CoroutineExceptionHandler { _, error -> failures += error }
+        val text = FakeQuranTextRepository(chapterList = listOf(chapter(3, 2)))
+        val player =
+            DownloadingAudioPlayer(
+                player = inner,
+                downloads = downloads,
+                quranText = text,
+                downloadAmount = { DownloadAmount.Page },
+                // Its own scope: a test scope reports an uncaught failure as the test's own.
+                scope = CoroutineScope(StandardTestDispatcher(testScheduler) + handler),
+            )
+
+        player.play("alafasy", AyahRef(3, 1), AyahRef(3, 2))
+        runCurrent()
+
+        assertTrue(failures.single() is IllegalStateException)
+        assertTrue(inner.playCalls.isEmpty())
     }
 }

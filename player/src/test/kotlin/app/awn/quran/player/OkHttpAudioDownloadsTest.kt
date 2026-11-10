@@ -20,6 +20,7 @@ import okio.Buffer
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -34,6 +35,9 @@ private class FakeAudioServer : Interceptor {
     var ignoreRange = false
     var truncateBodyTo: Int? = null
     var offline = false
+
+    /** The methods ("GET", "HEAD") whose answers leave out Content-Length. */
+    var hideLengthOf: Set<String> = emptySet()
 
     fun contentOf(url: String): ByteArray {
         val seed = url.substringAfterLast('/').filter { it.isDigit() }.toInt()
@@ -87,13 +91,15 @@ private class FakeAudioServer : Interceptor {
             } else {
                 body.toResponseBody("audio/mpeg".toMediaType())
             }
+        val shownBody =
+            if (request.method in hideLengthOf) responseBody.withoutLength() else responseBody
         val builder =
             Response.Builder()
                 .request(request)
                 .protocol(Protocol.HTTP_1_1)
                 .code(code)
                 .message("fake")
-                .body(responseBody)
+                .body(shownBody)
         if (contentRange != null) builder.header("Content-Range", contentRange)
         return builder.build()
     }
@@ -101,6 +107,25 @@ private class FakeAudioServer : Interceptor {
     companion object {
         const val FILE_BYTES = 1_000
     }
+}
+
+/** The same body, but the response does not say how long it is. */
+private fun ResponseBody.withoutLength(): ResponseBody {
+    val original = this
+    return object : ResponseBody() {
+        override fun contentType() = original.contentType()
+
+        override fun contentLength() = -1L
+
+        override fun source() = original.source()
+    }
+}
+
+/** Allows the start of a download and its first buffer, then refuses, as losing Wi-Fi does. */
+private class WifiLostAfterFirstBuffer : DownloadNetworkPolicy {
+    private var checks = 0
+
+    override suspend fun mayDownload(): Boolean = ++checks <= 2
 }
 
 private const val AWAIT_MS = 5_000L
@@ -394,5 +419,82 @@ class OkHttpAudioDownloadsTest {
         server.offline = true
 
         assertEquals(null, downloads().estimateBytes("alafasy", listOf(AyahRef(1, 1))))
+    }
+
+    @Test
+    fun losingWifiMidwayKeepsThePartAndDoesNotTryTheOtherDomain() {
+        assertThrows(DownloadNotAllowedException::class.java) {
+            runBlocking {
+                downloads(WifiLostAfterFirstBuffer()).downloadPage("alafasy", listOf(AyahRef(1, 2)))
+            }
+        }
+
+        assertEquals(1, server.requests.size)
+        assertEquals(FakeAudioServer.FILE_BYTES.toLong(), audioFile("001002.mp3.part").length())
+        assertFalse(audioFile("001002.mp3").exists())
+    }
+
+    @Test
+    fun aFullDiskWhileWritingIsNamedAsNotEnoughSpace() {
+        val partFile = folder.newFile("001002.mp3.part")
+        val full =
+            spaceFailureOf(
+                IOException("write failed: ENOSPC (No space left on device)"),
+                neededBytes = 500L,
+                partFile = partFile,
+            )
+        assertTrue(full is InsufficientSpaceException)
+        assertEquals(500L, (full as InsufficientSpaceException).neededBytes)
+
+        val dropped = IOException("connection reset")
+        assertSame(dropped, spaceFailureOf(dropped, neededBytes = 500L, partFile = partFile))
+    }
+
+    @Test
+    fun fileWithoutContentLengthIsKeptWhenAHeadRequestConfirmsItsSize() = runBlocking {
+        val url = "https://mirrors.quranicaudio.com/everyayah/Alafasy_128kbps/001002.mp3"
+        server.hideLengthOf = setOf("GET")
+
+        downloads().downloadPage("alafasy", listOf(AyahRef(1, 2)))
+
+        assertArrayEquals(server.contentOf(url), audioFile("001002.mp3").readBytes())
+    }
+
+    @Test
+    fun fileWhoseSizeNoAnswerConfirmsIsNotPromoted() {
+        server.hideLengthOf = setOf("GET", "HEAD")
+
+        assertThrows(IOException::class.java) {
+            runBlocking { downloads().downloadPage("alafasy", listOf(AyahRef(1, 2))) }
+        }
+
+        // The size is asked for before the body is read, so nothing is written either.
+        assertFalse(audioFile("001002.mp3").exists())
+        assertEquals(0L, audioFile("001002.mp3.part").length())
+    }
+
+    @Test
+    fun completePartFileIsNotPromotedWhenItsSizeIsNotConfirmed() {
+        val url = "https://mirrors.quranicaudio.com/everyayah/Alafasy_128kbps/001002.mp3"
+        audioFile("001002.mp3.part").also {
+            it.parentFile!!.mkdirs()
+            it.writeBytes(server.contentOf(url))
+        }
+        server.hideLengthOf = setOf("HEAD")
+
+        assertThrows(IOException::class.java) {
+            runBlocking { downloads().downloadPage("alafasy", listOf(AyahRef(1, 2))) }
+        }
+
+        assertFalse(audioFile("001002.mp3").exists())
+    }
+
+    @Test
+    fun storageUsedCountsFinishedFilesNotUnfinishedOnes() = runBlocking {
+        val downloads = downloads()
+        downloads.download("alafasy", listOf(AyahRef(1, 1)))
+        audioFile("001002.mp3.part").writeBytes(ByteArray(400))
+
+        assertEquals(1_000L, downloads.bytesUsed("alafasy"))
     }
 }

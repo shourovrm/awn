@@ -3,6 +3,7 @@ package app.awn.quran.player
 import app.awn.quran.core.data.AyahRef
 import app.awn.quran.player.fakes.FakeAudioDownloads
 import app.awn.quran.player.fakes.FakeAudioPlayer
+import java.io.FileNotFoundException
 import java.io.IOException
 import java.net.UnknownHostException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -11,6 +12,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -151,6 +153,27 @@ class DownloadPolicyTest {
         assertEquals(DownloadPrompt(20_000_001L, metered = false), player.downloadPrompt.value)
         assertTrue(downloads.downloadCalls.isEmpty())
         assertTrue(inner.playCalls.isEmpty())
+    }
+
+    @Test
+    fun aMeteredNetworkAsksWhenTheSizeIsNotKnown() = runTest {
+        network.metered = true
+        downloads.estimate = null
+        val player = player()
+
+        player.play("alafasy", AyahRef(1, 2), AyahRef(1, 3))
+        runCurrent()
+
+        assertEquals(DownloadPrompt(null, metered = true), player.downloadPrompt.value)
+        assertTrue(downloads.downloadCalls.isEmpty())
+    }
+
+    @Test
+    fun aDroppedConnectionOrAWifiPauseIsRetriedButAFullDiskOrAMissingFileIsNot() {
+        assertTrue(isWorthRetrying(IOException("connection reset")))
+        assertTrue(isWorthRetrying(DownloadNotAllowedException()))
+        assertFalse(isWorthRetrying(InsufficientSpaceException(10L, 1L)))
+        assertFalse(isWorthRetrying(FileNotFoundException("No audio file at 001002.mp3")))
     }
 
     @Test
