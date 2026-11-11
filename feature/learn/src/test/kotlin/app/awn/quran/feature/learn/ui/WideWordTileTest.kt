@@ -62,7 +62,9 @@ class WideWordTileTest {
         object : UnitSounds {
             override suspend fun playClips(clipIds: List<String>, speed: Float) = false
 
-            override suspend fun playWord(word: WordKey) = Unit
+            override suspend fun playWord(word: WordKey) = true
+
+            override suspend fun playWords(ayah: AyahRef, first: Int, last: Int) = true
 
             override fun stop() = Unit
         }

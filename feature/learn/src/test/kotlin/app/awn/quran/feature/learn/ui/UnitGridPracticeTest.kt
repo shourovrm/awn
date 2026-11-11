@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import app.awn.quran.core.data.AyahRef
 import app.awn.quran.core.data.WordKey
 import app.awn.quran.core.ui.theme.AwnTheme
 import app.awn.quran.feature.learn.LearnField
@@ -33,9 +34,12 @@ private class RecordingSounds : UnitSounds {
         return canPlay
     }
 
-    override suspend fun playWord(word: WordKey) {
+    override suspend fun playWord(word: WordKey): Boolean {
         words += word
+        return canPlay
     }
+
+    override suspend fun playWords(ayah: AyahRef, first: Int, last: Int): Boolean = canPlay
 
     override fun stop() = Unit
 }

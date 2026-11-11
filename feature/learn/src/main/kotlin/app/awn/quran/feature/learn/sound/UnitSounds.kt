@@ -4,6 +4,7 @@ import androidx.compose.runtime.compositionLocalOf
 import app.awn.quran.core.data.AyahRef
 import app.awn.quran.core.data.PackRepository
 import app.awn.quran.core.data.WordKey
+import app.awn.quran.feature.learn.course.WordTile
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -54,7 +55,15 @@ internal interface UnitSounds {
      */
     suspend fun playClips(clipIds: List<String>, speed: Float = NORMAL_SPEED): Boolean
 
-    suspend fun playWord(word: WordKey)
+    /** Plays [word]; false when it cannot be played, so the screen can say so. */
+    suspend fun playWord(word: WordKey): Boolean
+
+    /**
+     * Plays words [first] to [last] of [ayah] as one stretch of the listening reciter's recitation,
+     * word by word when that reciter has no timings for the ayah. False when nothing could be
+     * played.
+     */
+    suspend fun playWords(ayah: AyahRef, first: Int, last: Int): Boolean
 
     /** True when every clip of [clipIds] is installed, so a question can rely on hearing them. */
     suspend fun hasClips(clipIds: List<String>): Boolean = false
@@ -71,7 +80,9 @@ internal interface UnitSounds {
             object : UnitSounds {
                 override suspend fun playClips(clipIds: List<String>, speed: Float) = false
 
-                override suspend fun playWord(word: WordKey) = Unit
+                override suspend fun playWord(word: WordKey) = false
+
+                override suspend fun playWords(ayah: AyahRef, first: Int, last: Int) = false
 
                 override fun stop() = Unit
             }
@@ -79,6 +90,18 @@ internal interface UnitSounds {
 }
 
 internal val LocalUnitSounds = compositionLocalOf<UnitSounds> { UnitSounds.None }
+
+/**
+ * Plays a word tile: one word on its own, or its two to six neighbouring words as one clip, so the
+ * words run together as the reciter joins them rather than cut apart. False when it cannot be
+ * played.
+ */
+internal suspend fun UnitSounds.playTile(tile: WordTile): Boolean {
+    val first = tile.keys.first()
+    val last = tile.keys.last()
+    if (tile.keys.size == 1) return playWord(first)
+    return playWords(tile.ayah, first.wordPosition, last.wordPosition)
+}
 
 /** Finds the clip files in the installed sounds and plays them with [clipPlayer]. */
 internal class PackUnitSounds(
@@ -109,9 +132,10 @@ internal class PackUnitSounds(
         return true
     }
 
-    override suspend fun playWord(word: WordKey) {
-        wordSound.play(word)
-    }
+    override suspend fun playWord(word: WordKey) = wordSound.play(word)
+
+    override suspend fun playWords(ayah: AyahRef, first: Int, last: Int) =
+        playQuranClip(QuranClip(ayah, first, last), wordSound)
 
     override suspend fun hasClips(clipIds: List<String>): Boolean = clipIds.all { isReady(it) }
 

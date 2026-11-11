@@ -1,6 +1,7 @@
 package app.awn.quran.feature.learn.ui
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -24,22 +25,36 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** Word tiles: a tap plays the word, Play all plays every word, the surah name opens the ayah. */
+/** One call the tiles make to the sound: a single word, or words [first] to [last] of [ayah]. */
+private sealed interface SoundCall
+
+private data class WordCall(val word: WordKey) : SoundCall
+
+private data class RangeCall(val ayah: AyahRef, val first: Int, val last: Int) : SoundCall
+
+/** Word tiles: a tap plays the tile, Play all plays every tile, the surah name opens the ayah. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class WordTilesTest {
 
     @get:Rule val composeRule = createComposeRule()
 
-    private val playedWords = mutableListOf<WordKey>()
+    private val calls = mutableListOf<SoundCall>()
     private val openedAyahs = mutableListOf<AyahRef>()
+    private var canPlay = true
 
     private val sounds =
         object : UnitSounds {
             override suspend fun playClips(clipIds: List<String>, speed: Float) = false
 
-            override suspend fun playWord(word: WordKey) {
-                playedWords += word
+            override suspend fun playWord(word: WordKey): Boolean {
+                calls += WordCall(word)
+                return canPlay
+            }
+
+            override suspend fun playWords(ayah: AyahRef, first: Int, last: Int): Boolean {
+                calls += RangeCall(ayah, first, last)
+                return canPlay
             }
 
             override fun stop() = Unit
@@ -108,30 +123,45 @@ class WordTilesTest {
         composeRule.onNodeWithText("amma").performClick()
         composeRule.waitForIdle()
 
-        assertEquals(listOf(WordKey(78, 1, 1)), playedWords)
+        assertEquals(listOf(WordCall(WordKey(78, 1, 1))), calls)
     }
 
     @Test
-    fun playAllPlaysEveryWordInOrder() {
+    fun playAllPlaysEveryTileInOrder() {
         show()
 
         composeRule.onNodeWithText("Play all").performClick()
         composeRule.waitForIdle()
 
         assertEquals(
-            listOf(WordKey(2, 6, 1), WordKey(78, 1, 1), WordKey(2, 8, 3), WordKey(2, 8, 4)),
-            playedWords,
+            listOf(
+                WordCall(WordKey(2, 6, 1)),
+                WordCall(WordKey(78, 1, 1)),
+                RangeCall(AyahRef(2, 8), 3, 4),
+            ),
+            calls,
         )
     }
 
     @Test
-    fun aTileOfTwoWordsPlaysBoth() {
+    fun aTileOfTwoWordsPlaysThemAsOneStretch() {
         show()
 
         composeRule.onNodeWithText("may-yaqulu").performClick()
         composeRule.waitForIdle()
 
-        assertEquals(listOf(WordKey(2, 8, 3), WordKey(2, 8, 4)), playedWords)
+        assertEquals(listOf(RangeCall(AyahRef(2, 8), 3, 4)), calls)
+    }
+
+    @Test
+    fun aTileThatCannotPlayShowsTheLine() {
+        canPlay = false
+        show()
+
+        composeRule.onNodeWithText("may-yaqulu").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Can't play this now").assertIsDisplayed()
     }
 
     @Test

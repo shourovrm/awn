@@ -42,7 +42,6 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import app.awn.quran.core.data.AyahRef
-import app.awn.quran.core.data.WordKey
 import app.awn.quran.core.quranfont.QuranAyahText
 import app.awn.quran.core.quranfont.QuranWordText
 import app.awn.quran.core.quranfont.ShrinkToFit
@@ -59,6 +58,7 @@ import app.awn.quran.feature.learn.course.LessonBlock
 import app.awn.quran.feature.learn.course.WordMark
 import app.awn.quran.feature.learn.course.WordTile
 import app.awn.quran.feature.learn.sound.LocalUnitSounds
+import app.awn.quran.feature.learn.sound.playTile
 import kotlinx.coroutines.launch
 
 /** Opens an ayah in the Quran; null where the host has no Quran screen (tests, previews). */
@@ -66,19 +66,24 @@ val LocalOpenAyah = compositionLocalOf<((AyahRef) -> Unit)?> { null }
 
 /**
  * Quran words two to a row, or a phrase alone on its row, each with its caption and the surah it
- * comes from. A tap plays the word with the user's reciter; Play all plays them in order. The tile
- * of the word playing is filled, so the reader can follow along.
+ * comes from. A tap plays the tile as one stretch of the recitation; Play all plays the tiles in
+ * order. The tile playing is filled, so the reader can follow along.
  */
 @Composable
 internal fun WordTiles(block: LessonBlock.Words) {
     val sounds = LocalUnitSounds.current
     val scope = rememberCoroutineScope()
-    var playing by remember { mutableStateOf<WordKey?>(null) }
-    val play = { words: List<WordKey> ->
+    var playing by remember { mutableStateOf<WordTile?>(null) }
+    var cannotPlay by remember { mutableStateOf(false) }
+    val play = { tiles: List<WordTile> ->
         scope.launch {
-            for (word in words) {
-                playing = word
-                sounds.playWord(word)
+            cannotPlay = false
+            for (tile in tiles) {
+                playing = tile
+                if (!sounds.playTile(tile)) {
+                    cannotPlay = true
+                    break
+                }
             }
             playing = null
         }
@@ -91,8 +96,8 @@ internal fun WordTiles(block: LessonBlock.Words) {
                     WordTileView(
                         tile = tile,
                         mark = block.mark,
-                        isPlaying = playing in tile.keys,
-                        onPlay = { play(tile.keys) },
+                        isPlaying = playing == tile,
+                        onPlay = { play(listOf(tile)) },
                         modifier =
                             if (tile.isWide) Modifier.fillMaxWidth() else Modifier.weight(1f),
                     )
@@ -105,9 +110,10 @@ internal fun WordTiles(block: LessonBlock.Words) {
         }
         AwnButton(
             label = stringResource(R.string.unit_grid_play_all),
-            onClick = { play(block.items.flatMap { it.keys }) },
+            onClick = { play(block.items) },
             modifier = Modifier.fillMaxWidth(),
         )
+        if (cannotPlay) CannotPlayLine()
     }
 }
 
