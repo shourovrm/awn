@@ -13,6 +13,7 @@ import app.awn.quran.core.data.TranslationRepository
 import app.awn.quran.core.data.WordKey
 import app.awn.quran.feature.learn.course.LearningArabic
 import app.awn.quran.feature.learn.course.LearningAyah
+import app.awn.quran.feature.learn.formatCount
 
 /**
  * What the learning screens draw Arabic, names and translations from. [languageCode] is "en" or
@@ -33,8 +34,10 @@ class LearnEnvironment(
         else chapter.nameSimple
     }
 
-    /** "Al-Baqarah 2:7". */
-    fun ayahReference(ayah: AyahRef): String = "${surahName(ayah.surah)} $ayah"
+    /** "Al-Baqarah 2:7", with the digits of the app language. */
+    @Composable
+    fun ayahReference(ayah: AyahRef): String =
+        "${surahName(ayah.surah)} ${formatCount(ayah.surah)}:${formatCount(ayah.ayah)}"
 
     /** The ayah's text in the translation that goes with the app language, if it is installed. */
     suspend fun translation(ayah: AyahRef): String? {
