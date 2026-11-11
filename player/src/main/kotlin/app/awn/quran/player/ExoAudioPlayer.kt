@@ -3,6 +3,8 @@ package app.awn.quran.player
 import android.annotation.SuppressLint
 import android.content.ComponentName
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import androidx.annotation.OptIn
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.Player
@@ -60,6 +62,8 @@ class ExoAudioPlayer(
     /** The player the media session shows: play, pause and stop go through the controller. */
     val sessionPlayer: Player = SessionPlayer(engine.player)
 
+    private val mainThread = Handler(Looper.getMainLooper())
+
     init {
         active = this
     }
@@ -82,7 +86,17 @@ class ExoAudioPlayer(
 
     override fun resume() = controller.resume()
 
-    override fun stop() = controller.stop()
+    /**
+     * Media3 accepts calls only on the main thread, and the download wrapper stops playback from a
+     * background coroutine before it asks about or starts a download, so such a stop is posted.
+     */
+    override fun stop() {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            controller.stop()
+        } else {
+            mainThread.post { controller.stop() }
+        }
+    }
 
     override fun next() = controller.next()
 
