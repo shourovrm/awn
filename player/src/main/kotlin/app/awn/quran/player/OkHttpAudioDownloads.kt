@@ -565,7 +565,9 @@ class OkHttpAudioDownloads(
     private suspend fun estimateAyahFiles(reciterId: String, ayahs: List<AyahRef>): Long? {
         val sample = spread(ayahs, ESTIMATE_AYAH_SAMPLE)
         val timed = sample.mapNotNull { reciters.ayahAudio(reciterId, it) }
-        val withDuration = timed.filter { it.durationMs != null }
+        // A zero duration is no duration: the rate divides by it, and 0 times infinity is NaN,
+        // which toLong() turns into 0 bytes.
+        val withDuration = timed.filter { (it.durationMs ?: 0) > 0 }
         if (withDuration.isEmpty()) return estimateByMeanFileSize(reciterId, sample, ayahs.size)
 
         val rate = bytesPerMillisecond(reciterId, withDuration.first())
@@ -623,7 +625,7 @@ class OkHttpAudioDownloads(
                             .takeIf { it.isSuccessful }
                             ?.body
                             ?.contentLength()
-                            ?.takeIf { it >= 0L }
+                            ?.takeIf { it > 0L }
                     }
                 if (length != null) return length
             } catch (@Suppress("SwallowedException") unreachable: IOException) {

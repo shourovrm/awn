@@ -1,6 +1,8 @@
 package app.awn.quran.player
 
+import app.awn.quran.core.data.AyahAudio
 import app.awn.quran.core.data.AyahRef
+import app.awn.quran.core.data.fakes.FakeReciterRepository
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -39,6 +41,9 @@ private class FakeAudioServer : Interceptor {
     /** The methods ("GET", "HEAD") whose answers leave out Content-Length. */
     var hideLengthOf: Set<String> = emptySet()
 
+    /** The methods ("GET", "HEAD") whose answers say the file is empty. */
+    var zeroLengthOf: Set<String> = emptySet()
+
     fun contentOf(url: String): ByteArray {
         val seed = url.substringAfterLast('/').filter { it.isDigit() }.toInt()
         return ByteArray(FILE_BYTES) { ((it * 31) + seed).toByte() }
@@ -54,6 +59,7 @@ private class FakeAudioServer : Interceptor {
         if (failComHost && request.url.host.endsWith(".quranicaudio.com")) {
             return reply(request, 503, ByteArray(0))
         }
+        if (request.method in zeroLengthOf) return reply(request, 200, ByteArray(0))
         val content = contentOf(url)
         val start =
             if (range != null && !ignoreRange)
@@ -141,10 +147,11 @@ class OkHttpAudioDownloadsTest {
 
     private fun downloads(
         policy: DownloadNetworkPolicy = DownloadNetworkPolicy.Always,
+        reciters: FakeReciterRepository = fakeReciters(),
     ): OkHttpAudioDownloads =
         OkHttpAudioDownloads(
             audioRoot = folder.root,
-            reciters = fakeReciters(),
+            reciters = reciters,
             quranText = fakeQuranText(),
             freeSpace = FreeSpace.Unlimited,
             client = client,
@@ -418,6 +425,31 @@ class OkHttpAudioDownloadsTest {
     @Test
     fun estimateIsNullWhenTheServerCannotBeReached() = runBlocking {
         server.offline = true
+
+        assertEquals(null, downloads().estimateBytes("alafasy", listOf(AyahRef(1, 1))))
+    }
+
+    @Test
+    fun aZeroDurationIsNoDurationSoTheEstimateMeasuresTheFiles() = runBlocking {
+        val reciters = fakeReciters()
+        reciters.audio["alafasy" to AyahRef(1, 1)] =
+            AyahAudio(
+                ayah = AyahRef(1, 1),
+                url = timedFirstAyahUrl,
+                durationMs = 0,
+                words = emptyList(),
+            )
+
+        val estimate =
+            downloads(reciters = reciters)
+                .estimateBytes("alafasy", listOf(AyahRef(1, 1), AyahRef(1, 2), AyahRef(1, 3)))
+
+        assertEquals(3_000L, estimate)
+    }
+
+    @Test
+    fun aZeroLengthAnswerIsNoSizeSoTheEstimateIsUnknown() = runBlocking {
+        server.zeroLengthOf = setOf("HEAD")
 
         assertEquals(null, downloads().estimateBytes("alafasy", listOf(AyahRef(1, 1))))
     }
