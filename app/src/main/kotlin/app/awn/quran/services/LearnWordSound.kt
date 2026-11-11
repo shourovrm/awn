@@ -35,9 +35,14 @@ class LearnWordSound(
             word.wordPosition,
         )
 
-    /** The listening reciter's own recitation, so the words sound as the ayah is read. */
+    /**
+     * One stretch of a recitation, so the words sound joined as the ayah is read: the listening
+     * reciter's when it has word timings for [ayah], else the word reciter's, whose single words
+     * the lesson already plays.
+     */
     override suspend fun playRecitation(ayah: AyahRef, first: Int, last: Int): Boolean {
-        val reciterId = listeningReciterId.first()
+        val listening = listeningReciterId.first()
+        val reciterId = if (hasTimings(listening, ayah)) listening else wordReciterIdNow()
         if (!hasTimings(reciterId, ayah)) return false
         return audioPlayer.playWordsToEnd(reciterId, ayah, first, last)
     }
