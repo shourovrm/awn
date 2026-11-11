@@ -150,11 +150,7 @@ private fun AwnNavigation(
             currentTab = AwnTab.valueOf(selectedTabName),
             requestPageWords = { page -> learnPageWordsRequest = page },
             requestRootPage = { root -> learnRootRequest = root },
-            returnSlot =
-                PageWordsReturnSlot(
-                    current = pageWordsReturn.value,
-                    save = { destination -> pageWordsReturn.value = destination },
-                ),
+            returnTo = pageWordsReturn,
         )
     BindServiceNavigation(services, navController, pageWords)
     AwnNavHost(

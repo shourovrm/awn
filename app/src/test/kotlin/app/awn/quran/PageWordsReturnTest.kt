@@ -3,6 +3,7 @@ package app.awn.quran
 import android.app.Application
 import android.content.ComponentName
 import androidx.compose.material3.Text
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -11,6 +12,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.test.core.app.ApplicationProvider
+import app.awn.quran.core.data.WordRoot
 import app.awn.quran.tabs.AwnTab
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -40,7 +42,7 @@ class PageWordsReturnTest {
     }
 
     private var selectedTab = AwnTab.Hifz
-    private var remembered: PageWordsReturn? = null
+    private val remembered = mutableStateOf<PageWordsReturn?>(null)
     private var requestedPage: Int? = null
     private lateinit var navController: NavHostController
 
@@ -74,7 +76,7 @@ class PageWordsReturnTest {
             currentTab = currentTab,
             requestPageWords = { requestedPage = it },
             requestRootPage = {},
-            returnSlot = PageWordsReturnSlot(current = remembered, save = { remembered = it }),
+            returnTo = remembered,
         )
 
     @Test
@@ -83,7 +85,7 @@ class PageWordsReturnTest {
 
         composeRule.runOnIdle { navigation.showPageWords(page = 25) }
 
-        assertEquals(PageWordsReturn(quranPage = 25, tab = AwnTab.Hifz), remembered)
+        assertEquals(PageWordsReturn(quranPage = 25, tab = AwnTab.Hifz), remembered.value)
         assertEquals(25, requestedPage)
         assertEquals(AwnTab.Learn, selectedTab)
     }
@@ -99,9 +101,26 @@ class PageWordsReturnTest {
         composeRule.waitForIdle()
 
         assertEquals(AwnTab.Hifz, selectedTab)
-        assertNull(remembered)
+        assertNull(remembered.value)
         val shown = navController.currentBackStackEntry?.arguments
         assertEquals(25, shown?.getInt(Routes.PAGE_ARGUMENT))
+    }
+
+    @Test
+    fun backThroughTheInstanceThatShowedTheRootPageStillReturns() {
+        // The Learn tab can keep the instance built before the word card asked for the root page.
+        val navigation = navigation()
+        composeRule.runOnIdle {
+            navigation.showRootPage(WordRoot(id = 1, letters = "ن ز ل", quranWordCount = 293), 50)
+        }
+
+        composeRule.runOnIdle { navigation.leavePageWords() }
+        composeRule.waitForIdle()
+
+        assertEquals(AwnTab.Hifz, selectedTab)
+        assertNull(remembered.value)
+        val shown = navController.currentBackStackEntry?.arguments
+        assertEquals(50, shown?.getInt(Routes.PAGE_ARGUMENT))
     }
 
     @Test
