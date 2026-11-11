@@ -8,7 +8,7 @@ import app.awn.quran.feature.learn.ui.LearnRoute
 
 /** True for a root page that the Quran screen opened: Back from it returns to that screen. */
 internal fun isRootPageFromQuran(route: LearnRoute?, hasQuranBack: Boolean): Boolean =
-    (route as? LearnRoute.RootPage)?.from == null && hasQuranBack
+    route is LearnRoute.RootPage && route.from == null && hasQuranBack
 
 /** Opens the root page of [request] when :app asks for it, then tells :app it has been shown. */
 @Composable
