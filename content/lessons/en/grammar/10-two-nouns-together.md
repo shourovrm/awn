@@ -8,7 +8,7 @@ reference: "Follows William Wright, A Grammar of the Arabic Language (1859), and
 licence: Lesson text is project text, CC BY-SA 4.0.
 examples: [1:2, 1:2:3, 1:2:4, 1:4, 1:4:1, 1:4:2, 1:4:3, 2:21, 2:21:4, 2:30:3, 2:113, 2:113:26, 2:113:27, 2:214, 2:214:24, 2:214:25, 3:101:9, 48:29, 48:29:2, 48:29:3, 96:8, 96:8:2, 96:8:3, 114:1, 114:1:1, 114:1:2, 114:1:3, 114:1:4, 114:2:1, 114:2:2, 114:3, 114:3:1, 114:3:2]
 reviewed_by: ""
-version: 2026-11-10
+version: 2026-11-11
 ---
 
 ## Screen 1: Two naming words, one idea
@@ -17,7 +17,7 @@ version: 2026-11-10
 
 Such a pair is called an iḍāfah ([[إِضَافَة]]), a "joining". Its first word is the muḍāf ([[مُضَاف]]) and its second the muḍāf ilayh ([[مُضَاف إِلَيْه]]).
 
-The English runs in the same order as the Arabic is read: Lord, then of the worlds; messenger, then of Allah.
+In Arabic the thing spoken about comes first: Lord, then of the worlds; messenger, then of Allah. Your own language may put the owner first, the reverse of this order.
 
 words:
 - {{1:2:3}} {{1:2:4}} | rabbi l-ʿālamīna, Lord of the worlds
