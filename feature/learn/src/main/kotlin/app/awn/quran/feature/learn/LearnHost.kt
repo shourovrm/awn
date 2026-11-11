@@ -121,9 +121,17 @@ fun LearnScreen(
             onPageWordsBack,
         )
     RootPageRequest(rootRequest, routeState, onRootRequestHandled)
+    // As with the page words, Learn goes home first, so the next visit to Learn does not reopen a
+    // root page whose Quran page has already been returned to.
+    val leaveRootPageForQuran = onPageWordsBack?.let { backToQuran ->
+        {
+            routeState.value = LearnRoute.Hub
+            backToQuran()
+        }
+    }
     // Registered after the route's own handler, so it wins for a root page the Quran screen opened.
-    BackHandler(enabled = isRootPageFromQuran(route, onPageWordsBack != null)) {
-        onPageWordsBack?.invoke()
+    BackHandler(enabled = isRootPageFromQuran(route, leaveRootPageForQuran != null)) {
+        leaveRootPageForQuran?.invoke()
     }
 
     val current = route ?: return
@@ -142,7 +150,7 @@ fun LearnScreen(
         pageLinks = pageLinks,
         onOpenAyah = onOpenAyah,
         onReviseAt = onReviseAt,
-        onPageWordsBack = onPageWordsBack,
+        onBackToQuran = leaveRootPageForQuran,
         barActions = barActions,
         modifier = modifier,
     )
@@ -165,7 +173,7 @@ private fun LearnRouteHost(
     pageLinks: LearnPageLinks,
     onOpenAyah: ((AyahRef) -> Unit)?,
     onReviseAt: ((AyahRef) -> Unit)?,
-    onPageWordsBack: (() -> Unit)?,
+    onBackToQuran: (() -> Unit)?,
     barActions: @Composable RowScope.() -> Unit,
     modifier: Modifier,
 ) {
@@ -206,7 +214,7 @@ private fun LearnRouteHost(
                     locale = locale,
                     quranText = quranText,
                     surahName = surahName,
-                    onBackToQuran = onPageWordsBack,
+                    onBackToQuran = onBackToQuran,
                 ),
             course = CourseRouteContext(courseDependencies, runtime),
             rate = { ayah, rating -> scope.launch { services.progress.gradeAyah(ayah, rating) } },
