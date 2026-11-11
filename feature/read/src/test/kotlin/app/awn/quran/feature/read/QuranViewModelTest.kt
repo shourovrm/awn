@@ -641,6 +641,25 @@ class QuranViewModelTest {
         assertEquals(ScriptId.V2, viewModel.state.value.settings.script)
     }
 
+    @Test
+    fun aHifzVisitOpensInTheMushafViewAndLeavesTheSavedViewAlone() = runTest {
+        fixture.store.update { it.copy(pageView = PageView.LineByLine) }
+
+        viewModel.open(QuranTarget.Ayah(AyahRef(1, 1), view = PageView.Mushaf))
+
+        assertEquals(PageView.Mushaf, viewModel.state.value.settings.pageView)
+        assertEquals(PageView.LineByLine, fixture.store.settings.first().pageView)
+    }
+
+    @Test
+    fun aVisitKeepsItsViewWhenTheSavedSettingsChange() = runTest {
+        viewModel.open(QuranTarget.Ayah(AyahRef(1, 1), view = PageView.Mushaf))
+
+        fixture.store.update { it.copy(pageView = PageView.LineByLine) }
+
+        assertEquals(PageView.Mushaf, viewModel.state.value.settings.pageView)
+    }
+
     private suspend fun installPrint(script: ScriptId) {
         val item =
             fakeCatalogueItem(id = script.packId, group = CatalogueGroup.PageType, language = null)

@@ -39,6 +39,7 @@ import app.awn.quran.feature.read.ReadDependencies
 import app.awn.quran.feature.read.quran.PrintOfferStore
 import app.awn.quran.feature.read.quran.wordReciterFor
 import app.awn.quran.feature.read.settings.DataStoreReadSettingsStore
+import app.awn.quran.feature.read.settings.PageView
 import app.awn.quran.feature.recite.AyahGrade
 import app.awn.quran.feature.recite.MicrophoneTrackerInput
 import app.awn.quran.feature.recite.ReciteController
@@ -226,7 +227,7 @@ class AwnServices(private val application: Application) {
             scope = applicationScope,
             gradeSink = { ayah, grade -> learn.progress.gradeAyah(ayah, grade.toFsrsRating()) },
             revisionQueue = RevisionQueue { learn.progress.dueAyahs() },
-            onOpenAyah = { ayah -> openQuranAt(ayah, null) },
+            onOpenAyah = { ayah -> openQuranAt(ayah, null, null) },
             hasWordTimings = { reciterId, ayah ->
                 coreData.reciters.ayahAudio(reciterId, ayah)?.words.orEmpty().isNotEmpty()
             },
@@ -305,21 +306,26 @@ class AwnServices(private val application: Application) {
         )
 
     /**
-     * Opens the Quran screen at the first ayah of [request] in recite mode. A new lesson shows the
-     * ayah, and the user hides the words with the Hifz bar's eye button; revision parts start with
-     * the words hidden. The choice lasts for this practice only and leaves the saved recite setting
-     * alone. The Hifz tab calls it after the practice is stored in `hifz.controller`.
+     * Opens the Quran screen at the first ayah of [request] in recite mode, in the plan's print and
+     * in the Mushaf page view. A new lesson shows the ayah, and the user hides the words with the
+     * Hifz bar's eye button; revision parts start with the words hidden. The choice lasts for this
+     * practice only and leaves the saved recite setting and the saved reader view alone. The Hifz
+     * tab calls it after the practice is stored in `hifz.controller`.
      */
     fun startHifzPractice(request: PracticeRequest) {
-        openQuranAt(request.firstAyah, PageLayoutFamily.scriptFor(request.printLayout))
+        openQuranAt(
+            request.firstAyah,
+            PageLayoutFamily.scriptFor(request.printLayout),
+            PageView.Mushaf,
+        )
         recite.practiceFrom(request.firstAyah, hideWords = request.kind != PartKind.NewLesson)
     }
 
     /**
-     * Opens the Quran screen at an ayah, in [script] for that visit when it is given. The
-     * navigation host sets it once it exists; revision uses it to move to the next due ayah.
+     * Opens the Quran screen at an ayah, in [script] and [view] for that visit when they are given.
+     * The navigation host sets it once it exists; revision uses it to move to the next due ayah.
      */
-    var openQuranAt: (AyahRef, ScriptId?) -> Unit = { _, _ -> }
+    var openQuranAt: (AyahRef, ScriptId?, PageView?) -> Unit = { _, _, _ -> }
 
     /**
      * Opens the root page of [root] in Learn from the Quran word card; [quranPage] is where Back

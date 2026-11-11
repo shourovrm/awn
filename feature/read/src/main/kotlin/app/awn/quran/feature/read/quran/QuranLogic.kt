@@ -6,17 +6,28 @@ import app.awn.quran.core.data.AyahRef
 import app.awn.quran.core.data.Chapter
 import app.awn.quran.core.data.ScriptId
 import app.awn.quran.core.ui.theme.AwnSpacing
+import app.awn.quran.feature.read.settings.PageView
 
 /**
  * Where the Quran screen opens: a page, or an ayah that is also selected. A non-null [script] opens
- * the screen in that print for this visit only; the saved print is left as it is.
+ * the screen in that print, and a non-null [view] in that view, for this visit only; the saved
+ * print and view are left as they are.
  */
 sealed interface QuranTarget {
     val script: ScriptId?
+    val view: PageView?
 
-    data class Page(val page: Int, override val script: ScriptId? = null) : QuranTarget
+    data class Page(
+        val page: Int,
+        override val script: ScriptId? = null,
+        override val view: PageView? = null,
+    ) : QuranTarget
 
-    data class Ayah(val ayah: AyahRef, override val script: ScriptId? = null) : QuranTarget
+    data class Ayah(
+        val ayah: AyahRef,
+        override val script: ScriptId? = null,
+        override val view: PageView? = null,
+    ) : QuranTarget
 }
 
 /**

@@ -19,6 +19,7 @@ import app.awn.quran.core.data.ScriptId
 import app.awn.quran.core.data.WordRoot
 import app.awn.quran.core.ui.theme.ColourSettings
 import app.awn.quran.feature.learn.LearnScreen
+import app.awn.quran.feature.read.settings.PageView
 import app.awn.quran.index.BookmarksScreen
 import app.awn.quran.index.IndexViewModel
 import app.awn.quran.index.QuranTabScreen
@@ -49,10 +50,10 @@ internal fun BindServiceNavigation(
     pageWords: PageWordsNavigation,
 ) {
     DisposableEffect(navController) {
-        services.openQuranAt = { ayah, script ->
-            navController.openQuran(page = null, ayah = ayah, script = script)
+        services.openQuranAt = { ayah, script, view ->
+            navController.openQuran(page = null, ayah = ayah, script = script, view = view)
         }
-        onDispose { services.openQuranAt = { _, _ -> } }
+        onDispose { services.openQuranAt = { _, _, _ -> } }
     }
     DisposableEffect(pageWords) {
         services.openRootPage = { root, quranPage -> pageWords.showRootPage(root, quranPage) }
@@ -94,6 +95,10 @@ internal fun AwnNavHost(
                     navArgument(Routes.SCRIPT_ARGUMENT) {
                         type = NavType.StringType
                         defaultValue = Routes.NO_SCRIPT
+                    },
+                    navArgument(Routes.VIEW_ARGUMENT) {
+                        type = NavType.StringType
+                        defaultValue = Routes.NO_VIEW
                     },
                 ),
         ) { entry ->
@@ -195,12 +200,20 @@ private fun optionalIntArgument(name: String) =
  * returns to the tab.
  */
 internal fun NavController.openQuran(page: Int?, ayah: AyahRef?) {
-    openQuran(page, ayah, script = null)
+    openQuran(page, ayah, script = null, view = null)
 }
 
-/** [openQuran] in [script] for this visit only, when it is given; the saved print is kept. */
-internal fun NavController.openQuran(page: Int?, ayah: AyahRef?, script: ScriptId?) {
-    navigate(Routes.quran(page, ayah, script)) {
+/**
+ * [openQuran] in [script] and [view] for this visit only, when they are given; the saved print and
+ * view are kept.
+ */
+internal fun NavController.openQuran(
+    page: Int?,
+    ayah: AyahRef?,
+    script: ScriptId?,
+    view: PageView?,
+) {
+    navigate(Routes.quran(page, ayah, script, view)) {
         popUpTo(Routes.TABS) { inclusive = false }
         launchSingleTop = true
     }

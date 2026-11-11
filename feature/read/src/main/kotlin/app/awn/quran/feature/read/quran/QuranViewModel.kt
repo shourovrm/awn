@@ -255,8 +255,9 @@ class QuranViewModel(
 
     private var bookmarkedPages: Set<Int> = emptySet()
     private var openedTarget: QuranTarget? = null
-    // The print this visit opens in, when the target asks for one; the saved print stays as it is.
+    // The print and view this visit opens in, when the target asks for them; the saved ones stay.
     private var visitScript: ScriptId? = null
+    private var visitView: PageView? = null
     private var hasOpened = false
     private var readTimerJob: Job? = null
     private var barsRevealJob: Job? = null
@@ -305,7 +306,8 @@ class QuranViewModel(
         viewModelScope.launch {
             // The saved settings come first, so every entry opens in the saved view and print.
             visitScript = visitScriptOf(target)
-            val settings = readSavedSettings().withVisitScript()
+            visitView = target?.view
+            val settings = readSavedSettings().withVisit()
             mutableState.update {
                 it.copy(
                     settings = settings,
@@ -1070,7 +1072,7 @@ class QuranViewModel(
 
     private suspend fun followSettings() {
         dependencies.settingsStore.settings.distinctUntilChanged().collect { saved ->
-            val settings = saved.withVisitScript()
+            val settings = saved.withVisit()
             val previous = mutableState.value.settings
             val scriptChanged = settings.script != previous.script
             val textsChanged = settings.shownTexts != previous.shownTexts
@@ -1136,11 +1138,9 @@ class QuranViewModel(
         return script.takeIf { it.packId in installedPackIds }
     }
 
-    /** The settings of this visit: the saved ones, in the visit's print when it has one. */
-    private fun ReadSettings.withVisitScript(): ReadSettings {
-        val script = visitScript ?: return this
-        return copy(script = script)
-    }
+    /** The settings of this visit: the saved ones, in the visit's print and view if it has them. */
+    private fun ReadSettings.withVisit(): ReadSettings =
+        copy(script = visitScript ?: script, pageView = visitView ?: pageView)
 
     /** Opens the welcome card once, on a new installation that has no print yet. */
     private suspend fun openPrintOfferIfPending() {

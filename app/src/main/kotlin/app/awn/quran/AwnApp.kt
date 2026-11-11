@@ -31,6 +31,7 @@ import app.awn.quran.feature.read.quran.QuranScreen
 import app.awn.quran.feature.read.quran.QuranScreenSlots
 import app.awn.quran.feature.read.quran.QuranTarget
 import app.awn.quran.feature.read.settings.PackListKind
+import app.awn.quran.feature.read.settings.PageView
 import app.awn.quran.feature.recite.MicrophoneAccess
 import app.awn.quran.feature.recite.rememberMicrophonePermission
 import app.awn.quran.feature.recite.rememberReciteCurrentAyah
@@ -256,9 +257,14 @@ private fun quranTargetOf(entry: NavBackStackEntry): QuranTarget? {
             ?.let {
                 ScriptId.valueOf(it)
             }
+    val view =
+        arguments
+            ?.getString(Routes.VIEW_ARGUMENT)
+            ?.takeIf { it != Routes.NO_VIEW }
+            ?.let { PageView.valueOf(it) }
     return when {
-        surah != null && ayah != null -> QuranTarget.Ayah(AyahRef(surah, ayah), script)
-        page != null -> QuranTarget.Page(page, script)
+        surah != null && ayah != null -> QuranTarget.Ayah(AyahRef(surah, ayah), script, view)
+        page != null -> QuranTarget.Page(page, script, view)
         else -> null
     }
 }
