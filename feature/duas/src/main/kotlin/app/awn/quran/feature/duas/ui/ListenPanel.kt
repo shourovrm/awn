@@ -1,6 +1,5 @@
 package app.awn.quran.feature.duas.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,7 +25,7 @@ import app.awn.quran.core.ui.theme.Awn
 import app.awn.quran.core.ui.theme.AwnShapes
 import app.awn.quran.core.ui.theme.AwnSpacing
 import app.awn.quran.core.ui.theme.AwnTypography
-import app.awn.quran.core.ui.theme.softFill
+import app.awn.quran.core.ui.theme.mutedContent
 import app.awn.quran.feature.duas.R
 import app.awn.quran.feature.duas.content.Dua
 import app.awn.quran.player.PlaybackOptions
@@ -83,12 +82,7 @@ internal fun ListenPanel(
     val field = Awn.field
     val isBusy = playback.ayahOf(dua) != null || playback is PlaybackState.Downloading
     Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .clip(AwnShapes.control)
-                .background(field.softFill)
-                .padding(horizontal = AwnSpacing.small),
+        modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AwnIconButton(
@@ -148,7 +142,12 @@ private fun ListenStatusLine(
             else -> null
         }
     if (text != null) {
-        Text(text = text, style = AwnTypography.small, color = Awn.field.content, maxLines = 1)
+        Text(
+            text = text,
+            style = AwnTypography.small,
+            color = Awn.field.mutedContent,
+            maxLines = 1,
+        )
     }
 }
 

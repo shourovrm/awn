@@ -20,6 +20,7 @@ import app.awn.quran.core.ui.components.AwnIconButton
 import app.awn.quran.core.ui.theme.Awn
 import app.awn.quran.core.ui.theme.AwnSpacing
 import app.awn.quran.core.ui.theme.AwnTypography
+import app.awn.quran.core.ui.theme.mutedContent
 import app.awn.quran.feature.duas.R
 
 /**
@@ -63,7 +64,7 @@ internal fun DuasTopBar(
                     Text(
                         text = subtitle,
                         style = AwnTypography.small,
-                        color = field.content,
+                        color = field.mutedContent,
                         maxLines = 1,
                     )
                 }

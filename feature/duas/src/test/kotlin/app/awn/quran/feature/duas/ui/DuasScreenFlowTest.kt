@@ -1,7 +1,6 @@
 package app.awn.quran.feature.duas.ui
 
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -63,7 +62,7 @@ class DuasScreenFlowTest {
         show()
 
         composeRule.onNodeWithText("Good in this world and the next").performClick()
-        waitForText("1/2")
+        waitForText("1 of 2")
         composeRule.onNodeWithText("Al-Baqarah 2:201").assertIsDisplayed()
 
         pressBack()
@@ -78,7 +77,7 @@ class DuasScreenFlowTest {
 
         composeRule.onNodeWithText("Ten short duas to start").performClick()
 
-        waitForText("1/1")
+        waitForText("1 of 1")
     }
 
     @Test
@@ -106,7 +105,7 @@ class DuasScreenFlowTest {
     fun savingADuaChangesTheButtonAndTheSavedFilterFindsIt() {
         show()
         composeRule.onNodeWithText("Good in this world and the next").performClick()
-        waitForText("1/2")
+        waitForText("1 of 2")
 
         composeRule.onNodeWithContentDescription("Save dua").performClick()
         composeRule.waitUntil(WAIT_MILLIS) {
@@ -118,8 +117,7 @@ class DuasScreenFlowTest {
         pressBack()
         composeRule.onNodeWithText("Saved").performClick()
 
-        // The bar and the one group left both say "1 dua".
-        composeRule.onAllNodesWithText("1 dua").assertCountEquals(2)
+        composeRule.onNodeWithText("1").assertIsDisplayed()
         composeRule.onNodeWithText("Parents and family").assertDoesNotExist()
     }
 

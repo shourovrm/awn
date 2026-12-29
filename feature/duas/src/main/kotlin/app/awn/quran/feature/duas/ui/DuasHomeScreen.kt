@@ -2,6 +2,7 @@
 
 package app.awn.quran.feature.duas.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -9,24 +10,33 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import app.awn.quran.core.ui.components.AwnSearchField
+import app.awn.quran.core.ui.R as UiR
+import app.awn.quran.core.ui.components.AwnIconButton
+import app.awn.quran.core.ui.components.AwnListBand
+import app.awn.quran.core.ui.components.AwnListRow
+import app.awn.quran.core.ui.components.AwnScrollingTabRow
+import app.awn.quran.core.ui.components.AwnSearchTopBar
+import app.awn.quran.core.ui.components.AwnTopBar
 import app.awn.quran.core.ui.theme.Awn
 import app.awn.quran.core.ui.theme.AwnSpacing
 import app.awn.quran.core.ui.theme.AwnTypography
+import app.awn.quran.core.ui.theme.mutedContent
 import app.awn.quran.feature.duas.R
 import app.awn.quran.feature.duas.content.Dua
 import app.awn.quran.feature.duas.state.DuaGroupRow
 import app.awn.quran.feature.duas.state.DuasFilter
 import app.awn.quran.feature.duas.state.DuasState
-import app.awn.quran.feature.duas.state.filteredDuaCount
 import app.awn.quran.feature.duas.state.groupRows
 import app.awn.quran.feature.duas.state.inLanguage
 import app.awn.quran.feature.duas.state.starterDuas
+import java.text.NumberFormat
 
 /** What the buttons of the Duas home do. */
 internal class DuasHomeActions(
@@ -38,7 +48,7 @@ internal class DuasHomeActions(
     val onOpenResult: (Dua) -> Unit,
 )
 
-/** The first Duas screen: search, filters, the ten starters and the groups. */
+/** The first Duas screen: the filters as tabs, the ten starters and the groups, or a search. */
 @Composable
 internal fun DuasHomeScreen(
     state: DuasState,
@@ -46,37 +56,48 @@ internal fun DuasHomeScreen(
     actions: DuasHomeActions,
     modifier: Modifier = Modifier,
 ) {
-    val catalogue = state.catalogue
-    val duaCount = catalogue?.let { filteredDuaCount(it, state.filter, state.progress) }
+    // A search that opened a dua is still there on the way back.
+    var isSearching by rememberSaveable { mutableStateOf(state.query.isNotEmpty()) }
+    val closeSearch = {
+        actions.onQueryChange("")
+        isSearching = false
+    }
+    BackHandler(enabled = isSearching, onBack = closeSearch)
     Column(modifier.fillMaxSize()) {
-        DuasTopBar(
-            title = stringResource(R.string.duas_title),
-            subtitle = duaCount?.let { pluralStringResource(R.plurals.duas_count, it, it) },
-            onBack = actions.onBack,
+        if (isSearching) {
+            AwnSearchTopBar(
+                query = state.query,
+                onQueryChange = actions.onQueryChange,
+                placeholder = stringResource(R.string.duas_search_hint),
+                clearDescription = stringResource(R.string.duas_search_clear),
+                backDescription = stringResource(R.string.duas_back),
+                onBack = closeSearch,
+            )
+        } else {
+            AwnTopBar(
+                title = stringResource(R.string.duas_title),
+                onNavigateBack = actions.onBack,
+                backDescription = stringResource(R.string.duas_back),
+            ) {
+                AwnIconButton(
+                    icon = UiR.drawable.ic_ui_search,
+                    contentDescription = stringResource(R.string.duas_search_hint),
+                    onClick = { isSearching = true },
+                    tint = Awn.field.content,
+                )
+            }
+        }
+        AwnScrollingTabRow(
+            tabs = DuasFilter.entries,
+            selected = state.filter,
+            label = { stringResource(it.labelResource) },
+            onSelect = actions.onFilterChange,
         )
-        if (catalogue != null) {
-            LazyColumn(Modifier.fillMaxSize()) {
-                item(key = "search") {
-                    AwnSearchField(
-                        query = state.query,
-                        onQueryChange = actions.onQueryChange,
-                        placeholder = stringResource(R.string.duas_search_hint),
-                        clearDescription = stringResource(R.string.duas_search_clear),
-                        modifier =
-                            Modifier.padding(
-                                horizontal = AwnSpacing.screenMargin,
-                                vertical = AwnSpacing.small,
-                            ),
-                    )
-                }
-                item(key = "chips") {
-                    DuaFilterChips(selected = state.filter, onSelect = actions.onFilterChange)
-                }
-                if (state.query.isBlank()) {
-                    browseItems(state, language, actions)
-                } else {
-                    searchItems(state, actions)
-                }
+        LazyColumn(Modifier.fillMaxSize()) {
+            if (state.query.isBlank()) {
+                browseItems(state, language, actions)
+            } else {
+                searchItems(state, actions)
             }
         }
     }
@@ -95,7 +116,7 @@ private fun LazyListScope.browseItems(
             Text(
                 text = stringResource(R.string.duas_list_empty),
                 style = AwnTypography.body,
-                color = Awn.field.content,
+                color = Awn.field.mutedContent,
                 modifier = Modifier.padding(AwnSpacing.screenMargin),
             )
         }
@@ -103,61 +124,34 @@ private fun LazyListScope.browseItems(
     }
     if (starters.isNotEmpty()) {
         item(key = "starters") {
-            DuaListRow(
-                number = starters.size,
+            AwnListRow(
                 title = stringResource(R.string.duas_starters_title),
                 detail = stringResource(R.string.duas_starters_detail),
                 onClick = actions.onOpenStarters,
-                isSoft = true,
-                modifier =
-                    Modifier.padding(
-                        horizontal = AwnSpacing.screenMargin,
-                        vertical = AwnSpacing.small,
-                    ),
             )
         }
     }
-    item(key = "groups-heading") { GroupsHeading() }
+    item(key = "groups-heading") { AwnListBand(stringResource(R.string.duas_groups_heading)) }
     items(rows.size, key = { "group-${rows[it].group.key}" }) { index ->
         GroupRow(rows[index], language, actions.onOpenGroup)
     }
 }
 
 @Composable
-private fun GroupsHeading() {
-    Text(
-        text = stringResource(R.string.duas_groups_heading),
-        style = AwnTypography.bodyStrong,
-        color = Awn.field.buttonFill,
-        modifier =
-            Modifier.padding(
-                    start = AwnSpacing.screenMargin,
-                    end = AwnSpacing.screenMargin,
-                    top = AwnSpacing.medium,
-                    bottom = AwnSpacing.small,
-                )
-                .semantics { heading() },
-    )
-}
-
-@Composable
 private fun GroupRow(row: DuaGroupRow, language: String, onOpenGroup: (String) -> Unit) {
-    val countText = pluralStringResource(R.plurals.duas_count, row.duaCount, row.duaCount)
-    val detail =
-        if (row.learnedCount > 0) {
-            pluralStringResource(
-                R.plurals.duas_group_detail_learned,
-                row.learnedCount,
-                countText,
-                row.learnedCount,
-            )
-        } else {
-            countText
-        }
-    DuaListRow(
-        number = row.number,
+    AwnListRow(
         title = row.group.name.inLanguage(language),
-        detail = detail,
+        detail =
+            if (row.learnedCount > 0) {
+                pluralStringResource(
+                    R.plurals.duas_group_learned,
+                    row.learnedCount,
+                    row.learnedCount,
+                )
+            } else {
+                null
+            },
+        end = NumberFormat.getIntegerInstance().format(row.duaCount),
         onClick = { onOpenGroup(row.group.key) },
     )
 }
@@ -171,14 +165,7 @@ private fun LazyListScope.searchItems(state: DuasState, actions: DuasHomeActions
         return
     }
     item(key = "results-heading") {
-        Text(
-            text = stringResource(R.string.duas_results_heading, results.size),
-            style = AwnTypography.bodyStrong,
-            color = Awn.field.buttonFill,
-            modifier =
-                Modifier.padding(horizontal = AwnSpacing.screenMargin, vertical = AwnSpacing.small)
-                    .semantics { heading() },
-        )
+        AwnListBand(pluralStringResource(R.plurals.duas_count, results.size, results.size))
     }
     items(results.size, key = { "result-${results[it].dua.id}" }) { index ->
         DuaSearchResultRow(

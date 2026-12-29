@@ -126,15 +126,14 @@ class DuaCardsScreenTest {
         show()
 
         composeRule.onNodeWithText("Good in this world and the next").assertIsDisplayed()
-        composeRule.onNodeWithText("1/2").assertIsDisplayed()
+        composeRule.onNodeWithText("1 of 2").assertIsDisplayed()
     }
 
     @Test
-    fun theCardShowsTheReferenceTheTagTheArabicAndTheTranslation() {
+    fun theCardShowsTheReferenceTheArabicAndTheTranslation() {
         show()
 
         composeRule.onNodeWithText("Al-Baqarah 2:201").assertIsDisplayed()
-        composeRule.onNodeWithText("Rabbana").assertIsDisplayed()
         composeRule.onNodeWithText("Our Lord, give us good in this world.").assertIsDisplayed()
         (1..6).forEach { position ->
             composeRule.onNodeWithTag(cardWordTag(WordKey(2, 201, position))).assertExists()
@@ -178,7 +177,7 @@ class DuaCardsScreenTest {
     fun aDuaThatFillsItsAyahsHasNoShowDuaOnlyLink() {
         show(startIndex = 1)
 
-        composeRule.onNodeWithText("2/2").assertIsDisplayed()
+        composeRule.onNodeWithText("2 of 2").assertIsDisplayed()
         composeRule.onNodeWithText("Show dua only").assertDoesNotExist()
         composeRule.onNodeWithText("Open in the Mushaf").assertIsDisplayed()
     }
@@ -211,12 +210,13 @@ class DuaCardsScreenTest {
     @Test
     fun listenShowsTheReciterAndPlaysTheWholeAyahsOfTheDua() {
         show()
+        composeRule.onNodeWithTag(LISTEN_PLAY_TAG).assertDoesNotExist()
+
+        chooseMode(DuaCardMode.Listen)
+
         composeRule.waitUntil {
             composeRule.onAllNodesWithText("Mishary Alafasy").fetchSemanticsNodes().isNotEmpty()
         }
-
-        composeRule.onNodeWithTag(LISTEN_PLAY_TAG).performClick()
-        composeRule.waitForIdle()
 
         assertEquals(
             listOf(Triple("alafasy", AyahRef(2, 201), AyahRef(2, 201))),
@@ -228,8 +228,7 @@ class DuaCardsScreenTest {
     fun aDuaOverTwoAyahsPlaysFromTheFirstToTheLast() {
         show(startIndex = 1)
 
-        composeRule.onNodeWithTag(LISTEN_PLAY_TAG).performClick()
-        composeRule.waitForIdle()
+        chooseMode(DuaCardMode.Listen)
 
         assertEquals(
             listOf(Triple("alafasy", AyahRef(20, 25), AyahRef(20, 26))),
@@ -238,8 +237,20 @@ class DuaCardsScreenTest {
     }
 
     @Test
+    fun aSecondTapOnListenClosesItsControlsAndStops() {
+        show()
+        chooseMode(DuaCardMode.Listen)
+
+        chooseMode(DuaCardMode.Listen)
+
+        composeRule.onNodeWithTag(LISTEN_PLAY_TAG).assertDoesNotExist()
+        assertEquals(1, environment.audioPlayer.stopCalls)
+    }
+
+    @Test
     fun whileItPlaysThePanelNamesTheWordAndStops() {
         show()
+        chooseMode(DuaCardMode.Listen)
         composeRule.runOnIdle {
             environment.audioPlayer.currentState.value =
                 PlaybackState.Playing("alafasy", AyahRef(2, 201), 5, 0L, null)
@@ -254,6 +265,7 @@ class DuaCardsScreenTest {
     @Test
     fun repeatCyclesThroughThreeAndFiveTimes() {
         show()
+        chooseMode(DuaCardMode.Listen)
 
         composeRule.onNodeWithTag(LISTEN_REPEAT_TAG).performClick()
         composeRule.waitForIdle()
@@ -268,6 +280,7 @@ class DuaCardsScreenTest {
     @Test
     fun theReciterNameOpensTheReciterSheetAndThereIsNoSpeedButton() {
         show()
+        chooseMode(DuaCardMode.Listen)
 
         composeRule.onNodeWithTag(LISTEN_RECITER_TAG).performClick()
 
@@ -286,7 +299,7 @@ class DuaCardsScreenTest {
         composeRule.onRoot().performTouchInput { swipeLeft() }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("2/2").assertIsDisplayed()
+        composeRule.onNodeWithText("2 of 2").assertIsDisplayed()
         assertTrue(environment.audioPlayer.stopCalls >= 1)
     }
 
@@ -411,7 +424,7 @@ class DuaCardsScreenTest {
     }
 
     @Test
-    fun theDownloadOfferReplacesTheControlsAndLeavingItGoesBackToListen() {
+    fun theDownloadOfferReplacesTheControlsAndLeavingItClosesThem() {
         environment.reciteGate = { onCancel, _ ->
             Text(text = "Get speech files", modifier = Modifier.clickable(onClick = onCancel))
         }
@@ -423,7 +436,8 @@ class DuaCardsScreenTest {
         assertTrue(environment.recitation.begun.isEmpty())
         composeRule.onNodeWithText("Get speech files").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag(LISTEN_PLAY_TAG).assertIsDisplayed()
+        composeRule.onNodeWithText("Get speech files").assertDoesNotExist()
+        composeRule.onNodeWithTag(modeTag(DuaCardMode.Recite)).assertIsDisplayed()
     }
 
     /** Word by word is a layer ticked in the top bar menu, as in the Mushaf. */

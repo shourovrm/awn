@@ -12,11 +12,9 @@ fun LocalName.inLanguage(language: String): String =
 
 private const val BANGLA_LANGUAGE = "bn"
 
-/** One row of the Groups list: the number badge, the name, and the counts the filter leaves. */
+/** One row of the Groups list: the name and the counts the filter leaves. */
 data class DuaGroupRow(
     val group: DuaGroup,
-    /** Position in the data's order, from 1. */
-    val number: Int,
     val duaCount: Int,
     val learnedCount: Int,
 )
@@ -38,20 +36,15 @@ fun groupRows(
     filter: DuasFilter,
     progress: DuaProgress,
 ): List<DuaGroupRow> =
-    catalogue.groups.mapIndexedNotNull { index, group ->
+    catalogue.groups.mapNotNull { group ->
         val duas = duasOfGroup(catalogue, group.key, filter, progress)
         if (duas.isEmpty()) {
             null
         } else {
             DuaGroupRow(
                 group = group,
-                number = index + 1,
                 duaCount = duas.size,
                 learnedCount = duas.count { progress.isLearned(it.id) },
             )
         }
     }
-
-/** How many duas the filter leaves in the whole collection. */
-fun filteredDuaCount(catalogue: DuaCatalogue, filter: DuasFilter, progress: DuaProgress): Int =
-    catalogue.duas.count { filter.accepts(it, progress) }

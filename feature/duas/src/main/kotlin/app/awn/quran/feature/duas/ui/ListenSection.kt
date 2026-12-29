@@ -54,10 +54,7 @@ internal fun ListenSection(
         actions =
             ListenPanelActions(
                 onPlay = {
-                    scope.launch {
-                        val reciterId = dependencies.selectedReciterId.first()
-                        audioPlayer.play(reciterId, dua.ayahs.first(), dua.ayahs.last())
-                    }
+                    scope.launch { playDua(dua, dependencies) }
                 },
                 onStop = audioPlayer::stop,
                 onCycleRepeat = {
@@ -77,3 +74,9 @@ private fun rememberReciterName(dependencies: DuasDependencies): State<String> =
             value = reciters.firstOrNull { it.id == reciterId }?.name.orEmpty()
         }
     }
+
+/** Plays the whole ayahs of [dua] with the chosen reciter. */
+internal suspend fun playDua(dua: Dua, dependencies: DuasDependencies) {
+    val reciterId = dependencies.selectedReciterId.first()
+    dependencies.audioPlayer.play(reciterId, dua.ayahs.first(), dua.ayahs.last())
+}

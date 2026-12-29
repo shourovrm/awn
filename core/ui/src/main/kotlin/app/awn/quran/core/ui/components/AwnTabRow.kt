@@ -1,10 +1,13 @@
 package app.awn.quran.core.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Text
@@ -51,6 +54,35 @@ fun <T> AwnTabRow(
     }
 }
 
+/** The same tabs, each as wide as its label, for a list too long to share the width equally. */
+@Composable
+fun <T> AwnScrollingTabRow(
+    tabs: List<T>,
+    selected: T,
+    label: @Composable (T) -> String,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val field = Awn.field
+    Row(
+        modifier
+            .fillMaxWidth()
+            .background(field.background)
+            .hairlineBottom(field.hairline)
+            .horizontalScroll(rememberScrollState())
+            .selectableGroup(),
+    ) {
+        tabs.forEach { tab ->
+            TabLabel(
+                text = label(tab),
+                isSelected = tab == selected,
+                onClick = { onSelect(tab) },
+                modifier = Modifier,
+            )
+        }
+    }
+}
+
 @Composable
 private fun TabLabel(
     text: String,
@@ -90,6 +122,7 @@ private fun TabLabel(
                 ),
             color = if (isSelected) accent else field.mutedContent,
             maxLines = 1,
+            modifier = Modifier.padding(horizontal = AwnSpacing.screenMargin),
         )
     }
 }

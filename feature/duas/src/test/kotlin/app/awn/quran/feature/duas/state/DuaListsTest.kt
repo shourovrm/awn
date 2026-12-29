@@ -13,11 +13,10 @@ class DuaListsTest {
     private val noProgress = DuaProgress()
 
     @Test
-    fun groupsKeepTheDataOrderAndNumberFromOne() {
+    fun groupsKeepTheDataOrder() {
         val rows = groupRows(catalogue, DuasFilter.All, noProgress)
 
         assertEquals(listOf("good", "parents"), rows.map { it.group.key })
-        assertEquals(listOf(1, 2), rows.map { it.number })
         assertEquals(listOf(2, 1), rows.map { it.duaCount })
     }
 
@@ -44,7 +43,7 @@ class DuaListsTest {
         val rows = groupRows(catalogue, DuasFilter.Rabbi, noProgress)
 
         assertEquals(listOf("good"), rows.map { it.group.key })
-        assertEquals(1, filteredDuaCount(catalogue, DuasFilter.Rabbi, noProgress))
+        assertEquals(listOf(1), rows.map { it.duaCount })
     }
 
     @Test

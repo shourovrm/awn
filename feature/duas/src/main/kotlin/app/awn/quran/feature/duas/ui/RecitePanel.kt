@@ -26,6 +26,7 @@ import app.awn.quran.core.ui.theme.Awn
 import app.awn.quran.core.ui.theme.AwnShapes
 import app.awn.quran.core.ui.theme.AwnSpacing
 import app.awn.quran.core.ui.theme.AwnTypography
+import app.awn.quran.core.ui.theme.mutedContent
 import app.awn.quran.core.ui.theme.softFill
 import app.awn.quran.feature.duas.R
 import app.awn.quran.feature.duas.data.CLEAN_RECITATIONS_TO_LEARN
@@ -71,12 +72,7 @@ internal fun RecitePanel(
 ) {
     val field = Awn.field
     Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .clip(AwnShapes.control)
-                .background(field.softFill)
-                .padding(horizontal = AwnSpacing.small),
+        modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AwnIconButton(
@@ -134,7 +130,7 @@ private fun ReciteStatusLines(state: RecitePanelState) {
                     CLEAN_RECITATIONS_TO_LEARN,
                 ),
             style = AwnTypography.small,
-            color = field.content,
+            color = field.mutedContent,
         )
     }
 }

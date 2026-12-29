@@ -1,6 +1,7 @@
 package app.awn.quran.feature.duas.ui
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class DuaCardModeTest {
@@ -12,8 +13,9 @@ class DuaCardModeTest {
     }
 
     @Test
-    fun theRemovedWordByWordModeFallsBackToListen() {
-        assertEquals(DuaCardMode.Listen, modeFromStoredName("WordByWord"))
+    fun aNameThatIsNoModeOpensNone() {
+        assertNull(modeFromStoredName("WordByWord"))
+        assertNull(modeFromStoredName(""))
     }
 
     @Test

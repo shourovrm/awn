@@ -6,7 +6,7 @@ import app.awn.quran.feature.duas.content.Dua
 import app.awn.quran.feature.duas.content.DuaOpening
 import app.awn.quran.feature.duas.data.DuaProgress
 
-/** The chips on the Duas home; each one narrows every list and count on the screen. */
+/** The tabs of the Duas home; each one narrows every list and count on the screen. */
 enum class DuasFilter(@StringRes val labelResource: Int) {
     All(R.string.duas_filter_all),
     Rabbana(R.string.duas_filter_rabbana),

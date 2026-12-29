@@ -9,26 +9,25 @@
 
   <string name="duas_search_hint">Search duas</string>
   <string name="duas_search_clear">Clear search</string>
-  <string name="duas_results_heading">Duas · %d</string>
   <string name="duas_search_empty">No duas found</string>
   <string name="duas_list_empty">No duas here yet</string>
 
   <string name="duas_filter_all">All</string>
   <string name="duas_filter_rabbana">Rabbana</string>
   <string name="duas_filter_rabbi">Rabbi</string>
-  <string name="duas_filter_prophets">Prophets\' duas</string>
+  <string name="duas_filter_prophets">Prophets</string>
   <string name="duas_filter_saved">Saved</string>
   <string name="duas_filter_learned">Learned</string>
 
   <string name="duas_starters_title">Ten short duas to start</string>
   <string name="duas_starters_detail">3 min a day</string>
   <string name="duas_groups_heading">Groups</string>
-  <plurals name="duas_group_detail_learned">
-    <item quantity="one">%1$s · %2$d learned</item>
-    <item quantity="other">%1$s · %2$d learned</item>
+  <plurals name="duas_group_learned">
+    <item quantity="one">%d learned</item>
+    <item quantity="other">%d learned</item>
   </plurals>
 
-  <string name="duas_position">%1$d/%2$d</string>
+  <string name="duas_position">%1$d of %2$d</string>
   <string name="duas_save">Save dua</string>
   <string name="duas_unsave">Remove from saved</string>
   <string name="duas_opening_rabbana">Rabbana</string>
@@ -72,8 +71,6 @@
   <string name="duas_review_skipped">This word was not heard. Tap to hear it, then say it again.</string>
   <string name="duas_review_close">Close</string>
 
-  <string name="duas_add_word">Add to my words</string>
-  <string name="duas_word_added">In my words</string>
   <string name="duas_choose_reciter">Choose reciter</string>
   <string name="duas_pronunciation_offer">How to say each word · 2.9 MB</string>
   <string name="duas_pronunciation_download">Download</string>

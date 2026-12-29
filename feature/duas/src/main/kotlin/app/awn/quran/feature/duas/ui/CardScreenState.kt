@@ -15,10 +15,11 @@ import app.awn.quran.core.quranfont.AyahWord
  * The choices that belong to the card screen as a whole; all but [reviewedWord] survive rotation.
  */
 internal class CardScreenState(
-    mode: DuaCardMode,
+    mode: DuaCardMode?,
     showDuaOnly: Boolean,
     isHidingWords: Boolean,
 ) {
+    /** The mode whose controls are open; null while the dua has the screen to itself. */
     var mode by mutableStateOf(mode)
     var showDuaOnly by mutableStateOf(showDuaOnly)
     var isHidingWords by mutableStateOf(isHidingWords)
@@ -35,7 +36,7 @@ internal class WordCardTarget(val ayah: AyahRef, val word: AyahWord, val anchor:
 
 private val CardScreenStateSaver =
     listSaver<CardScreenState, Any>(
-        save = { listOf(it.mode.name, it.showDuaOnly, it.isHidingWords) },
+        save = { listOf(it.mode?.name.orEmpty(), it.showDuaOnly, it.isHidingWords) },
         restore = {
             CardScreenState(
                 mode = modeFromStoredName(it[0] as String),
@@ -48,5 +49,5 @@ private val CardScreenStateSaver =
 @Composable
 internal fun rememberCardScreenState(): CardScreenState =
     rememberSaveable(saver = CardScreenStateSaver) {
-        CardScreenState(DuaCardMode.Listen, showDuaOnly = false, isHidingWords = false)
+        CardScreenState(mode = null, showDuaOnly = false, isHidingWords = false)
     }

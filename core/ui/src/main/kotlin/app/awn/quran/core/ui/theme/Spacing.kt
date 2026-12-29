@@ -73,7 +73,6 @@ object AwnSpacing {
     // Six buttons and a part pill share a 360 dp bar, which 48 dp buttons would not fit.
     val compactButton: Dp = 44.dp
 
-    val numberBadge: Dp = 40.dp
     val tabBarHeight: Dp = 64.dp
 
     // Lists: the band that divides them, the number that starts a row and the scroll handle.

@@ -3,10 +3,14 @@
 package app.awn.quran.feature.duas.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.pager.HorizontalPager
@@ -31,8 +35,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import app.awn.quran.core.ui.components.AwnIconButton
+import app.awn.quran.core.ui.components.hairlineTop
 import app.awn.quran.core.ui.theme.Awn
 import app.awn.quran.core.ui.theme.AwnSpacing
+import app.awn.quran.core.ui.theme.hairline
 import app.awn.quran.feature.duas.DuasDependencies
 import app.awn.quran.feature.duas.R
 import app.awn.quran.feature.duas.content.Dua
@@ -51,8 +57,8 @@ internal class DuaCardsActions(
 )
 
 /**
- * One dua per card, swiped sideways. The bar names the group and the position; the panel under the
- * cards holds the controls of the chosen mode.
+ * One dua per page, swiped sideways. The bar names the group and the position; Listen and Recite
+ * sit under the dua and open their controls above themselves.
  */
 @Composable
 internal fun DuaCardsScreen(
@@ -103,16 +109,7 @@ internal fun DuaCardsScreen(
                 modifier = Modifier.weight(1f),
             )
             LayerPronunciationOffer(layers, dependencies)
-            ModePanel(
-                dua = dua,
-                state = state,
-                screenState = screenState,
-                dependencies = dependencies,
-                playback = playback,
-                actions = actions,
-                modifier = Modifier.padding(horizontal = AwnSpacing.screenMargin),
-            )
-            DuaModeBar(selected = screenState.mode, onSelect = { screenState.mode = it })
+            PractiseBar(dua, state, screenState, dependencies, playback, actions)
         }
         screenState.wordCard?.let { target ->
             DuaWordCard(
@@ -182,7 +179,6 @@ private fun CardPager(
             wordTiles = state.wordTiles[dua.id].orEmpty(),
             state =
                 CardPageState(
-                    mode = screenState.mode,
                     showDuaOnly = screenState.showDuaOnly,
                     isTranslationHidden = isReciting && screenState.isHidingWords,
                     highlights = highlights,
@@ -202,6 +198,42 @@ private fun CardPager(
     }
 }
 
+/** The bar under the dua: the controls of the open mode, then Listen and Recite. */
+@Composable
+private fun PractiseBar(
+    dua: Dua,
+    state: DuasState,
+    screenState: CardScreenState,
+    dependencies: DuasDependencies,
+    playback: PlaybackState,
+    actions: DuaCardsActions,
+) {
+    val scope = rememberCoroutineScope()
+    val field = Awn.field
+    Column(
+        Modifier.fillMaxWidth()
+            .background(field.background)
+            .hairlineTop(field.hairline)
+            .navigationBarsPadding()
+            .padding(horizontal = AwnSpacing.screenMargin, vertical = AwnSpacing.small),
+        verticalArrangement = Arrangement.spacedBy(AwnSpacing.small),
+    ) {
+        ModePanel(dua, state, screenState, dependencies, playback, actions)
+        DuaModeButtons(
+            selected = screenState.mode,
+            onSelect = { mode ->
+                // A second tap closes the controls again.
+                screenState.mode = mode.takeIf { it != screenState.mode }
+                if (screenState.mode == DuaCardMode.Listen) {
+                    scope.launch { playDua(dua, dependencies) }
+                } else {
+                    dependencies.audioPlayer.stop()
+                }
+            },
+        )
+    }
+}
+
 @Composable
 private fun ModePanel(
     dua: Dua,
@@ -210,11 +242,11 @@ private fun ModePanel(
     dependencies: DuasDependencies,
     playback: PlaybackState,
     actions: DuaCardsActions,
-    modifier: Modifier,
 ) {
     val card = state.cards[dua.id]
     when (screenState.mode) {
-        DuaCardMode.Listen -> ListenSection(dua, card, dependencies, playback, modifier)
+        null -> Unit
+        DuaCardMode.Listen -> ListenSection(dua, card, dependencies, playback)
         DuaCardMode.Recite ->
             ReciteSection(
                 dua = dua,
@@ -232,9 +264,8 @@ private fun ModePanel(
                         },
                         onReviewedWordChange = { screenState.reviewedWord = it },
                         onCleanRecitation = { actions.onCleanRecitation(dua) },
-                        onCancel = { screenState.mode = DuaCardMode.Listen },
+                        onCancel = { screenState.mode = null },
                     ),
-                modifier = modifier,
             )
     }
 }
@@ -265,7 +296,7 @@ private fun StopAudioWhenLeavingCard(
     }
 }
 
-/** The bar over the cards: back, the group and position, then layers, search and save. */
+/** The bar over the dua: back, the group and position, then save and layers. */
 @Composable
 private fun CardsTopBar(
     title: String,
@@ -280,11 +311,11 @@ private fun CardsTopBar(
         scope.launch { dependencies.progress.setLayers(chosen) }
     }
     DuasTopBar(title = title, subtitle = subtitle, onBack = actions.onBack) {
-        CardLayersButton(layers = state.progress.layers, onLayersChange = saveLayers)
         SaveButton(
             isSaved = state.progress.isSaved(dua.id),
             onClick = { actions.onToggleSaved(dua) },
         )
+        CardLayersButton(layers = state.progress.layers, onLayersChange = saveLayers)
     }
 }
 

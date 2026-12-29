@@ -57,7 +57,7 @@ class TopicScreenTest {
         composeRule.onNodeWithText("Go through all 2 ayahs").assertIsDisplayed()
         composeRule.onNodeWithText("Be good to your parents").performClick()
 
-        waitForText("1/1")
+        waitForText("1 of 1")
         composeRule.onNodeWithText("Parents · Be good to your parents").assertIsDisplayed()
     }
 
@@ -67,7 +67,7 @@ class TopicScreenTest {
 
         composeRule.onNodeWithTag(TOPIC_ALL_TAG).performClick()
 
-        waitForText("1/2")
+        waitForText("1 of 2")
     }
 
     @Test

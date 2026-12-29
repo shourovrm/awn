@@ -9,26 +9,25 @@
 
   <string name="duas_search_hint">দুআ খুঁজুন</string>
   <string name="duas_search_clear">খোঁজা মুছুন</string>
-  <string name="duas_results_heading">দুআ · %d</string>
   <string name="duas_search_empty">কোনো দুআ পাওয়া যায়নি</string>
   <string name="duas_list_empty">এখানে এখনো কোনো দুআ নেই</string>
 
   <string name="duas_filter_all">সব</string>
   <string name="duas_filter_rabbana">রাব্বানা</string>
   <string name="duas_filter_rabbi">রাব্বি</string>
-  <string name="duas_filter_prophets">নবীদের দুআ</string>
+  <string name="duas_filter_prophets">নবীগণ</string>
   <string name="duas_filter_saved">সংরক্ষিত</string>
   <string name="duas_filter_learned">শেখা</string>
 
   <string name="duas_starters_title">শুরুর জন্য দশটি ছোট দুআ</string>
   <string name="duas_starters_detail">দিনে ৩ মিনিট</string>
   <string name="duas_groups_heading">বিভাগ</string>
-  <plurals name="duas_group_detail_learned">
-    <item quantity="one">%1$s · %2$dটি শেখা</item>
-    <item quantity="other">%1$s · %2$dটি শেখা</item>
+  <plurals name="duas_group_learned">
+    <item quantity="one">%dটি শেখা</item>
+    <item quantity="other">%dটি শেখা</item>
   </plurals>
 
-  <string name="duas_position">%1$d/%2$d</string>
+  <string name="duas_position">%2$dটির মধ্যে %1$d</string>
   <string name="duas_save">দুআ সংরক্ষণ করুন</string>
   <string name="duas_unsave">সংরক্ষিত থেকে সরান</string>
   <string name="duas_opening_rabbana">রাব্বানা</string>
@@ -72,8 +71,6 @@
   <string name="duas_review_skipped">এই শব্দটি শোনা যায়নি। শুনতে ছুঁয়ে দেখুন, তারপর আবার বলুন।</string>
   <string name="duas_review_close">বন্ধ করুন</string>
 
-  <string name="duas_add_word">আমার শব্দে যোগ করুন</string>
-  <string name="duas_word_added">আমার শব্দে আছে</string>
   <string name="duas_choose_reciter">ক্বারী বাছুন</string>
   <string name="duas_pronunciation_offer">প্রতিটি শব্দের উচ্চারণ · ২.৯ MB</string>
   <string name="duas_pronunciation_download">ডাউনলোড</string>

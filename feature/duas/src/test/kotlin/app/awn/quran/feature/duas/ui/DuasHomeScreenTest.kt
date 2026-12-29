@@ -2,11 +2,9 @@ package app.awn.quran.feature.duas.ui
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -91,13 +89,12 @@ class DuasHomeScreenTest(private val mode: ColourMode, private val fontScale: Fl
     }
 
     @Test
-    fun theTitleTheCountTheChipsAndTheStartersAreShown() {
+    fun theTitleTheTabsAndTheStartersAreShown() {
         show(baseState())
 
         composeRule.onNodeWithText("Duas from the Quran").assertIsDisplayed()
-        composeRule.onNodeWithText("3 duas").assertIsDisplayed()
-        composeRule.onNodeWithText("Search duas").assertIsDisplayed()
-        listOf("All", "Rabbana", "Rabbi", "Prophets' duas", "Saved", "Learned").forEach { label ->
+        composeRule.onNodeWithContentDescription("Search duas").assertIsDisplayed()
+        listOf("All", "Rabbana", "Rabbi", "Prophets", "Saved", "Learned").forEach { label ->
             composeRule.onNodeWithText(label).assertExists()
         }
         composeRule.onNodeWithText("Ten short duas to start").assertIsDisplayed()
@@ -111,9 +108,10 @@ class DuasHomeScreenTest(private val mode: ColourMode, private val fontScale: Fl
         show(baseState().copy(progress = learned))
 
         composeRule.onNodeWithText("Good in this world and the next").assertIsDisplayed()
-        composeRule.onNodeWithText("2 duas · 1 learned").assertIsDisplayed()
+        composeRule.onNodeWithText("2").assertIsDisplayed()
+        composeRule.onNodeWithText("1 learned").assertIsDisplayed()
         composeRule.onNodeWithText("Parents and family").assertIsDisplayed()
-        composeRule.onNodeWithText("1 dua").assertIsDisplayed()
+        composeRule.onNodeWithText("1").assertIsDisplayed()
     }
 
     @Test
@@ -143,7 +141,7 @@ class DuasHomeScreenTest(private val mode: ColourMode, private val fontScale: Fl
     }
 
     @Test
-    fun aChipChoosesItsFilter() {
+    fun aTabChoosesItsFilter() {
         show(baseState())
 
         composeRule.onNodeWithText("Saved").performClick()
@@ -155,8 +153,7 @@ class DuasHomeScreenTest(private val mode: ColourMode, private val fontScale: Fl
     fun aFilterNarrowsTheCountsAndHidesEmptyGroups() {
         show(baseState().copy(filter = DuasFilter.Rabbi))
 
-        // The bar and the one group left both say "1 dua".
-        composeRule.onAllNodesWithText("1 dua").assertCountEquals(2)
+        composeRule.onNodeWithText("1").assertIsDisplayed()
         composeRule.onNodeWithText("Good in this world and the next").assertIsDisplayed()
         composeRule.onNodeWithText("Parents and family").assertDoesNotExist()
         composeRule.onNodeWithText("Ten short duas to start").assertDoesNotExist()
@@ -170,9 +167,10 @@ class DuasHomeScreenTest(private val mode: ColourMode, private val fontScale: Fl
     }
 
     @Test
-    fun typingInTheFieldReportsTheQuery() {
+    fun theSearchButtonOpensAFieldThatReportsTheQuery() {
         show(baseState())
 
+        composeRule.onNodeWithContentDescription("Search duas").performClick()
         composeRule.onNode(hasSetTextAction()).performTextInput("parents")
 
         assertEquals("parents", typedQueries.last())
@@ -183,11 +181,11 @@ class DuasHomeScreenTest(private val mode: ColourMode, private val fontScale: Fl
         val hit = DuaSearchHit(DuasFixtures.d3, DuaMatchField.Translation)
         show(baseState().copy(query = "parents", searchHits = listOf(hit)))
 
-        composeRule.onNodeWithText("Duas · 1").assertIsDisplayed()
+        composeRule.onNodeWithText("1 dua").assertIsDisplayed()
         composeRule.onNodeWithText("Ibrahim 14:41 · Rabbana").assertIsDisplayed()
         composeRule.onNodeWithText("رَبَّنَا ٱغْفِرْ لِى").assertIsDisplayed()
         composeRule.onNodeWithText("Our Lord, forgive me and my parents.").assertIsDisplayed()
-        // The groups and chips give way to the results.
+        // The groups give way to the results.
         composeRule.onNodeWithText("Groups").assertDoesNotExist()
     }
 
@@ -206,6 +204,17 @@ class DuasHomeScreenTest(private val mode: ColourMode, private val fontScale: Fl
         show(baseState().copy(query = "xyz"))
 
         composeRule.onNodeWithText("No duas found").assertIsDisplayed()
+    }
+
+    @Test
+    fun backInASearchReturnsToTheGroups() {
+        show(baseState().copy(query = "xyz"))
+
+        composeRule.onNodeWithContentDescription("Back").performClick()
+
+        assertEquals("", typedQueries.last())
+        assertEquals(0, wentBack)
+        composeRule.onNodeWithText("Duas from the Quran").assertIsDisplayed()
     }
 
     @Test
