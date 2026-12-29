@@ -2,4 +2,8 @@
 <resources>
   <string name="translation_note_bn_quantum">meaning-based</string>
   <string name="translation_name_with_note">%1$s (%2$s)</string>
+  <string name="colours_dark">Dark</string>
+  <string name="colours_black">Black</string>
+  <string name="colours_cream">Cream</string>
+  <string name="colours_white">White</string>
 </resources>

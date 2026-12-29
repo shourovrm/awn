@@ -22,7 +22,13 @@ internal fun LazyListScope.topicRows(
     item(key = "duas") {
         AwnListRow(
             title = stringResource(DuasR.string.duas_title),
-            detail = stringResource(R.string.index_duas_detail, home.duaCount, home.duaGroupCount),
+            detail =
+                pluralStringResource(
+                    R.plurals.index_duas_detail,
+                    home.duaCount,
+                    home.duaCount,
+                    home.duaGroupCount,
+                ),
             onClick = onOpenDuas,
         )
     }

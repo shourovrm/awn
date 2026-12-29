@@ -44,14 +44,26 @@ class ColourModeTest {
     }
 
     @Test
-    fun theDayNightButtonFlipsWhatIsOnScreenAndStopsFollowingTheDevice() {
-        val following = ColourSettings(followDevice = true)
+    fun aChoiceAgainstTheDeviceShowsAtOnceAndStopsFollowingIt() {
+        val chosen = ColourSettings().choosing(ColourMode.Black, deviceIsDark = false)
 
-        val afterPressOnDarkDevice = following.toggledNight(deviceIsDark = true)
+        assertEquals(ColourMode.Black, chosen.resolve(deviceIsDark = false))
+        assertFalse(chosen.followDevice)
+    }
 
-        assertFalse(afterPressOnDarkDevice.followDevice)
-        assertFalse(afterPressOnDarkDevice.isNight(deviceIsDark = true))
-        assertTrue(afterPressOnDarkDevice.toggledNight(deviceIsDark = true).isNight(true))
+    @Test
+    fun aChoiceThatAgreesWithTheDeviceKeepsFollowingIt() {
+        val chosen = ColourSettings().choosing(ColourMode.Light, deviceIsDark = false)
+
+        assertEquals(ColourMode.Light, chosen.resolve(deviceIsDark = false))
+        assertTrue(chosen.followDevice)
+    }
+
+    @Test
+    fun aChoiceNeverStartsFollowingTheDeviceAgain() {
+        val manualDay = ColourSettings(followDevice = false, manualNight = false)
+
+        assertFalse(manualDay.choosing(ColourMode.Dark, deviceIsDark = true).followDevice)
     }
 
     @Test

@@ -3,9 +3,7 @@ package app.awn.quran.feature.read
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import app.awn.quran.core.ui.theme.AwnTheme
 import app.awn.quran.feature.read.quran.QuranScreen
 import app.awn.quran.feature.read.quran.QuranScreenSlots
@@ -65,17 +63,5 @@ class QuranScreenRenderTest {
         // The title in the top bar (shown for two seconds at the start) and the surah band.
         composeRule.onAllNodesWithText("Al-Fatihah")[0].assertIsDisplayed()
         composeRule.onNodeWithText("1:1").assertIsDisplayed()
-    }
-
-    @Test
-    fun theTopBarOffersTheSettingsIconWhenTheBarsAreShown() {
-        composeRule.setContent {
-            AwnTheme {
-                QuranScreen(fixture.dependencies, QuranScreenSlots.Empty)
-            }
-        }
-        composeRule.waitForIdle()
-
-        composeRule.onNodeWithContentDescription("Settings").assertIsDisplayed().performClick()
     }
 }

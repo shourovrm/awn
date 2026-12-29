@@ -10,14 +10,16 @@
   <string name="continue_reading">Continue reading</string>
   <string name="continue_start">Start reading</string>
   <string name="continue_detail">%1$s, page %2$s</string>
-  <string name="dialog_cancel">Cancel</string>
   <string name="index_search">Search</string>
   <string name="index_settings">Settings</string>
   <string name="index_tab_surahs">Surahs</string>
   <string name="index_tab_juz">Juz</string>
   <string name="index_tab_topics">Topics</string>
   <string name="index_tab_saved">Saved</string>
-  <string name="index_duas_detail">%1$d duas in %2$d groups</string>
+  <plurals name="index_duas_detail">
+    <item quantity="one">%1$d dua in %2$d groups</item>
+    <item quantity="other">%1$d duas in %2$d groups</item>
+  </plurals>
   <string name="index_whole_page">Whole page</string>
   <string name="index_tab_bookmarks">Bookmarks</string>
   <string name="index_juz_header">Juz %1$d</string>
@@ -71,8 +73,6 @@
   <string name="language_name_bangla">Bangla</string>
   <string name="language_title">Choose your language</string>
   <string name="language_continue">Continue</string>
-  <string name="colours_dark">Dark</string>
-  <string name="colours_black">Black</string>
 
   <string name="audio_wifi_only">Wi-Fi only</string>
 
@@ -141,8 +141,6 @@
   <string name="credit_font_detail">Arabic text in the lessons. SIL Open Font License 1.1.</string>
   <string name="credit_surah_names_name">Bangla Wikipedia</string>
   <string name="credit_surah_names_detail">Bangla surah names. CC BY-SA 4.0.</string>
-  <string name="browse_duas">Duas</string>
-  <string name="browse_topics">Topics</string>
   <string name="settings_quran_page">Quran page</string>
   <string name="settings_learn">Learn</string>
   <string name="settings_colours">Colours</string>
@@ -166,8 +164,6 @@
   <string name="colours_day">Day colours</string>
   <string name="colours_night">Night colours</string>
   <string name="colours_follow_phone">Follow phone dark mode</string>
-  <string name="colours_cream">Cream</string>
-  <string name="colours_white">White</string>
   <string name="summary_colours">%1$s by day · %2$s at night</string>
   <string name="summary_learn_reminder">Reminder %1$s</string>
   <string name="summary_learn_no_reminder">No reminder</string>

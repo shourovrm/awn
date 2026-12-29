@@ -81,16 +81,15 @@ internal fun topBarActions(
 ): TopBarActions {
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     return TopBarActions(
-        onOpenIndex = slots.onOpenIndex,
+        onBack = slots.onBackWhenIdle,
+        onBookmarkPage = viewModel::toggleBookmarkOfPage,
         onSwitchView = viewModel::switchView,
-        onOpenLayers = { viewModel.openPopup(Popup.Layers) },
+        onOpenMore = { viewModel.openPopup(Popup.More) },
         onToggleLayer = viewModel::toggleLayer,
         onToggleTranslation = viewModel::toggleTranslation,
         onToggleTafsir = viewModel::toggleTafsir,
         onOpenTafsirDownloads = slots.onOpenTafsirDownloads,
-        onToggleNight = slots.onToggleNight,
-        onOpenTextSize = { viewModel.openPopup(Popup.TextSize) },
-        onOpenOverflow = { viewModel.openPopup(Popup.Overflow) },
+        onChooseColours = slots.onChooseColours,
         onDismissPopup = viewModel::closePopup,
         onTextSizeChange = viewModel::changeTextSize,
         onMushafSizeChange = viewModel::changeMushafSize,
@@ -99,10 +98,6 @@ internal fun topBarActions(
             slots.onOpenSearch()
         },
         onGoToPage = { viewModel.openPopup(Popup.GoToPage) },
-        onBookmarkPage = {
-            viewModel.closePopup()
-            viewModel.toggleBookmarkOfPage()
-        },
         onRotate = {
             viewModel.closePopup()
             viewModel.rotate(isLandscapeNow = isLandscape)

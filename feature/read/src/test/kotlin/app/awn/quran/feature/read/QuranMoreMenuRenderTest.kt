@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import app.awn.quran.core.ui.theme.AwnTheme
 import app.awn.quran.feature.read.quran.QuranScreen
 import app.awn.quran.feature.read.quran.QuranScreenSlots
@@ -33,7 +34,7 @@ class QuranMoreMenuRenderTest {
     private val fixture = ReadFixture()
 
     @Test
-    fun choosingSettingsInTheMoreMenuClosesTheMenu() {
+    fun choosingSettingsInTheMoreSheetClosesTheSheet() {
         var settingsOpened = 0
         runBlocking { fixture.store.update { it.copy(pageView = PageView.LineByLine) } }
         composeRule.setContent {
@@ -49,11 +50,11 @@ class QuranMoreMenuRenderTest {
 
         composeRule.onNodeWithContentDescription("More").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Settings").performClick()
+        composeRule.onNodeWithText("Settings").performScrollTo().performClick()
         composeRule.waitForIdle()
 
         assertEquals(1, settingsOpened)
-        // The menu's other items are gone once it closes.
+        // The sheet's other rows are gone once it closes.
         composeRule.onAllNodesWithText("Go to page").assertCountEquals(0)
     }
 }

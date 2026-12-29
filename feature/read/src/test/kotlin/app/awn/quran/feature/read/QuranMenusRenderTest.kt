@@ -1,15 +1,19 @@
 package app.awn.quran.feature.read
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import app.awn.quran.core.data.AyahRef
 import app.awn.quran.core.data.TranslationId
 import app.awn.quran.core.ui.theme.AwnTheme
 import app.awn.quran.feature.read.quran.QuranScreen
@@ -23,7 +27,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** The layers menu, the text-size rows and the Go to page dialog on the real screen. */
+/** The More sheet and the Go to page dialog on the real screen. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class QuranMenusRenderTest {
@@ -33,14 +37,16 @@ class QuranMenusRenderTest {
 
     private val fixture = ReadFixture()
 
-    private fun showScreen(view: PageView) {
+    private val isSlider = SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)
+
+    private fun showScreen(view: PageView, target: QuranTarget = QuranTarget.Page(1)) {
         runBlocking { fixture.store.update { it.copy(pageView = view) } }
         composeRule.setContent {
             AwnTheme {
                 QuranScreen(
                     fixture.dependencies,
                     QuranScreenSlots.Empty,
-                    target = QuranTarget.Page(1),
+                    target = target,
                 )
             }
         }
@@ -48,24 +54,27 @@ class QuranMenusRenderTest {
     }
 
     @Test
-    fun theLayersMenuTicksArabicEachTranslationTransliterationAndWordByWord() {
+    fun theLineByLineSheetListsEveryLayer() {
         showScreen(PageView.LineByLine)
 
-        composeRule.onNodeWithContentDescription("Layers").performClick()
+        composeRule.onNodeWithContentDescription("More").performClick()
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("Arabic").assertIsDisplayed()
-        composeRule.onNodeWithText("Saheeh International").assertIsDisplayed()
-        composeRule.onNodeWithText("Transliteration").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Arabic").onFirst().assertExists()
+        composeRule.onNodeWithText("Saheeh International").assertExists()
+        composeRule.onNodeWithText("Transliteration").assertExists()
         // Word by word names the language of its meanings; the fixture has only English.
-        composeRule.onNodeWithText("Word by word · English").assertIsDisplayed()
+        composeRule.onNodeWithText("Word by word · English").assertExists()
     }
 
     @Test
-    fun theMushafViewHasNoLayersButton() {
+    fun theMushafSheetHasNoLayers() {
         showScreen(PageView.Mushaf)
 
-        composeRule.onAllNodesWithContentDescription("Layers").assertCountEquals(0)
+        composeRule.onNodeWithContentDescription("More").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onAllNodesWithText("Transliteration").assertCountEquals(0)
     }
 
     @Test
@@ -81,21 +90,21 @@ class QuranMenusRenderTest {
         }
         showScreen(PageView.LineByLine)
 
-        composeRule.onNodeWithContentDescription("Text size").performClick()
+        composeRule.onNodeWithContentDescription("More").performClick()
         composeRule.waitForIdle()
 
         // Arabic, a translation, transliteration and word by word are all ticked above.
-        composeRule.onAllNodesWithContentDescription("Smaller").assertCountEquals(4)
+        composeRule.onAllNodes(isSlider).assertCountEquals(4)
     }
 
     @Test
-    fun mushafTextSizeHasTheArabicRowOnly() {
+    fun theMushafHasOneTextSize() {
         showScreen(PageView.Mushaf)
 
-        composeRule.onNodeWithContentDescription("Text size").performClick()
+        composeRule.onNodeWithContentDescription("More").performClick()
         composeRule.waitForIdle()
 
-        composeRule.onAllNodesWithContentDescription("Smaller").assertCountEquals(1)
+        composeRule.onAllNodes(isSlider).assertCountEquals(1)
     }
 
     @Test
@@ -103,11 +112,21 @@ class QuranMenusRenderTest {
         showScreen(PageView.Mushaf)
 
         composeRule.onNodeWithContentDescription("More").performClick()
-        composeRule.onNodeWithText("Go to page").performClick()
+        composeRule.onNodeWithText("Go to page").performScrollTo().performClick()
         composeRule.waitForIdle()
 
         val pageField = composeRule.onAllNodes(hasSetTextAction())[0]
         pageField.assertIsFocused()
         pageField.assertTextContains("1")
+    }
+
+    @Test
+    fun aSelectedAyahShowsItsReferenceAndNamedActions() {
+        showScreen(PageView.LineByLine, target = QuranTarget.Ayah(AyahRef(1, 1)))
+
+        composeRule.onNodeWithText("Al-Fatihah 1:1").assertExists()
+        for (label in listOf("Play", "Recite", "Bookmark", "Copy", "Share")) {
+            composeRule.onNodeWithText(label).assertExists()
+        }
     }
 }

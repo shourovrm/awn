@@ -61,13 +61,11 @@ private enum class Arrival {
 /** The things that float over the Quran screen and close first when Back is pressed. */
 enum class Popup {
     None,
-    TextSize,
-    Layers,
-    Overflow,
+    More,
     GoToPage,
 }
 
-/** What the Play button of the ayah bar does for the current selection. */
+/** What the Play button of the ayah sheet does for the current selection. */
 enum class PlayButtonMode {
     /** The selection is not playing: start playing it. */
     Play,
@@ -106,14 +104,14 @@ data class QuranUiState(
     val isPageBookmarked: Boolean = false,
     val savedAyahs: Set<AyahRef> = emptySet(),
     val areBarsVisible: Boolean = true,
-    /** The first selected ayah; the ayah panel and the Play tab follow it. */
+    /** The first selected ayah; the ayah sheet shows while there is one. */
     val selection: AyahRef? = null,
     /** The last ayah of a dragged range; null when only [selection] is selected. */
     val selectionEnd: AyahRef? = null,
     /** The page the selected ayah was chosen on; a swipe to another page clears the selection. */
     val selectionPage: Int? = null,
-    val isPanelOpen: Boolean = false,
-    val panelBlock: AyahBlock? = null,
+    /** The translations of the selected ayah; null for a range and until they are loaded. */
+    val selectionBlock: AyahBlock? = null,
     val isReciting: Boolean = false,
     /**
      * The reader moved the page by hand while reciting; the page does not turn for the recitation.
@@ -126,13 +124,13 @@ data class QuranUiState(
     /** True from the card's Play until the word ends or is stopped; the card shows Stop. */
     val isPopupWordPlaying: Boolean = false,
     val playingAyah: AyahRef? = null,
-    /** True while the playing ayah is paused, so the ayah bar offers Resume instead of Pause. */
+    /** True while the playing ayah is paused, so the ayah sheet offers Resume instead of Pause. */
     val isPlaybackPaused: Boolean = false,
-    /** The translations on the phone, for the layers menu of the line-by-line view. */
+    /** The translations on the phone, for the More sheet of the line-by-line view. */
     val installedTranslations: List<TranslationInfo> = emptyList(),
-    /** The tafsirs on the phone, for the layers menu of the line-by-line view. */
+    /** The tafsirs on the phone, for the More sheet of the line-by-line view. */
     val installedTafsirs: List<TranslationInfo> = emptyList(),
-    /** The language of the word-by-word meanings the page shows, named by the layers menu. */
+    /** The language of the word-by-word meanings the page shows, named by the More sheet. */
     val wordLanguageShown: String = ENGLISH_WORD_LANGUAGE,
     /** The page the playing ayah starts on; null while nothing plays. */
     val playingPage: Int? = null,
@@ -161,7 +159,9 @@ data class QuranUiState(
     val selectedRange: AyahRange?
         get() = selection?.let { AyahRange(it, selectionEnd ?: it) }
 
-    /** The Play button of the ayah bar: pause or resume when the selected ayahs hold the audio. */
+    /**
+     * The Play button of the ayah sheet: pause or resume when the selected ayahs hold the audio.
+     */
     val playButtonMode: PlayButtonMode
         get() {
             val range = selectedRange
@@ -196,17 +196,6 @@ data class QuranUiState(
             return chapters.chapterNumbered(number)
         }
 
-    /** True while Back has something to close before the screen may be left. */
-    val hasBackWork: Boolean
-        get() =
-            printOffer.isOpen ||
-                popup != Popup.None ||
-                wordPopup != null ||
-                isPanelOpen ||
-                selection != null ||
-                isReciting ||
-                areBarsVisible
-
     companion object {
         const val DEFAULT_PAGE_COUNT = 604
     }
@@ -214,7 +203,7 @@ data class QuranUiState(
 
 /**
  * Holds the state of the Quran screen: the page, the three views, the bars, the ayah selection and
- * panel, recite mode, playback following and the pages-read timer. Each public function is one user
+ * recite mode, playback following and the pages-read timer. Each public function is one user
  * action, so the function count follows the screen, not the logic.
  */
 // One class holds the screen's single state, so every action changes it in one place.
@@ -551,9 +540,8 @@ class QuranViewModel(
     }
 
     /**
-     * A tap on the page. Whatever floats over it (the word card, the ayah bar) closes first and the
-     * bars stay as they are; with nothing open the tap shows or hides the bars. The ayah panel has
-     * its own close button, so a tap above it still toggles the bars.
+     * A tap on the page. Whatever floats over it (the word card, the ayah sheet) closes first and
+     * the bars stay as they are; with nothing open the tap shows or hides the bars.
      */
     fun onPageTapped() {
         if (problemWordTapPending) {
@@ -563,7 +551,7 @@ class QuranViewModel(
         val state = mutableState.value
         when {
             state.wordPopup != null -> dismissWordPopup()
-            state.selection != null && !state.isPanelOpen -> clearSelection()
+            state.selection != null -> clearSelection()
             else -> toggleBars()
         }
     }
@@ -605,30 +593,21 @@ class QuranViewModel(
         }
     }
 
-    /** Selects [ayah] on the page shown; selecting another ayah moves the selection and panel. */
-    fun selectAyah(ayah: AyahRef) {
-        mutableState.update {
-            it.copy(
-                selection = ayah,
-                selectionEnd = null,
-                selectionPage = it.currentPage,
-                wordPopup = null,
-            )
-        }
-        if (mutableState.value.isPanelOpen) loadPanelBlock(ayah)
-    }
+    /** Selects [ayah] on the page shown and loads its translations for the ayah sheet. */
+    fun selectAyah(ayah: AyahRef) = selectRange(AyahRange(ayah))
 
-    /** Selects the ayahs of a long press and drag; the panel and Play tab follow the first. */
+    /** Selects the ayahs of a long press and drag. */
     fun selectRange(range: AyahRange) {
         mutableState.update {
             it.copy(
                 selection = range.first,
                 selectionEnd = range.last.takeUnless { last -> last == range.first },
                 selectionPage = it.currentPage,
+                selectionBlock = null,
                 wordPopup = null,
             )
         }
-        if (mutableState.value.isPanelOpen) loadPanelBlock(range.first)
+        if (range.isSingle) loadSelectionBlock(range.first)
     }
 
     fun clearSelection() {
@@ -637,21 +616,9 @@ class QuranViewModel(
                 selection = null,
                 selectionEnd = null,
                 selectionPage = null,
-                isPanelOpen = false,
-                panelBlock = null,
+                selectionBlock = null,
             )
         }
-    }
-
-    /** Opens the ayah panel for the selected ayah. */
-    fun openPanel() {
-        val ayah = mutableState.value.selection ?: return
-        mutableState.update { it.copy(isPanelOpen = true) }
-        loadPanelBlock(ayah)
-    }
-
-    fun closePanel() {
-        mutableState.update { it.copy(isPanelOpen = false, panelBlock = null) }
     }
 
     /**
@@ -662,22 +629,19 @@ class QuranViewModel(
         val state = mutableState.value
         val current = state.selection ?: return
         val target = adjacentAyah(current, delta, state.chapters) ?: return
-        val wasPanelOpen = state.isPanelOpen
         viewModelScope.launch {
             val page = pageOfAyah(target)
             if (page != mutableState.value.currentPage) {
                 showPage(page, barsVisible = mutableState.value.areBarsVisible)
             }
             selectAyah(target)
-            // Showing another page closes the panel; the panel follows the selection instead.
-            if (wasPanelOpen) openPanel()
         }
     }
 
     /**
-     * The Play button of the ayah bar. While the selected ayahs are playing it pauses them, while
+     * The Play button of the ayah sheet. While the selected ayahs are playing it pauses them, while
      * they are paused it resumes, otherwise [startPlayback] starts them. Starting or resuming
-     * closes the bar so it does not hang over the page; the playing fill stays.
+     * closes the sheet so it does not hang over the page; the playing fill stays.
      */
     fun onPlayPressed(startPlayback: () -> Unit) {
         when (mutableState.value.playButtonMode) {
@@ -705,8 +669,7 @@ class QuranViewModel(
                 selection = null,
                 selectionEnd = null,
                 selectionPage = null,
-                isPanelOpen = false,
-                panelBlock = null,
+                selectionBlock = null,
                 wordPopup = null,
                 isPopupWordPlaying = false,
             )
@@ -734,7 +697,7 @@ class QuranViewModel(
      * while the microphone listens, the reciter is never heard by accident).
      */
     fun onWordTapped(ayah: AyahRef, word: AyahWord, problem: WordProblem? = null) {
-        // The word card and the ayah bar never show together.
+        // The word card and the ayah sheet never show together.
         mutableState.update {
             it.copy(
                 wordPopup = WordPopup(ayah, word, problem),
@@ -742,8 +705,7 @@ class QuranViewModel(
                 selection = null,
                 selectionEnd = null,
                 selectionPage = null,
-                isPanelOpen = false,
-                panelBlock = null,
+                selectionBlock = null,
             )
         }
         viewModelScope.launch { showWordAudio(ayah, word.key, wordAudio.currentPack()) }
@@ -856,8 +818,8 @@ class QuranViewModel(
 
     /**
      * Closes the innermost open thing and returns true, or returns false when nothing is open and
-     * the screen may be left. The order is: popups, ayah panel, ayah selection, recite mode, bars.
-     * The saved view is never touched.
+     * the screen may be left. The order is: popups, ayah selection, recite mode, bars. The saved
+     * view is never touched.
      */
     fun onBack(): Boolean {
         val state = mutableState.value
@@ -865,7 +827,6 @@ class QuranViewModel(
             state.printOffer.isOpen -> dismissOrKeepReading(state.printOffer)
             state.popup != Popup.None -> closePopup()
             state.wordPopup != null -> dismissWordPopup()
-            state.isPanelOpen -> closePanel()
             state.selection != null -> clearSelection()
             state.isReciting -> exitReciteMode()
             state.areBarsVisible -> {
@@ -918,8 +879,7 @@ class QuranViewModel(
                 selection = if (keepsSelection) it.selection else null,
                 selectionEnd = if (keepsSelection) it.selectionEnd else null,
                 selectionPage = if (keepsSelection) it.selectionPage else null,
-                isPanelOpen = it.isPanelOpen && keepsSelection,
-                panelBlock = if (keepsSelection) it.panelBlock else null,
+                selectionBlock = if (keepsSelection) it.selectionBlock else null,
                 popup = Popup.None,
                 wordPopup = null,
                 isPageBookmarked = validPage in bookmarkedPages,
@@ -1022,12 +982,13 @@ class QuranViewModel(
         if (mutableState.value.hasStarted) loadAroundPage(mutableState.value.currentPage)
     }
 
-    private fun loadPanelBlock(ayah: AyahRef) {
+    private fun loadSelectionBlock(ayah: AyahRef) {
         viewModelScope.launch {
             val block = contentLoader.loadBlock(ayah, mutableState.value.settings.shownTexts)
             mutableState.update {
                 // The reader may have moved to another ayah while this one loaded.
-                if (it.selection == ayah && it.isPanelOpen) it.copy(panelBlock = block) else it
+                if (it.selection == ayah && it.selectionEnd == null) it.copy(selectionBlock = block)
+                else it
             }
         }
     }

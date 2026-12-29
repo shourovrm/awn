@@ -85,11 +85,11 @@ class LineByLineWordsTest {
             playingWordPosition = mutableStateOf(null),
             isFollowing = false,
             followRequest = 0,
-            isPanelOpen = false,
+            visibleHeightPx = 0,
             savedAyahs = emptySet(),
             contentPadding = PaddingValues(),
             onTap = {},
-            onAyahLongPress = { _, _ -> },
+            onAyahLongPress = {},
             onWordTap = { _, _, _ -> },
             onUserScrolled = {},
         )

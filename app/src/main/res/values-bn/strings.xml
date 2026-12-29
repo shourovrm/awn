@@ -8,14 +8,16 @@
   <string name="continue_reading">পড়া চালিয়ে যান</string>
   <string name="continue_start">পড়া শুরু করুন</string>
   <string name="continue_detail">%1$s, পৃষ্ঠা %2$s</string>
-  <string name="dialog_cancel">বাতিল</string>
   <string name="index_search">খুঁজুন</string>
   <string name="index_settings">সেটিংস</string>
   <string name="index_tab_surahs">সূরা</string>
   <string name="index_tab_juz">পারা</string>
   <string name="index_tab_topics">বিষয়</string>
   <string name="index_tab_saved">সংরক্ষিত</string>
-  <string name="index_duas_detail">%2$dটি ভাগে %1$dটি দুআ</string>
+  <plurals name="index_duas_detail">
+    <item quantity="one">%2$dটি ভাগে %1$dটি দুআ</item>
+    <item quantity="other">%2$dটি ভাগে %1$dটি দুআ</item>
+  </plurals>
   <string name="index_whole_page">পুরো পৃষ্ঠা</string>
   <string name="index_tab_bookmarks">বুকমার্ক</string>
   <string name="index_juz_header">পারা %1$d</string>
@@ -65,8 +67,6 @@
   <string name="language_name_bangla">বাংলা</string>
   <string name="language_title">ভাষা বেছে নিন</string>
   <string name="language_continue">চালিয়ে যান</string>
-  <string name="colours_dark">গাঢ়</string>
-  <string name="colours_black">কালো</string>
 
   <string name="audio_wifi_only">শুধু ওয়াই-ফাই</string>
 
@@ -126,8 +126,6 @@
   <string name="credit_font_detail">পাঠের আরবি লেখা। SIL Open Font License 1.1।</string>
   <string name="credit_surah_names_name">বাংলা উইকিপিডিয়া</string>
   <string name="credit_surah_names_detail">সূরার বাংলা নাম। CC BY-SA 4.0।</string>
-  <string name="browse_duas">দুআ</string>
-  <string name="browse_topics">বিষয়</string>
   <string name="settings_quran_page">কুরআনের পৃষ্ঠা</string>
   <string name="settings_learn">শিখুন</string>
   <string name="settings_colours">রং</string>
@@ -151,8 +149,6 @@
   <string name="colours_day">দিনের রং</string>
   <string name="colours_night">রাতের রং</string>
   <string name="colours_follow_phone">ফোনের ডার্ক মোড অনুসারে</string>
-  <string name="colours_cream">ক্রিম</string>
-  <string name="colours_white">সাদা</string>
   <string name="summary_colours">দিনে %1$s · রাতে %2$s</string>
   <string name="summary_learn_reminder">রিমাইন্ডার %1$s</string>
   <string name="summary_learn_no_reminder">রিমাইন্ডার নেই</string>

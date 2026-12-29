@@ -46,7 +46,7 @@ class QuranPopupsTest {
     }
 
     @Test
-    fun aTapOutsideClosesTheAyahBarAndLeavesTheBarsAlone() = runTest {
+    fun aTapOutsideClosesTheAyahSheetAndLeavesTheBarsAlone() = runTest {
         viewModel.open(QuranTarget.Page(1))
         val barsBefore = viewModel.state.value.areBarsVisible
         viewModel.selectAyah(firstAyah)
@@ -68,20 +68,7 @@ class QuranPopupsTest {
     }
 
     @Test
-    fun aTapAboveTheOpenPanelStillTogglesTheBars() = runTest {
-        viewModel.open(QuranTarget.Page(1))
-        viewModel.selectAyah(firstAyah)
-        viewModel.openPanel()
-        val barsBefore = viewModel.state.value.areBarsVisible
-
-        viewModel.onPageTapped()
-
-        assertTrue(viewModel.state.value.isPanelOpen)
-        assertEquals(!barsBefore, viewModel.state.value.areBarsVisible)
-    }
-
-    @Test
-    fun tappingAWordClosesTheAyahBar() = runTest {
+    fun tappingAWordClosesTheAyahSheet() = runTest {
         viewModel.open(QuranTarget.Page(1))
         viewModel.selectAyah(firstAyah)
 
@@ -103,7 +90,7 @@ class QuranPopupsTest {
     }
 
     @Test
-    fun backStillClosesTheWordCardBeforeThePanel() = runTest {
+    fun backClosesTheWordCard() = runTest {
         viewModel.open(QuranTarget.Page(1))
         viewModel.onWordTapped(firstAyah, aWord())
 
@@ -113,7 +100,7 @@ class QuranPopupsTest {
     }
 
     @Test
-    fun playStartsTheSelectionAndClosesTheBar() = runTest {
+    fun playStartsTheSelectionAndClosesTheSheet() = runTest {
         viewModel.open(QuranTarget.Page(1))
         viewModel.selectAyah(firstAyah)
         var started = 0

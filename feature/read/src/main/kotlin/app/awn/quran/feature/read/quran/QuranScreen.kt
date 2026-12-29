@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -36,6 +37,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -87,6 +89,7 @@ import app.awn.quran.core.ui.components.shareText
 import app.awn.quran.core.ui.theme.Awn
 import app.awn.quran.core.ui.theme.AwnSpacing
 import app.awn.quran.core.ui.theme.AwnTypography
+import app.awn.quran.core.ui.theme.ColourMode
 import app.awn.quran.feature.read.R
 import app.awn.quran.feature.read.ReadDependencies
 import app.awn.quran.feature.read.localName
@@ -106,7 +109,6 @@ import kotlinx.coroutines.launch
  */
 data class QuranScreenSlots(
     val audioBar: @Composable (page: Int) -> Unit,
-    val playPanel: @Composable (ayah: AyahRef, page: Int) -> Unit,
     val onPlayFrom: (AyahRef) -> Unit,
     val reciteBar: @Composable (onExit: () -> Unit) -> Unit,
     val onReciteFrom: (AyahRef) -> Unit,
@@ -118,24 +120,15 @@ data class QuranScreenSlots(
     val reciteWordProblems: @Composable () -> Map<WordKey, WordProblem> = { emptyMap() },
     /** Optional. The first letter of the next word, shown inside the word's hidden block. */
     val reciteHintLetters: @Composable () -> Map<WordKey, String> = { emptyMap() },
-    val isNight: Boolean,
-    val onToggleNight: () -> Unit,
-    val onOpenIndex: () -> Unit,
     val onOpenSearch: () -> Unit,
     val onOpenSettings: () -> Unit,
-    /** Opens the tafsir downloads: the Tafsir row of the layers menu, when none is on the phone. */
+    /** Opens the tafsir downloads: the Tafsir row of the More sheet, when none is on the phone. */
     val onOpenTafsirDownloads: () -> Unit,
     /**
      * Optional. Plays the ayahs from the first to the last as one range ("Play from here" after a
      * long press and drag). When null, the bar calls [onPlayFrom] with the first ayah.
      */
     val onPlayRange: ((first: AyahRef, last: AyahRef) -> Unit)? = null,
-    /**
-     * Optional. The Play tab for a dragged range: the same panel as [playPanel], told where the
-     * range ends. When null, [playPanel] gets the first ayah only. [playPanel] still gets the first
-     * ayah when only one ayah is selected.
-     */
-    val playPanelRange: (@Composable (first: AyahRef, last: AyahRef, page: Int) -> Unit)? = null,
     /**
      * Optional. True while reciting was started outside the screen (revision from Learn), so the
      * screen shows the recite bar without a long press.
@@ -152,11 +145,11 @@ data class QuranScreenSlots(
     val reciteFocusedWord: @Composable () -> WordKey? = { null },
     /** Optional. A tap on a flagged word while reciting asks the review card to open on it. */
     val onReciteFocusWord: (WordKey) -> Unit = {},
-    /**
-     * Optional. Called when Back is pressed and nothing on the screen is open; the host goes to its
-     * home page. When null, Back is left to the host's default (leaving the app).
-     */
-    val onBackWhenIdle: (() -> Unit)? = null,
+    /** Leaves the screen: the back arrow, and Back when nothing on the screen is open. */
+    val onBackWhenIdle: () -> Unit = {},
+    /** The palette on screen, marked in the More sheet. */
+    val colours: ColourMode = ColourMode.Awn,
+    val onChooseColours: (ColourMode) -> Unit = {},
     /**
      * Optional. The bar of a memorisation practice (Hifz), set only while one is open. It takes the
      * place of the recite bar while recite mode is on; recite mode itself, with its hidden words
@@ -187,14 +180,10 @@ data class QuranScreenSlots(
         val Empty =
             QuranScreenSlots(
                 audioBar = {},
-                playPanel = { _, _ -> },
                 onPlayFrom = {},
                 reciteBar = {},
                 onReciteFrom = {},
                 reciteWordStates = { emptyMap() },
-                isNight = false,
-                onToggleNight = {},
-                onOpenIndex = {},
                 onOpenSearch = {},
                 onOpenSettings = {},
                 onOpenTafsirDownloads = {},
@@ -202,7 +191,8 @@ data class QuranScreenSlots(
     }
 }
 
-private const val PANEL_SHARE = 0.6f
+/** The most of the screen the ayah sheet covers; a longer translation scrolls inside it. */
+private const val AYAH_SHEET_MAX_SHARE = 0.6f
 
 /** Bars fade in and out in this long: the first change on screen comes well inside 150 ms. */
 internal const val BAR_FADE_MS = 120
@@ -210,8 +200,8 @@ private const val FIRST_PAGE = 1
 
 /**
  * The Quran screen: a pager of the 604 pages in one of three views, with a top bar, the audio or
- * recite bar, the ayah selection bar and the ayah panel over it. [target] opens a page, or an ayah
- * that is selected; null opens the page read last. Search results and the index pass a target.
+ * recite bar and the ayah sheet over it. [target] opens a page, or an ayah that is selected; null
+ * opens the page read last. Search results and the index pass a target.
  *
  * Back closes popups, the ayah panel, the selection, recite mode and the bars, in that order, and
  * is left to the host (`onBackWhenIdle`) only when none is open.
@@ -237,9 +227,7 @@ fun QuranScreen(
     FollowRecitation(slots, viewModel, isReciting = state.isReciting)
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.setScreenActive(true) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.setScreenActive(false) }
-    BackHandler(enabled = state.hasBackWork || slots.onBackWhenIdle != null) {
-        if (!viewModel.onBack()) slots.onBackWhenIdle?.invoke()
-    }
+    BackHandler { if (!viewModel.onBack()) slots.onBackWhenIdle() }
     QuranOrientation(
         quranOrientation = state.settings.quranOrientation,
         appOrientation = state.settings.appOrientation,
@@ -282,7 +270,7 @@ fun QuranScreen(
     }
 }
 
-// One layered screen: pager, bars, selection bar, panel, word popup and dialog.
+// One layered screen: pager, bars, ayah sheet, word popup and dialog.
 @Suppress("LongMethod", "CyclomaticComplexMethod")
 @Composable
 private fun QuranContent(
@@ -303,10 +291,9 @@ private fun QuranContent(
             SharedPageFontCache.obtain(dependencies.packs, state.packRevision)
         }
     var rootOrigin by remember { mutableStateOf(Offset.Zero) }
-    var listAnchor by remember { mutableStateOf<Rect?>(null) }
     // Where the selected ayahs are on the Mushaf page, in the page's own (unshifted) coordinates.
     var mushafBounds by remember { mutableStateOf<SelectionBounds?>(null) }
-    // True from the long press until the finger lifts; the bar waits for the release.
+    // True from the long press until the finger lifts; the sheet waits for the release.
     var isSelecting by remember { mutableStateOf(false) }
     // Where the tapped word is, in window coordinates, for the word card.
     var wordAnchor by remember { mutableStateOf<Rect?>(null) }
@@ -325,7 +312,6 @@ private fun QuranContent(
             onBounds = { mushafBounds = it },
         )
     }
-    val onListAnchor: (Rect?) -> Unit = remember { { anchor -> listAnchor = anchor } }
     val onTrackedWordBounds: (Rect?) -> Unit = remember { { bounds -> trackedWordBounds = bounds } }
 
     BoxWithConstraints(
@@ -333,18 +319,20 @@ private fun QuranContent(
     ) {
         val fullHeight = maxHeight
         val fullHeightPx = with(density) { fullHeight.roundToPx() }
-        val panelHeight = fullHeight * PANEL_SHARE
-        // The panel appears at once: Back must feel instant.
-        val windowHeight = if (state.isPanelOpen) fullHeight - panelHeight else fullHeight
-        val windowHeightPx = with(density) { windowHeight.roundToPx() }
+        val selectedRange = state.selectedRange
+        val isAyahSheetOpen = selectedRange != null && !isSelecting
+        var ayahSheetHeightPx by remember { mutableIntStateOf(0) }
+        // The part of the screen above the ayah sheet.
+        val windowHeightPx = if (isAyahSheetOpen) fullHeightPx - ayahSheetHeightPx else fullHeightPx
+        val windowHeight = with(density) { windowHeightPx.toDp() }
 
         val marginPx = with(density) { AwnSpacing.medium.toPx() }
         val isMushaf = state.settings.pageView == PageView.Mushaf
         val pageBounds = mushafBounds?.translate(Offset(marginPx, 0f))
-        val panelShiftPx =
-            if (state.isPanelOpen && isMushaf && pageBounds != null) {
-                // The page keeps its full height under the panel and slides up only as far as
-                // the selected ayahs need, never further than the panel is tall.
+        val sheetShiftPx =
+            if (isAyahSheetOpen && isMushaf && pageBounds != null) {
+                // The page keeps its full height under the sheet and slides up only as far as
+                // the selected ayahs need, never further than the sheet is tall.
                 scrollToKeepVisible(
                         pageBounds.all.top,
                         pageBounds.all.bottom,
@@ -356,46 +344,28 @@ private fun QuranContent(
             } else {
                 0
             }
-        // While the audio bar shows, a selection on the last lines would sit under it: the page
-        // slides up just enough, then back when the bar hides.
-        val audioBarClearancePx =
-            with(density) { (AwnSpacing.dockHeight + AwnSpacing.small).toPx() }
-        val isAudioBarOverPage = state.areBarsVisible && !state.isPanelOpen
         // While reciting, the recite bar is two or three rows tall and the reciter moves down the
         // page, so the page slides up to keep the word being recited above the bar.
-        val reciteWordBounds = trackedWordBounds
+        val reciteWordBounds =
+            if (state.isReciting && isMushaf && !isAyahSheetOpen) trackedWordBounds else null
         val barShiftTarget =
-            when {
-                // The stack leaves the composition under the panel, so its height is stale there.
-                state.isReciting &&
-                    !state.isPanelOpen &&
-                    isMushaf &&
-                    reciteWordBounds != null &&
-                    barClearance.reciteBarPx > 0 ->
-                    shiftToClearAudioBar(
-                            spanTop = reciteWordBounds.top,
-                            spanBottom = reciteWordBounds.bottom,
-                            pageHeight = fullHeightPx.toFloat(),
-                            clearance = barClearance.reciteBarPx.toFloat(),
-                            margin = marginPx,
-                        )
-                        .toInt()
-                isAudioBarOverPage && isMushaf && pageBounds != null ->
-                    shiftToClearAudioBar(
-                            spanTop = pageBounds.all.top,
-                            spanBottom = pageBounds.all.bottom,
-                            pageHeight = fullHeightPx.toFloat(),
-                            clearance = audioBarClearancePx,
-                            margin = marginPx,
-                        )
-                        .toInt()
-                else -> 0
+            if (reciteWordBounds != null && barClearance.reciteBarPx > 0) {
+                shiftToClearAudioBar(
+                        spanTop = reciteWordBounds.top,
+                        spanBottom = reciteWordBounds.bottom,
+                        pageHeight = fullHeightPx.toFloat(),
+                        clearance = barClearance.reciteBarPx.toFloat(),
+                        margin = marginPx,
+                    )
+                    .toInt()
+            } else {
+                0
             }
         // The animated part is read only when the page is placed, so the 120 ms slide does not
         // recompose the pager on every frame.
         val barShiftPx = animateIntAsState(barShiftTarget, tween(BAR_FADE_MS))
         val currentShiftPx: () -> Int =
-            remember(panelShiftPx, barShiftPx) { { panelShiftPx + barShiftPx.value } }
+            remember(sheetShiftPx, barShiftPx) { { sheetShiftPx + barShiftPx.value } }
 
         val focusedWord = if (state.isReciting) slots.reciteFocusedWord() else null
         val reciteMarks =
@@ -418,8 +388,8 @@ private fun QuranContent(
         // Loaded off the main thread; the lists wait for the answer (a few milliseconds).
         val arabicLookup = rememberFontLookup(fontCache, arabicScript, FIRST_PAGE, isNight = false)
 
-        // The Mushaf page is never resized or clipped: the panel is drawn over it. The lists shrink
-        // to the part above the panel so their scrolling keeps the ayah in view.
+        // The Mushaf page is never resized or clipped: the sheet is drawn over it. The lists shrink
+        // to the part above the sheet so their scrolling keeps the ayah in view.
         val pagerHeight = if (isMushaf) fullHeight else windowHeight
         val reciteBarHeight: Dp? =
             if (state.isReciting && barClearance.reciteBarPx > 0) {
@@ -436,6 +406,7 @@ private fun QuranContent(
                 reciteMarks = reciteMarks,
                 playingWord = playingWord,
                 fullHeightPx = fullHeightPx,
+                visibleHeightPx = windowHeightPx,
                 reciteBarHeight = reciteBarHeight,
                 barInsets = barClearance.insets(state.isReciting),
                 trackedWord = trackedWord,
@@ -444,7 +415,6 @@ private fun QuranContent(
                 onTrackedWordBounds = onTrackedWordBounds,
                 shiftPx = currentShiftPx,
                 selectionActions = selectionActions,
-                onListAnchor = onListAnchor,
                 onWordAnchor = { wordAnchor = it },
                 myWords = dependencies.myWords,
                 // The page reports the word in its own coordinates, which start one margin in.
@@ -462,7 +432,6 @@ private fun QuranContent(
             QuranTopBar(
                 state = state,
                 surahName = state.headerSurah?.localName().orEmpty(),
-                isNight = slots.isNight,
                 actions =
                     topBarActions(viewModel, slots, hasMyWords = dependencies.myWords != null),
                 modifier =
@@ -470,78 +439,79 @@ private fun QuranContent(
             )
         }
         val bottomBar =
-            bottomBarDisplay(
-                isBusy = state.isReciting || slots.isAudioActive,
-                areBarsVisible = state.areBarsVisible,
-            )
-        if (!state.isPanelOpen) {
-            BottomBarStack(
-                onHeightChanged = { height ->
-                    // Outside reciting the stack also holds prompts and the back-to-playing
-                    // button, which must not leave a permanent gap; the audio bar is measured
-                    // alone.
-                    if (state.isReciting) barClearance.onBottomBarMeasured(height, true)
-                },
-                modifier = Modifier.align(Alignment.BottomCenter),
-            ) {
-                // An enabled translation is missing: say so and offer it, instead of showing none.
-                if (!isMushaf) {
-                    MissingTranslationPrompt(dependencies, state.settings.translations)
+            if (isAyahSheetOpen) {
+                BottomBarDisplay.None
+            } else {
+                bottomBarDisplay(
+                    isBusy = state.isReciting || slots.isAudioActive,
+                    areBarsVisible = state.areBarsVisible,
+                )
+            }
+        BottomBarStack(
+            onHeightChanged = { height ->
+                // Outside reciting the stack also holds prompts and the back-to-playing
+                // button, which must not leave a permanent gap; the audio bar is measured
+                // alone.
+                if (state.isReciting) barClearance.onBottomBarMeasured(height, true)
+            },
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) {
+            // An enabled translation is missing: say so and offer it, instead of showing none.
+            if (!isMushaf && !isAyahSheetOpen) {
+                MissingTranslationPrompt(dependencies, state.settings.translations)
+            }
+            if (state.showBackToPlaying && !isAyahSheetOpen) {
+                Box(
+                    Modifier.fillMaxWidth()
+                        .padding(end = AwnSpacing.screenMargin, bottom = AwnSpacing.small)
+                        .then(
+                            if (state.areBarsVisible) Modifier
+                            else Modifier.windowInsetsPadding(WindowInsets.navigationBars),
+                        ),
+                    contentAlignment = Alignment.CenterEnd,
+                ) {
+                    BackToPlayingButton(onClick = viewModel::backToPlaying)
                 }
-                if (state.showBackToPlaying) {
-                    Box(
-                        Modifier.fillMaxWidth()
-                            .padding(end = AwnSpacing.screenMargin, bottom = AwnSpacing.small)
-                            .then(
-                                if (state.areBarsVisible) Modifier
-                                else Modifier.windowInsetsPadding(WindowInsets.navigationBars),
-                            ),
-                        contentAlignment = Alignment.CenterEnd,
-                    ) {
-                        BackToPlayingButton(onClick = viewModel::backToPlaying)
+            }
+            val hifzBar = slots.hifzBar
+            if (state.isReciting) {
+                // While audio plays the reader gets the playing bar (previous, next, reciter,
+                // repeat) with the microphone at its end. The recite bar stays composed under
+                // it, because leaving the composition would end the recitation.
+                val isPlayingBarShown = slots.isAudioActive && bottomBar == BottomBarDisplay.Full
+                TuckedAwayWhenHidden(
+                    isShown = bottomBar == BottomBarDisplay.Full && !slots.isAudioActive,
+                ) {
+                    if (hifzBar != null) {
+                        hifzBar(viewModel::exitReciteMode)
+                    } else {
+                        slots.reciteBar(viewModel::exitReciteMode)
                     }
                 }
-                val hifzBar = slots.hifzBar
-                if (state.isReciting) {
-                    // While audio plays the reader gets the playing bar (previous, next, reciter,
-                    // repeat) with the microphone at its end. The recite bar stays composed under
-                    // it, because leaving the composition would end the recitation.
-                    val isPlayingBarShown =
-                        slots.isAudioActive && bottomBar == BottomBarDisplay.Full
-                    TuckedAwayWhenHidden(
-                        isShown = bottomBar == BottomBarDisplay.Full && !slots.isAudioActive,
-                    ) {
-                        if (hifzBar != null) {
-                            hifzBar(viewModel::exitReciteMode)
-                        } else {
-                            slots.reciteBar(viewModel::exitReciteMode)
-                        }
-                    }
-                    if (isPlayingBarShown) slots.audioBar(state.currentPage)
-                } else {
-                    AnimatedVisibility(
-                        visible = bottomBar != BottomBarDisplay.None,
-                        enter = fadeIn(tween(BAR_FADE_MS)),
-                        exit = fadeOut(tween(BAR_FADE_MS)),
-                    ) {
-                        TuckedAwayWhenHidden(isShown = bottomBar == BottomBarDisplay.Full) {
-                            Box(
-                                Modifier.onGloballyPositioned { coordinates ->
-                                    // From the top of the bar to the bottom of the screen area,
-                                    // so a margin or inset under the bar counts as well as the bar.
-                                    val areaBottom = rootOrigin.y + fullHeightPx
-                                    val coveredPx = areaBottom - coordinates.positionInWindow().y
-                                    barClearance.onBottomBarMeasured(coveredPx.roundToInt(), false)
-                                },
-                            ) {
-                                slots.audioBar(state.currentPage)
-                            }
+                if (isPlayingBarShown) slots.audioBar(state.currentPage)
+            } else {
+                AnimatedVisibility(
+                    visible = bottomBar != BottomBarDisplay.None,
+                    enter = fadeIn(tween(BAR_FADE_MS)),
+                    exit = fadeOut(tween(BAR_FADE_MS)),
+                ) {
+                    TuckedAwayWhenHidden(isShown = bottomBar == BottomBarDisplay.Full) {
+                        Box(
+                            Modifier.onGloballyPositioned { coordinates ->
+                                // From the top of the bar to the bottom of the screen area,
+                                // so a margin or inset under the bar counts as well as the bar.
+                                val areaBottom = rootOrigin.y + fullHeightPx
+                                val coveredPx = areaBottom - coordinates.positionInWindow().y
+                                barClearance.onBottomBarMeasured(coveredPx.roundToInt(), false)
+                            },
+                        ) {
+                            slots.audioBar(state.currentPage)
                         }
                     }
                 }
             }
         }
-        if (!state.isPanelOpen && bottomBar == BottomBarDisplay.Mini) {
+        if (bottomBar == BottomBarDisplay.Mini) {
             val busyState = slots.busyState()
             if (busyState != null) {
                 // The tooltip wrapper of the button ignores a placement given to it, so the
@@ -559,35 +529,31 @@ private fun QuranContent(
             }
         }
 
-        val range = state.selectedRange
-        if (range != null && !state.isPanelOpen && !isSelecting) {
-            val bounds =
-                if (isMushaf) {
-                    // The page may have slid up to clear the audio bar; the bar follows it.
-                    pageBounds?.translate(Offset(0f, -currentShiftPx().toFloat()))
-                } else {
-                    listAnchor?.translate(-rootOrigin.x, -rootOrigin.y)?.let { listBlockBounds(it) }
-                }
-            AyahActionBar(
-                bounds = bounds,
-                topClearancePx = topClearancePx,
-                isBookmarked = range.first in state.savedAyahs,
+        if (selectedRange != null && isAyahSheetOpen) {
+            AyahSheet(
+                range = selectedRange,
+                chapter = state.chapters.chapterNumbered(selectedRange.first.surah),
+                block = state.selectionBlock,
+                translationScale = state.settings.translationScale,
+                isBookmarked = selectedRange.first in state.savedAyahs,
                 playMode = state.playButtonMode,
                 actions =
-                    AyahBarActions(
-                        onPlay = { viewModel.onPlayPressed { playRange(slots, range) } },
+                    AyahSheetActions(
+                        onMove = viewModel::selectAdjacentAyah,
+                        onPlay = {
+                            viewModel.onPlayPressed { playRange(slots, selectedRange) }
+                        },
                         onRecite = {
-                            slots.onReciteFrom(range.first)
+                            slots.onReciteFrom(selectedRange.first)
                             viewModel.enterReciteMode()
                         },
-                        onBookmark = { viewModel.toggleSavedAyah(range.first) },
-                        onTranslation = viewModel::openPanel,
+                        onBookmark = { viewModel.toggleSavedAyah(selectedRange.first) },
                         onCopy = {
                             scope.launch {
                                 copyToClipboard(
                                     context,
-                                    range.first,
-                                    viewModel.shareTextOf(range),
+                                    selectedRange.first,
+                                    viewModel.shareTextOf(selectedRange),
                                 )
                             }
                         },
@@ -595,28 +561,16 @@ private fun QuranContent(
                             scope.launch {
                                 shareText(
                                     context,
-                                    viewModel.shareTextOf(range),
+                                    viewModel.shareTextOf(selectedRange),
                                     ayahShareTitle,
                                 )
                             }
                         },
                     ),
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-
-        if (state.isPanelOpen && range != null) {
-            AyahPanel(
-                ayah = range.first,
-                chapter = state.chapters.firstOrNull { it.number == range.first.surah },
-                block = state.panelBlock,
-                settings = state.settings,
-                onPrevious = { viewModel.selectAdjacentAyah(-1) },
-                onNext = { viewModel.selectAdjacentAyah(1) },
-                onClose = viewModel::closePanel,
-                playTab = { PlayTab(slots, range, state.currentPage) },
                 modifier =
-                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(panelHeight),
+                    Modifier.align(Alignment.BottomCenter)
+                        .heightIn(max = fullHeight * AYAH_SHEET_MAX_SHARE)
+                        .onSizeChanged { ayahSheetHeightPx = it.height },
             )
         }
 
@@ -682,6 +636,14 @@ private fun QuranContent(
         }
         PrintFailureNotice(state.printOffer.closedFailureCount)
 
+        if (state.popup == Popup.More) {
+            MoreSheet(
+                state = state,
+                colours = slots.colours,
+                actions =
+                    topBarActions(viewModel, slots, hasMyWords = dependencies.myWords != null),
+            )
+        }
         if (state.popup == Popup.GoToPage) {
             GoToPageDialog(
                 currentPage = state.currentPage,
@@ -711,16 +673,6 @@ private val IgnoreRect: (Rect?) -> Unit = {}
 
 private val NoShift: () -> Int = { 0 }
 
-/** The block of an ayah in a list view: its top slice stands for the first line. */
-@Composable
-private fun listBlockBounds(block: Rect): SelectionBounds {
-    val firstLineHeight = with(LocalDensity.current) { AwnSpacing.huge.toPx() }
-    return SelectionBounds(
-        firstLine = block.copy(bottom = minOf(block.bottom, block.top + firstLineHeight)),
-        all = block,
-    )
-}
-
 /** "Play from here": the dragged range when the host can play one, else from the first ayah. */
 private fun playRange(slots: QuranScreenSlots, range: AyahRange) {
     val playRange = slots.onPlayRange
@@ -728,17 +680,6 @@ private fun playRange(slots: QuranScreenSlots, range: AyahRange) {
         playRange(range.first, range.last)
     } else {
         slots.onPlayFrom(range.first)
-    }
-}
-
-/** The Play tab of the panel: the range version when the host supplies one and a range is set. */
-@Composable
-private fun PlayTab(slots: QuranScreenSlots, range: AyahRange, page: Int) {
-    val rangePanel = slots.playPanelRange
-    if (!range.isSingle && rangePanel != null) {
-        rangePanel(range.first, range.last, page)
-    } else {
-        slots.playPanel(range.first, page)
     }
 }
 
@@ -764,6 +705,8 @@ private fun QuranPager(
     reciteMarks: ReciteMarks,
     playingWord: State<Int?>,
     fullHeightPx: Int,
+    /** The height above the ayah sheet. */
+    visibleHeightPx: Int,
     reciteBarHeight: Dp?,
     barInsets: PageBarInsets,
     trackedWord: WordKey?,
@@ -772,7 +715,6 @@ private fun QuranPager(
     onTrackedWordBounds: (Rect?) -> Unit,
     shiftPx: () -> Int,
     selectionActions: MushafSelectionActions,
-    onListAnchor: (Rect?) -> Unit,
     onWordAnchor: (Rect?) -> Unit,
     myWords: MyWords?,
 ) {
@@ -963,14 +905,11 @@ private fun QuranPager(
                         playingWordPosition = playingWord,
                         isFollowing = state.isFollowing,
                         followRequest = state.jumpToken,
-                        isPanelOpen = state.isPanelOpen,
+                        visibleHeightPx = visibleHeightPx,
                         savedAyahs = state.savedAyahs,
                         contentPadding = barPadding,
                         onTap = onPageTapped,
-                        onAyahLongPress = { ayah, bounds ->
-                            onListAnchor(bounds)
-                            viewModel.selectAyah(ayah)
-                        },
+                        onAyahLongPress = viewModel::selectAyah,
                         onWordTap =
                             listWordTap(viewModel, reciteMarks.problems, onFocusWord, onWordAnchor),
                         onUserScrolled = viewModel::onListScrolled,

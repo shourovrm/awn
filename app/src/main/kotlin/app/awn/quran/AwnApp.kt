@@ -25,7 +25,6 @@ import app.awn.quran.core.ui.theme.AwnTheme
 import app.awn.quran.core.ui.theme.ColourSettings
 import app.awn.quran.core.ui.theme.LocalColourMode
 import app.awn.quran.feature.listen.AudioBar
-import app.awn.quran.feature.listen.PlayRangePanel
 import app.awn.quran.feature.read.ReadField
 import app.awn.quran.feature.read.quran.QuranScreen
 import app.awn.quran.feature.read.quran.QuranScreenSlots
@@ -186,7 +185,7 @@ internal fun QuranRoute(
 ) {
     val target = quranTargetOf(entry)
     QuranRouteEffects(services)
-    val nightToggle = rememberNightToggle(services.preferences)
+    val pageColours = rememberPageColours(services.preferences)
     val isReciting by services.recite.isActive.collectAsStateWithLifecycle()
     val practice by services.hifz.controller.practice.collectAsStateWithLifecycle()
     val isAudioActive = rememberIsAudioActive(services)
@@ -202,18 +201,14 @@ internal fun QuranRoute(
     val slots =
         QuranScreenSlots(
             audioBar = { currentPage -> QuranAudioBar(services, currentPage) },
-            playPanel = { selected, currentPage ->
-                PlayRangePanel(services.audio, selected, currentPage)
-            },
             onPlayFrom = services.audio.controller::playFrom,
             reciteBar = { onExit -> ReciteBarOrDownload(services, onExit) },
             onReciteFrom = services.recite::reciteFrom,
             reciteWordStates = { rememberReciteWordStates(services.recite) },
             reciteWordProblems = { rememberReciteWordProblems(services.recite) },
             reciteHintLetters = { rememberReciteHintLetters(services.recite) },
-            isNight = nightToggle.isNight,
-            onToggleNight = nightToggle.toggle,
-            onOpenIndex = { navigation.showTab(AwnTab.Quran) },
+            colours = pageColours.current,
+            onChooseColours = pageColours.choose,
             onBackWhenIdle = { navController.leaveQuran() },
             onOpenSearch = navigation::openSearch,
             onOpenPageWords = pageWords::showPageWords,

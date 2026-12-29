@@ -31,7 +31,12 @@ internal fun FollowListTargets(
         val index = environment.recitedAyah?.let(content::indexOf) ?: -1
         if (index >= 0) listState.showItem(index)
     }
-    LaunchedEffect(content, environment.selection?.first, environment.isPanelOpen, areFontsReady) {
+    LaunchedEffect(
+        content,
+        environment.selection?.first,
+        environment.visibleHeightPx,
+        areFontsReady,
+    ) {
         if (!areFontsReady) return@LaunchedEffect
         val index = environment.selection?.first?.let(content::indexOf) ?: -1
         if (index >= 0) listState.showItem(index)

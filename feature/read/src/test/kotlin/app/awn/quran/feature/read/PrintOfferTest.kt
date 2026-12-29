@@ -127,7 +127,6 @@ class PrintOfferTest {
         val (viewModel, store) = viewModelWith(isPending = true)
         viewModel.open(null)
 
-        assertTrue(viewModel.state.value.hasBackWork)
         assertTrue(viewModel.onBack())
 
         assertFalse(viewModel.state.value.printOffer.isOpen)

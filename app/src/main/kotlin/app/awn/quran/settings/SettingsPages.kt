@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import app.awn.quran.R
+import app.awn.quran.core.ui.R as UiR
 import app.awn.quran.core.ui.components.AwnChoiceRow
 import app.awn.quran.core.ui.components.SettingRowKeys
 import app.awn.quran.core.ui.components.SettingsInfoRow
@@ -73,14 +74,14 @@ fun ColoursPage(
 
 internal fun DayColours.label(): Int =
     when (this) {
-        DayColours.Awn -> R.string.colours_cream
-        DayColours.Light -> R.string.colours_white
+        DayColours.Awn -> UiR.string.colours_cream
+        DayColours.Light -> UiR.string.colours_white
     }
 
 internal fun NightColours.label(): Int =
     when (this) {
-        NightColours.Dark -> R.string.colours_dark
-        NightColours.Black -> R.string.colours_black
+        NightColours.Dark -> UiR.string.colours_dark
+        NightColours.Black -> UiR.string.colours_black
     }
 
 /** Saving bookmarks, saved ayahs and recent pages to one file, and restoring them from it. */

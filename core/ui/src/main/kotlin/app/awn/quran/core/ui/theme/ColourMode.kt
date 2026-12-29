@@ -26,8 +26,8 @@ enum class ColourMode(val isNight: Boolean) {
 
 /**
  * The user's colour choices: which palette is used by day, which by night, and whether day or night
- * follows the device ([followDevice]) or the manual state [manualNight], which the Quran screen's
- * day/night button flips.
+ * follows the device ([followDevice]) or the manual state [manualNight], which a choice on the
+ * Quran screen sets.
  */
 data class ColourSettings(
     val day: DayColours = DayColours.Awn,
@@ -53,10 +53,20 @@ data class ColourSettings(
         }
 
     /**
-     * The settings after the day/night button is pressed. The button takes over from the device: it
-     * sets [followDevice] to false and flips whatever is on screen now, so one press always changes
-     * what the user sees.
+     * The settings after the user picks [mode] on the reading screen. A choice that goes against
+     * the device, such as a night palette by day, stops following it, so the pick always shows.
      */
-    fun toggledNight(deviceIsDark: Boolean): ColourSettings =
-        copy(followDevice = false, manualNight = !isNight(deviceIsDark))
+    fun choosing(mode: ColourMode, deviceIsDark: Boolean): ColourSettings {
+        val chosen =
+            when (mode) {
+                ColourMode.Awn -> copy(day = DayColours.Awn)
+                ColourMode.Light -> copy(day = DayColours.Light)
+                ColourMode.Dark -> copy(night = NightColours.Dark)
+                ColourMode.Black -> copy(night = NightColours.Black)
+            }
+        return chosen.copy(
+            followDevice = followDevice && mode.isNight == deviceIsDark,
+            manualNight = mode.isNight,
+        )
+    }
 }

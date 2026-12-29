@@ -141,8 +141,6 @@ internal fun listContentPadding(
     topBarHeight: Dp = AwnSpacing.topBarHeight,
 ): PaddingValues =
     PaddingValues(
-        start = AwnSpacing.screenMargin,
-        end = AwnSpacing.screenMargin,
         top = topBarHeight,
         bottom =
             if (reciteBarHeight != null) {

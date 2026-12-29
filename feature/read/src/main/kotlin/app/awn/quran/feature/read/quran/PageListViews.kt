@@ -2,7 +2,6 @@ package app.awn.quran.feature.read.quran
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -12,40 +11,37 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import app.awn.quran.core.data.AyahRef
 import app.awn.quran.core.data.MyWordMark
 import app.awn.quran.core.data.WordKey
 import app.awn.quran.core.quranfont.AyahWord
 import app.awn.quran.core.quranfont.PageFontCache
 import app.awn.quran.core.quranfont.rememberFontsLoaded
+import app.awn.quran.core.ui.components.hairlineBottom
 import app.awn.quran.core.ui.components.translationNameWithNote
 import app.awn.quran.core.ui.theme.Awn
-import app.awn.quran.core.ui.theme.AwnColors
-import app.awn.quran.core.ui.theme.AwnShapes
 import app.awn.quran.core.ui.theme.AwnSpacing
 import app.awn.quran.core.ui.theme.AwnTypography
+import app.awn.quran.core.ui.theme.hairline
+import app.awn.quran.core.ui.theme.mutedContent
 import app.awn.quran.feature.read.R
 import app.awn.quran.feature.read.localName
 import app.awn.quran.feature.read.page.AyahRange
@@ -100,13 +96,13 @@ internal class ListPageEnvironment(
     val isFollowing: Boolean,
     /** Changes when the back-to-playing control asks for the playing ayah again. */
     val followRequest: Int,
-    /** The ayah panel covers the lower part of the screen, so a selection may need to scroll. */
-    val isPanelOpen: Boolean,
+    /** The height above the ayah sheet; when it shrinks a selected ayah may need to scroll. */
+    val visibleHeightPx: Int,
     val savedAyahs: Set<AyahRef>,
     val contentPadding: PaddingValues,
     val onTap: () -> Unit,
-    /** The ayah the reader pressed for 500 ms, with its bounds in window coordinates. */
-    val onAyahLongPress: (AyahRef, Rect?) -> Unit,
+    /** The ayah the reader pressed for 500 ms. */
+    val onAyahLongPress: (AyahRef) -> Unit,
     /** The tapped word and where it is, in window coordinates. */
     val onWordTap: (AyahRef, AyahWord, Rect?) -> Unit,
     val onUserScrolled: () -> Unit,
@@ -211,7 +207,7 @@ private fun BasmalahBlock(environment: ListPageEnvironment) {
     )
 }
 
-@Suppress("LongMethod") // One block: chip, Arabic, transliteration and translations.
+@Suppress("LongMethod") // One block: number, Arabic, transliteration and translations.
 @Composable
 private fun AyahItem(block: AyahBlock, environment: ListPageEnvironment, fills: ReaderFills) {
     val settings = environment.settings
@@ -229,10 +225,7 @@ private fun AyahItem(block: AyahBlock, environment: ListPageEnvironment, fills: 
             isSaved -> fills.bookmarkedAyah
             else -> Color.Transparent
         }
-    val coordinatesHolder = remember { CoordinatesHolder() }
-    val reportLongPress = {
-        environment.onAyahLongPress(block.ayah, coordinatesHolder.coordinates?.boundsInWindow())
-    }
+    val reportLongPress = { environment.onAyahLongPress(block.ayah) }
     val selectLabel = stringResource(R.string.ayah_select_action)
     Column(
         Modifier.fillMaxWidth()
@@ -243,19 +236,21 @@ private fun AyahItem(block: AyahBlock, environment: ListPageEnvironment, fills: 
                     true
                 }
             }
-            .padding(vertical = AwnSpacing.small)
-            .onGloballyPositioned { coordinatesHolder.coordinates = it }
-            .clip(AwnShapes.control)
             .background(fill)
+            .hairlineBottom(Awn.field.hairline)
             .pointerInput(block.ayah) {
                 detectTapGestures(
                     onTap = { environment.onTap() },
                     onLongPress = { reportLongPress() },
                 )
             }
-            .padding(vertical = AwnSpacing.medium, horizontal = AwnSpacing.small),
+            .padding(vertical = AwnSpacing.medium, horizontal = AwnSpacing.screenMargin),
     ) {
-        ReferenceChip(block.ayah)
+        Text(
+            text = stringResource(R.string.ayah_reference, block.ayah.surah, block.ayah.ayah),
+            style = AwnTypography.small,
+            color = Awn.field.mutedContent,
+        )
         val arabicStyle =
             AwnTypography.quran.copy(
                 fontSize = AwnTypography.quran.fontSize * settings.arabicScale,
@@ -272,13 +267,17 @@ private fun AyahItem(block: AyahBlock, environment: ListPageEnvironment, fills: 
                 onAyahLongPress = reportLongPress,
             )
         } else if (settings.showArabic) {
-            Text(text = block.arabic, style = arabicStyle, modifier = Modifier.fillMaxWidth())
+            Text(
+                text = block.arabic,
+                style = arabicStyle.copy(textDirection = TextDirection.Rtl),
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
         if (settings.showTransliteration && block.transliteration != null) {
             Text(
                 text = block.transliteration,
                 style = scaled(AwnTypography.body, settings.transliterationScale),
-                color = Awn.field.buttonFill,
+                color = Awn.field.mutedContent,
                 modifier = Modifier.padding(top = AwnSpacing.small),
             )
         }
@@ -298,7 +297,7 @@ private fun TranslationTexts(block: AyahBlock, scale: Float) {
                 Text(
                     text = translationNameWithNote(translation.name, translation.packId),
                     style = AwnTypography.caption,
-                    color = Awn.field.buttonFill,
+                    color = Awn.field.mutedContent,
                 )
             }
             Text(text = label + translation.text, style = scaled(AwnTypography.body, scale))
@@ -312,22 +311,3 @@ internal class CoordinatesHolder {
 
 internal fun scaled(style: TextStyle, scale: Float): TextStyle =
     style.copy(fontSize = style.fontSize * scale)
-
-/** The "2:255" chip at the start of a block. */
-@Composable
-private fun ReferenceChip(ayah: AyahRef) {
-    Box(
-        modifier =
-            Modifier.clip(CircleShape)
-                .background(AwnColors.ochre)
-                .padding(horizontal = AwnSpacing.small),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = stringResource(R.string.ayah_reference, ayah.surah, ayah.ayah),
-            style = AwnTypography.small,
-            color = AwnColors.ink,
-            maxLines = 1,
-        )
-    }
-}

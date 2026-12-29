@@ -31,22 +31,14 @@ class QuranViewModelTest {
     private val viewModel by lazy { QuranViewModel(fixture.dependencies, wordLanguage = "en") }
 
     @Test
-    fun backClosesPopupsThenPanelThenSelectionThenReciteThenBarsThenLeaves() = runTest {
+    fun backClosesPopupsThenSelectionThenReciteThenBarsThenLeaves() = runTest {
         viewModel.open(null)
+        viewModel.enterReciteMode() // clears the selection, so select after it
         viewModel.selectAyah(AyahRef(1, 1))
-        viewModel.openPanel()
-        viewModel.openPopup(Popup.Overflow)
-        viewModel.enterReciteMode() // clears selection and panel, so reselect below
-        viewModel.selectAyah(AyahRef(1, 1))
-        viewModel.openPanel()
-        viewModel.openPopup(Popup.TextSize)
+        viewModel.openPopup(Popup.More)
 
         assertTrue(viewModel.onBack())
         assertEquals(Popup.None, viewModel.state.value.popup)
-        assertTrue(viewModel.state.value.isPanelOpen)
-
-        assertTrue(viewModel.onBack())
-        assertFalse(viewModel.state.value.isPanelOpen)
         assertEquals(AyahRef(1, 1), viewModel.state.value.selection)
 
         assertTrue(viewModel.onBack())
@@ -59,7 +51,6 @@ class QuranViewModelTest {
 
         assertTrue(viewModel.onBack())
         assertFalse(viewModel.state.value.areBarsVisible)
-        assertFalse(viewModel.state.value.hasBackWork)
 
         assertFalse(viewModel.onBack())
     }
@@ -69,7 +60,6 @@ class QuranViewModelTest {
         fixture.store.update { it.copy(pageView = PageView.LineByLine) }
         viewModel.open(null)
         viewModel.selectAyah(AyahRef(1, 1))
-        viewModel.openPanel()
 
         while (viewModel.onBack()) Unit
 
@@ -167,14 +157,13 @@ class QuranViewModelTest {
     }
 
     @Test
-    fun backClosesThePanelAtOnceWithoutWaiting() = runTest {
+    fun backClosesTheAyahSheetAtOnceWithoutWaiting() = runTest {
         viewModel.open(QuranTarget.Ayah(AyahRef(1, 1)))
-        viewModel.openPanel()
 
         viewModel.onBack()
 
         // No virtual time has passed: the state changed in the same call.
-        assertFalse(viewModel.state.value.isPanelOpen)
+        assertEquals(null, viewModel.state.value.selection)
     }
 
     @Test
@@ -407,16 +396,14 @@ class QuranViewModelTest {
     }
 
     @Test
-    fun panelArrowsMoveTheSelectionAndThePageFollows() = runTest {
+    fun theSheetArrowsMoveTheSelectionAndThePageFollows() = runTest {
         viewModel.open(QuranTarget.Ayah(AyahRef(1, 7)))
-        viewModel.openPanel()
 
         viewModel.selectAdjacentAyah(1)
 
         val state = viewModel.state.value
         assertEquals(AyahRef(2, 1), state.selection)
         assertEquals(2, state.currentPage)
-        assertTrue(state.isPanelOpen)
     }
 
     private suspend fun resumePage(): Int? =

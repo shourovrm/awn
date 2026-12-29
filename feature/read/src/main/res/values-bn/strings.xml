@@ -4,20 +4,16 @@
   <string name="page_unavailable">এই পৃষ্ঠা দেখানো যাচ্ছে না</string>
   <string name="page_try_again">আবার চেষ্টা করুন</string>
 
-  <string name="bar_index">সূচি</string>
-  <string name="bar_title_subtitle">পৃষ্ঠা %1$d · পারা %2$d</string>
-  <string name="bar_view_mushaf">মাসহাফ</string>
-  <string name="bar_view_line_by_line">লাইনে লাইনে</string>
-  <string name="bar_layers">স্তর</string>
-  <string name="bar_rotate">স্ক্রিন ঘোরান</string>
-  <string name="layer_arabic">আরবি</string>
-  <string name="bar_day_mode">দিনের রঙে যান</string>
-  <string name="bar_night_mode">রাতের রঙে যান</string>
-  <string name="bar_text_size">লেখার আকার</string>
-  <string name="bar_more">আরও</string>
   <string name="action_smaller">ছোট</string>
   <string name="action_larger">বড়</string>
-  <string name="action_move_up">উপরে নিন</string>
+  <string name="bar_back">ফিরে যান</string>
+  <string name="bar_title_subtitle">পৃষ্ঠা %1$d, পারা %2$d</string>
+  <string name="bar_view_mushaf">মাসহাফ</string>
+  <string name="bar_view_line_by_line">লাইনে লাইনে</string>
+  <string name="bar_rotate">স্ক্রিন ঘোরান</string>
+  <string name="layer_arabic">আরবি</string>
+  <string name="bar_text_size">লেখার আকার</string>
+  <string name="bar_more">আরও</string>
   <string name="busy_pause">থামান</string>
   <string name="busy_play">চালান</string>
   <string name="busy_stop_microphone">মাইক্রোফোন বন্ধ করুন</string>
@@ -33,16 +29,15 @@
   <string name="menu_show_my_words">আমার শব্দ দেখান</string>
   <string name="menu_settings">সেটিংস</string>
 
-  <string name="ayah_play">এখান থেকে চালান</string>
+  <string name="ayah_play">চালান</string>
   <string name="ayah_pause">বিরতি</string>
   <string name="ayah_resume">আবার চালান</string>
-  <string name="ayah_recite">এখান থেকে তিলাওয়াত</string>
+  <string name="ayah_recite">তিলাওয়াত</string>
   <string name="ayah_bookmark">বুকমার্ক</string>
-  <string name="ayah_remove_bookmark">বুকমার্ক সরান</string>
-  <string name="ayah_translation">অনুবাদ</string>
   <string name="ayah_copy">কপি</string>
   <string name="ayah_share">শেয়ার</string>
   <string name="ayah_title">%1$s %2$d:%3$d</string>
+  <string name="ayah_range_title">%1$s থেকে %2$d:%3$d</string>
   <string name="ayah_reference">%1$d:%2$d</string>
   <string name="ayah_spoken">%1$s, আয়াত %2$d</string>
   <string name="ayah_select_action">আয়াত বাছুন</string>
@@ -59,8 +54,6 @@
   <string name="word_undo">ফিরিয়ে আনুন</string>
   <string name="word_audio_download">শব্দের অডিও ডাউনলোড করুন</string>
 
-  <string name="panel_translation">অনুবাদ</string>
-  <string name="panel_play">চালান</string>
   <string name="panel_close">বন্ধ</string>
   <string name="panel_previous_ayah">আগের আয়াত</string>
   <string name="panel_next_ayah">পরের আয়াত</string>

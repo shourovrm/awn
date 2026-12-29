@@ -2,4 +2,8 @@
 <resources>
   <string name="translation_note_bn_quantum">ভাবানুবাদ</string>
   <string name="translation_name_with_note">%1$s (%2$s)</string>
+  <string name="colours_dark">গাঢ়</string>
+  <string name="colours_black">কালো</string>
+  <string name="colours_cream">ক্রিম</string>
+  <string name="colours_white">সাদা</string>
 </resources>

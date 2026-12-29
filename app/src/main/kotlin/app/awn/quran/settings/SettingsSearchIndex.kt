@@ -6,6 +6,7 @@ import android.content.res.Resources
 import androidx.annotation.StringRes
 import app.awn.quran.R
 import app.awn.quran.Routes
+import app.awn.quran.core.ui.R as UiR
 import app.awn.quran.core.ui.components.SettingRowKeys
 import app.awn.quran.feature.learn.R as LearnR
 import app.awn.quran.feature.listen.R as ListenR
@@ -275,13 +276,13 @@ private val APP_SETTINGS =
             SettingsSection.Colours,
             SettingRowKeys.COLOURS_DAY,
             R.string.colours_day,
-            listOf(R.string.colours_cream, R.string.colours_white),
+            listOf(UiR.string.colours_cream, UiR.string.colours_white),
         ),
         onPage(
             SettingsSection.Colours,
             SettingRowKeys.COLOURS_NIGHT,
             R.string.colours_night,
-            listOf(R.string.colours_dark, R.string.colours_black),
+            listOf(UiR.string.colours_dark, UiR.string.colours_black),
         ),
         onPage(
             SettingsSection.Colours,

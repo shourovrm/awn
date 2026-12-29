@@ -3,9 +3,9 @@ package app.awn.quran.feature.read
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -34,11 +34,11 @@ import app.awn.quran.core.data.Word
 import app.awn.quran.core.data.WordKey
 import app.awn.quran.core.ui.theme.AwnTheme
 import app.awn.quran.feature.read.page.ACCESSIBILITY_LAYER_DELAY_MS
+import app.awn.quran.feature.read.page.AyahRange
 import app.awn.quran.feature.read.page.MushafPage
-import app.awn.quran.feature.read.page.SelectionBounds
 import app.awn.quran.feature.read.page.spokenAyahsOf
-import app.awn.quran.feature.read.quran.AyahActionBar
-import app.awn.quran.feature.read.quran.AyahBarActions
+import app.awn.quran.feature.read.quran.AyahSheet
+import app.awn.quran.feature.read.quran.AyahSheetActions
 import app.awn.quran.feature.read.quran.PlayButtonMode
 import app.awn.quran.feature.read.quran.QuranTopBar
 import app.awn.quran.feature.read.quran.QuranUiState
@@ -67,30 +67,49 @@ class AccessibilityTest {
     private val doNothing = {}
     private val topBarActions =
         TopBarActions(
-            onOpenIndex = doNothing,
+            onBack = doNothing,
+            onBookmarkPage = doNothing,
             onSwitchView = doNothing,
-            onOpenLayers = doNothing,
+            onOpenMore = doNothing,
+            onDismissPopup = doNothing,
+            onChooseColours = {},
+            onTextSizeChange = { _, _ -> },
+            onMushafSizeChange = {},
             onToggleLayer = {},
             onToggleTranslation = {},
             onToggleTafsir = {},
             onOpenTafsirDownloads = doNothing,
-            onToggleNight = doNothing,
-            onOpenTextSize = doNothing,
-            onOpenOverflow = doNothing,
-            onDismissPopup = doNothing,
-            onTextSizeChange = { _, _ -> },
-            onMushafSizeChange = {},
             onSearch = doNothing,
             onGoToPage = doNothing,
-            onBookmarkPage = doNothing,
             onRotate = doNothing,
             onSettings = doNothing,
         )
 
-    private val barDescriptions =
-        listOf("Index", "Settings", "More", "Text size", "Switch to night", "Line by line")
+    private val sheetActions =
+        AyahSheetActions(
+            onMove = {},
+            onPlay = doNothing,
+            onRecite = doNothing,
+            onBookmark = doNothing,
+            onCopy = doNothing,
+            onShare = doNothing,
+        )
 
-    private fun atDoubleFontScale(content: @androidx.compose.runtime.Composable () -> Unit) {
+    @Composable
+    private fun SelectedAyahSheet() =
+        AyahSheet(
+            range = AyahRange(AyahRef(2, 7)),
+            chapter = null,
+            block = null,
+            translationScale = 1f,
+            isBookmarked = false,
+            playMode = PlayButtonMode.Play,
+            actions = sheetActions,
+        )
+
+    private val barDescriptions = listOf("Back", "Bookmark this page", "Line by line", "More")
+
+    private fun atDoubleFontScale(content: @Composable () -> Unit) {
         composeRule.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(
@@ -119,7 +138,6 @@ class AccessibilityTest {
                 QuranTopBar(
                     state = QuranUiState(currentPage = 2, juz = 1),
                     surahName = "Al-Baqarah",
-                    isNight = false,
                     actions = topBarActions,
                 )
             }
@@ -133,17 +151,14 @@ class AccessibilityTest {
                 .assertHeightIsAtLeast(48.dp)
         }
         composeRule.onNodeWithText("Al-Baqarah").assertIsDisplayed()
-        composeRule.onNodeWithText("Page 2 · Juz 1").assertIsDisplayed()
+        composeRule.onNodeWithText("Page 2, Juz 1").assertIsDisplayed()
 
-        // The buttons moved under the title, so the title has the whole bar width and no line was
-        // dropped. (Robolectric measures every glyph as one pixel wide, so
-        // clipping by width is checked on the phone at font scale 2.0.)
-        val title = composeRule.onNodeWithText("Al-Baqarah").fetchSemanticsNode().boundsInRoot
+        // The title wraps to a second line instead of being cut off. (Robolectric measures every
+        // glyph as one pixel wide, so clipping by width is checked on the phone at font scale 2.0.)
         val more =
             composeRule.onNodeWithContentDescription("More").fetchSemanticsNode().boundsInRoot
-        assertTrue("buttons are under the title", more.top >= title.bottom)
         assertTrue(more.right <= SCREEN_WIDTH_PX)
-        for (text in listOf("Al-Baqarah", "Page 2 · Juz 1")) {
+        for (text in listOf("Al-Baqarah", "Page 2, Juz 1")) {
             val layout = textLayoutOf(text)
             assertFalse(text, layout.multiParagraph.didExceedMaxLines)
         }
@@ -157,56 +172,24 @@ class AccessibilityTest {
                     QuranTopBar(
                         state = QuranUiState(),
                         surahName = "Al-Fatihah",
-                        isNight = false,
                         actions = topBarActions,
                     )
                 }
             }
         }
 
-        val indexTop = composeRule.onNodeWithContentDescription("Index").fetchSemanticsNode()
+        val backTop = composeRule.onNodeWithContentDescription("Back").fetchSemanticsNode()
         val moreTop = composeRule.onNodeWithContentDescription("More").fetchSemanticsNode()
-        assertEquals(indexTop.boundsInRoot.top, moreTop.boundsInRoot.top, 1f)
+        assertEquals(backTop.boundsInRoot.top, moreTop.boundsInRoot.top, 1f)
     }
 
     @Test
-    fun theFloatingBarAtTwiceTheFontSizeKeepsSixTouchTargetsOnScreen() {
-        atDoubleFontScale {
-            Box(Modifier.width(360.dp).height(640.dp)) {
-                AyahActionBar(
-                    playMode = PlayButtonMode.Play,
-                    bounds =
-                        SelectionBounds(
-                            firstLine = Rect(40f, 600f, 600f, 700f),
-                            all = Rect(40f, 600f, 600f, 900f),
-                        ),
-                    isBookmarked = false,
-                    actions =
-                        AyahBarActions(
-                            doNothing,
-                            doNothing,
-                            doNothing,
-                            doNothing,
-                            doNothing,
-                            doNothing,
-                        ),
-                    modifier = Modifier.width(360.dp).height(640.dp),
-                )
-            }
-        }
+    fun theAyahSheetAtTwiceTheFontSizeKeepsItsButtonsOnScreen() {
+        atDoubleFontScale { Box(Modifier.width(360.dp)) { SelectedAyahSheet() } }
 
-        val descriptions =
-            listOf(
-                "Play from here",
-                "Recite from here",
-                "Bookmark",
-                "Translation",
-                "Copy",
-                "Share",
-            )
-        for (description in descriptions) {
+        for (label in listOf("Play", "Recite", "Bookmark", "Copy", "Share")) {
             composeRule
-                .onNodeWithContentDescription(description)
+                .onNodeWithText(label)
                 .assertIsDisplayed()
                 .assertWidthIsAtLeast(48.dp)
                 .assertHeightIsAtLeast(48.dp)
@@ -214,30 +197,12 @@ class AccessibilityTest {
     }
 
     @Test
-    fun everyClickableControlOfTheBarsHasADescription() {
+    fun everyClickableControlOfTheBarAndSheetHasAName() {
         composeRule.setContent {
             AwnTheme {
                 Box(Modifier.width(360.dp).height(640.dp)) {
-                    QuranTopBar(QuranUiState(), "Al-Fatihah", false, topBarActions)
-                    AyahActionBar(
-                        playMode = PlayButtonMode.Play,
-                        bounds =
-                            SelectionBounds(
-                                Rect(40f, 600f, 600f, 700f),
-                                Rect(40f, 600f, 600f, 900f),
-                            ),
-                        isBookmarked = true,
-                        actions =
-                            AyahBarActions(
-                                doNothing,
-                                doNothing,
-                                doNothing,
-                                doNothing,
-                                doNothing,
-                                doNothing,
-                            ),
-                        modifier = Modifier.width(360.dp).height(640.dp),
-                    )
+                    QuranTopBar(QuranUiState(), "Al-Fatihah", topBarActions)
+                    SelectedAyahSheet()
                 }
             }
         }
@@ -246,9 +211,11 @@ class AccessibilityTest {
         assertTrue(clickable.isNotEmpty())
         for (node in clickable) {
             val description = node.config.getOrNull(SemanticsProperties.ContentDescription)
+            val text = node.config.getOrNull(SemanticsProperties.Text)?.map { it.text }
+            val name = (description ?: text).orEmpty()
             assertTrue(
-                "A clickable node has no content description: ${node.config}",
-                !description.isNullOrEmpty() && description.all { it.isNotBlank() },
+                "A clickable node has no name: ${node.config}",
+                name.isNotEmpty() && name.all { it.isNotBlank() },
             )
         }
     }
