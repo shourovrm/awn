@@ -74,30 +74,6 @@ private val QURAN_PAGE_SETTINGS =
         ),
         onPage(
             SettingsSection.QuranPage,
-            SettingRowKeys.QURAN_SIZE_ARABIC,
-            ReadR.string.layer_arabic,
-            listOf(ReadR.string.reading_group_size),
-        ),
-        onPage(
-            SettingsSection.QuranPage,
-            SettingRowKeys.QURAN_SIZE_TRANSLATION,
-            ReadR.string.layer_translation,
-            listOf(ReadR.string.reading_group_size),
-        ),
-        onPage(
-            SettingsSection.QuranPage,
-            SettingRowKeys.QURAN_SIZE_TRANSLITERATION,
-            ReadR.string.setting_transliteration,
-            listOf(ReadR.string.reading_group_size),
-        ),
-        onPage(
-            SettingsSection.QuranPage,
-            SettingRowKeys.QURAN_SIZE_WORD_BY_WORD,
-            ReadR.string.setting_word_by_word,
-            listOf(ReadR.string.reading_group_size),
-        ),
-        onPage(
-            SettingsSection.QuranPage,
             SettingRowKeys.QURAN_HIGHLIGHT_BOOKMARKS,
             ReadR.string.setting_highlight_bookmarks,
         ),

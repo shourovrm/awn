@@ -5,8 +5,6 @@
   <string name="page_unavailable">Can\'t show this page</string>
   <string name="page_try_again">Try again</string>
 
-  <string name="action_smaller">Smaller</string>
-  <string name="action_larger">Larger</string>
   <string name="bar_back">Back</string>
   <string name="bar_title_subtitle">Page %1$d, Juz %2$d</string>
   <string name="bar_view_mushaf">Mushaf</string>
@@ -75,11 +73,9 @@
   <string name="setting_highlight_bookmarks">Highlight bookmarks</string>
   <string name="setting_volume_keys">Volume keys turn pages</string>
   <string name="setting_keep_screen_on">Keep screen on</string>
-  <string name="reading_group_layers">Shown under the Arabic</string>
-  <string name="reading_group_size">Text size</string>
+  <string name="reading_group_text">Text</string>
   <string name="reading_group_page">Page</string>
   <string name="reading_group_rotation">Screen rotation</string>
-  <string name="layer_translation">Translation</string>
   <string name="orientation_auto">Auto</string>
   <string name="orientation_portrait">Portrait</string>
   <string name="orientation_landscape">Landscape</string>
@@ -95,7 +91,6 @@
   <string name="pack_list_word_audio">Single-word audio</string>
   <string name="catalogue_remove_frees">Frees %1$s. You can download it again.</string>
   <string name="pack_list_lesson_sounds">Lesson sounds</string>
-  <string name="reading_group_mushaf">Mushaf</string>
   <string name="setting_surah_name_meaning">Surah name meaning</string>
   <string name="pack_list_word_roots">Word roots</string>
   <string name="word_card_root">Root</string>

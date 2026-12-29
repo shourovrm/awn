@@ -1,6 +1,11 @@
 package app.awn.quran.settings
 
 import android.text.format.Formatter
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -12,10 +17,12 @@ import app.awn.quran.core.data.CatalogueGroup
 import app.awn.quran.core.data.downloads.CatalogueState
 import app.awn.quran.core.data.models.SpeechModelStore
 import app.awn.quran.core.ui.components.SettingRowKeys
-import app.awn.quran.core.ui.components.SettingsGroupHeading
-import app.awn.quran.core.ui.components.SettingsInfoRow
 import app.awn.quran.core.ui.components.SettingsLinkRow
 import app.awn.quran.core.ui.components.searchTarget
+import app.awn.quran.core.ui.theme.Awn
+import app.awn.quran.core.ui.theme.AwnSpacing
+import app.awn.quran.core.ui.theme.AwnTypography
+import app.awn.quran.core.ui.theme.mutedContent
 import app.awn.quran.feature.read.settings.CatalogueViewModel
 import app.awn.quran.feature.read.settings.PackListKind
 import app.awn.quran.feature.read.settings.SpeechModelRow
@@ -40,18 +47,12 @@ fun StoragePage(
     targetRow: String? = null,
 ) {
     val catalogue by viewModel.state.collectAsStateWithLifecycle()
-    val context = LocalContext.current
     SettingsPage(
         title = stringResource(R.string.settings_storage),
         onBack = onBack,
         targetRow = targetRow,
     ) {
-        SettingsInfoRow(
-            label = stringResource(R.string.storage_space_used),
-            value = Formatter.formatShortFileSize(context, catalogue.spaceUsedBytes + audioBytes),
-            rowKey = SettingRowKeys.STORAGE_SPACE_USED,
-        )
-        SettingsGroupHeading(stringResource(R.string.storage_group_on_phone))
+        SpaceUsed(catalogue.spaceUsedBytes + audioBytes)
         StorageLinkRow(
             R.string.storage_mushaf,
             CatalogueGroup.PageType,
@@ -62,9 +63,9 @@ fun StoragePage(
         PackListLinkRows(catalogue, onOpenList)
         SettingsLinkRow(
             label = stringResource(R.string.storage_reciters),
-            value = Formatter.formatShortFileSize(context, audioBytes),
             onClick = onOpenReciters,
             rowKey = SettingRowKeys.STORAGE_RECITERS,
+            trailing = { RowSize(audioBytes) },
         )
         SpeechModelRow(
             store = speechModel,
@@ -74,7 +75,44 @@ fun StoragePage(
     }
 }
 
-/** A row that opens the page for [group], saying how many of its entries are on the phone. */
+/** The space all downloads use, as the one large figure of the page. */
+@Composable
+private fun SpaceUsed(bytes: Long) {
+    Row(
+        Modifier.fillMaxWidth()
+            .searchTarget(SettingRowKeys.STORAGE_SPACE_USED)
+            .padding(vertical = AwnSpacing.medium),
+        horizontalArrangement = Arrangement.spacedBy(AwnSpacing.small),
+    ) {
+        Text(
+            text = Formatter.formatShortFileSize(LocalContext.current, bytes),
+            style = AwnTypography.lead,
+            modifier = Modifier.alignByBaseline(),
+        )
+        Text(
+            text = stringResource(R.string.storage_on_this_phone),
+            style = AwnTypography.body,
+            color = Awn.field.mutedContent,
+            modifier = Modifier.alignByBaseline(),
+        )
+    }
+}
+
+/** The muted size at the end of a row; nothing for a kind that takes no space. */
+@Composable
+private fun RowSize(bytes: Long) {
+    if (bytes == 0L) return
+    Text(
+        text = Formatter.formatShortFileSize(LocalContext.current, bytes),
+        style = AwnTypography.small,
+        color = Awn.field.mutedContent,
+    )
+}
+
+/**
+ * A row that opens the page for [group], saying how many of its entries are on the phone and their
+ * size.
+ */
 @Composable
 private fun StorageLinkRow(
     label: Int,
@@ -84,16 +122,15 @@ private fun StorageLinkRow(
     onClick: () -> Unit,
 ) {
     val rows = catalogue.rowsIn(group)
+    val onPhoneCount = rows.count { it.item.isInstalled }
     SettingsLinkRow(
         label = stringResource(label),
         value =
-            stringResource(
-                R.string.storage_on_phone_count,
-                rows.count { it.item.isInstalled },
-                rows.size,
-            ),
+            if (onPhoneCount == 0) stringResource(R.string.storage_none)
+            else stringResource(R.string.storage_on_phone_count, onPhoneCount, rows.size),
         onClick = onClick,
         rowKey = rowKey,
+        trailing = { RowSize(catalogue.spaceUsedBytesIn(group)) },
     )
 }
 

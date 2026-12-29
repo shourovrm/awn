@@ -167,6 +167,22 @@ class CatalogueModelTest {
         }
 
     @Test
+    fun spaceUsedInAGroupCountsOnlyThatGroup() =
+        runTest(UnconfinedTestDispatcher()) {
+            packs.catalogueItems += item("translation", installed = true, installedBytes = 3L)
+            packs.catalogueItems +=
+                fakeCatalogueItem(
+                    "tafsir",
+                    group = CatalogueGroup.Tafsir,
+                    isInstalled = true,
+                    installedBytes = 2L,
+                )
+            val model = model()
+
+            assertEquals(2L, model.state.value.spaceUsedBytesIn(CatalogueGroup.Tafsir))
+        }
+
+    @Test
     fun rowsInAGroupKeepTheManifestOrder() =
         runTest(UnconfinedTestDispatcher()) {
             packs.catalogueItems += fakeCatalogueItem("p", group = CatalogueGroup.PageType)

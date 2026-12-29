@@ -43,9 +43,9 @@ class SettingsRegistryTest {
             listOf(
                 "settings/quran",
                 "settings/audio",
+                "settings/colours",
                 "settings/recite",
                 "settings/learn",
-                "settings/colours",
                 "settings/storage",
                 "settings/backup",
                 "settings/about",

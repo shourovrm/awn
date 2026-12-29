@@ -46,9 +46,9 @@ class SettingsHubRenderTest(private val mode: ColourMode, private val fontScale:
 
     private val summaries =
         mapOf(
-            SettingsSection.QuranPage to "Madinah Mushaf · 1421 · 1 translation",
-            SettingsSection.Audio to "Al-Husary · Wi-Fi only",
-            SettingsSection.Learn to "Reminder 7:00 PM · Lessons in English",
+            SettingsSection.QuranPage to "Madinah Mushaf · 1421, 1 translation",
+            SettingsSection.Audio to "Al-Husary, Wi-Fi only",
+            SettingsSection.Learn to "Reminder 7:00 PM",
             SettingsSection.Storage to "788 kB used",
         )
 
@@ -78,22 +78,28 @@ class SettingsHubRenderTest(private val mode: ColourMode, private val fontScale:
         }
     }
 
+    /** The search button in the top bar opens a field of the same name. */
+    private fun search(query: String) {
+        composeRule.onNodeWithContentDescription("Search settings").performClick()
+        composeRule.onNodeWithContentDescription("Search settings").performTextInput(query)
+    }
+
     @Test
     fun theHubGroupsSectionsAndShowsTheCurrentValueUnderEach() {
         showHub()
 
-        composeRule.onNodeWithText("Quran").assertIsDisplayed()
+        composeRule.onNodeWithText("Reading").assertIsDisplayed()
         composeRule.onNodeWithText("Practice").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Al-Husary · Wi-Fi only").assertIsDisplayed()
+        composeRule.onNodeWithText("Al-Husary, Wi-Fi only").assertIsDisplayed()
         composeRule.onNodeWithText("Quran page").assertIsDisplayed().assertHeightIsAtLeast(64.dp)
-        composeRule.onNodeWithText("Search settings").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Search settings").assertIsDisplayed()
     }
 
     @Test
     fun typingFindsASettingOnAnotherPageAndOpensItsRow() {
         showHub()
 
-        composeRule.onNodeWithContentDescription("Search settings").performTextInput("wi-fi")
+        search("wi-fi")
         composeRule.onNodeWithText("Wi-Fi only").assertIsDisplayed().performClick()
 
         assertEquals("settings/audio", openedRoute)
@@ -104,7 +110,7 @@ class SettingsHubRenderTest(private val mode: ColourMode, private val fontScale:
     fun aResultNamesThePageItOpensOnItsSecondLine() {
         showHub()
 
-        composeRule.onNodeWithContentDescription("Search settings").performTextInput("wi-fi")
+        search("wi-fi")
 
         composeRule.onNodeWithText("Audio").assertIsDisplayed()
     }
@@ -113,7 +119,7 @@ class SettingsHubRenderTest(private val mode: ColourMode, private val fontScale:
     fun searchingForALanguageOpensTheChoiceOnTheHubItself() {
         showHub()
 
-        composeRule.onNodeWithContentDescription("Search settings").performTextInput("language")
+        search("language")
         composeRule.onNodeWithText("Language").performClick()
         composeRule.onNodeWithText("বাংলা").performClick()
 
@@ -125,7 +131,7 @@ class SettingsHubRenderTest(private val mode: ColourMode, private val fontScale:
     fun aBanglaQueryFindsASettingWhileTheAppIsInEnglish() {
         showHub()
 
-        composeRule.onNodeWithContentDescription("Search settings").performTextInput("ওয়াই-ফাই")
+        search("ওয়াই-ফাই")
         composeRule.onNodeWithText("Wi-Fi only").assertIsDisplayed()
     }
 
@@ -145,7 +151,7 @@ class SettingsHubRenderTest(private val mode: ColourMode, private val fontScale:
     fun searchFindsLanguageInEnglishAndInBangla() {
         showHub()
 
-        composeRule.onNodeWithContentDescription("Search settings").performTextInput("ভাষা")
+        search("ভাষা")
 
         composeRule.onNodeWithText("Language").assertIsDisplayed()
     }
@@ -154,10 +160,20 @@ class SettingsHubRenderTest(private val mode: ColourMode, private val fontScale:
     fun aQueryWithNoMatchSaysSo() {
         showHub()
 
-        composeRule.onNodeWithContentDescription("Search settings").performTextInput("zzzz")
+        search("zzzz")
 
         composeRule.onNodeWithText("No settings found").assertIsDisplayed()
         assertTrue(openedRoute == null)
+    }
+
+    @Test
+    fun backInASearchReturnsToTheHub() {
+        showHub()
+        search("wi-fi")
+
+        composeRule.onNodeWithContentDescription("Back").performClick()
+
+        composeRule.onNodeWithText("Reading").assertIsDisplayed()
     }
 
     companion object {

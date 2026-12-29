@@ -6,7 +6,6 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import app.awn.quran.core.data.TranslationId
 import app.awn.quran.core.ui.theme.ColourSettings
-import app.awn.quran.feature.learn.content.LessonLanguageChoice
 import app.awn.quran.feature.read.settings.ReadSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -44,30 +43,21 @@ class SettingsSummariesTest {
     }
 
     @Test
-    fun learnSaysWhenTheReminderRingsAndWhichLanguageTheLessonsUse() {
+    fun learnSaysWhenTheReminderRings() {
         val summary =
             summariesOf(
-                SettingsState(
-                    reminderEnabled = true,
-                    reminderHour = 19,
-                    reminderMinute = 0,
-                    lessonLanguage = LessonLanguageChoice.English,
-                ),
+                SettingsState(reminderEnabled = true, reminderHour = 19, reminderMinute = 0),
             )
 
         val learn = summary.getValue(SettingsSection.Learn)
         assertTrue(learn, learn.startsWith("Reminder 7:00"))
-        assertTrue(learn, learn.endsWith(" · Lessons in English"))
     }
 
     @Test
-    fun learnSaysNoReminderWhenTheReminderIsOffAndFollowsTheAppLanguage() {
+    fun learnSaysNoReminderWhenTheReminderIsOff() {
         val summary = summariesOf(SettingsState(reminderEnabled = false))
 
-        assertEquals(
-            "No reminder · Lessons in English",
-            summary.getValue(SettingsSection.Learn),
-        )
+        assertEquals("No reminder", summary.getValue(SettingsSection.Learn))
     }
 
     @Test
@@ -78,31 +68,25 @@ class SettingsSummariesTest {
         val summary = summariesOf(SettingsState(readSettings = read))
 
         assertEquals(
-            "Madinah Mushaf · 1421 · 1 translation · word by word",
+            "Madinah Mushaf · 1421, 1 translation, word by word",
             summary.getValue(SettingsSection.QuranPage),
         )
     }
 
     @Test
-    fun reciteHifzListsHiddenWordsTheHintAndTheMemorisedAfterDays() {
-        val summary =
-            summariesOf(
-                SettingsState(hifzEnabled = true, hintEnabled = true, memorisationThreshold = 3),
-            )
+    fun reciteHifzSaysAfterHowManyDaysAnAyahIsMemorised() {
+        val summary = summariesOf(SettingsState(memorisationThreshold = 3))
 
-        assertEquals(
-            "Words hidden · First-letter hint · Memorised after 3 days",
-            summary.getValue(SettingsSection.ReciteHifz),
-        )
+        assertEquals("Memorised after 3 days", summary.getValue(SettingsSection.ReciteHifz))
     }
 
     @Test
     fun coloursAndBackupUseTheirNewWording() {
         val summary = summariesOf(SettingsState())
 
-        assertEquals("Cream by day · Dark at night", summary.getValue(SettingsSection.Colours))
+        assertEquals("Cream by day, Dark at night", summary.getValue(SettingsSection.Colours))
         assertEquals(
-            "Bookmarks, saved ayahs, recent pages",
+            "Save or restore your bookmarks",
             summary.getValue(SettingsSection.Backup),
         )
         assertEquals("Version 0.3.1", summary.getValue(SettingsSection.About))

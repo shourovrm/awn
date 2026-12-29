@@ -4,8 +4,6 @@
   <string name="page_unavailable">এই পৃষ্ঠা দেখানো যাচ্ছে না</string>
   <string name="page_try_again">আবার চেষ্টা করুন</string>
 
-  <string name="action_smaller">ছোট</string>
-  <string name="action_larger">বড়</string>
   <string name="bar_back">ফিরে যান</string>
   <string name="bar_title_subtitle">পৃষ্ঠা %1$d, পারা %2$d</string>
   <string name="bar_view_mushaf">মাসহাফ</string>
@@ -74,11 +72,9 @@
   <string name="setting_highlight_bookmarks">বুকমার্ক চিহ্নিত করুন</string>
   <string name="setting_volume_keys">ভলিউম কী পৃষ্ঠা উল্টায়</string>
   <string name="setting_keep_screen_on">স্ক্রিন চালু রাখুন</string>
-  <string name="reading_group_layers">আরবির নিচে দেখানো হবে</string>
-  <string name="reading_group_size">লেখার আকার</string>
+  <string name="reading_group_text">লেখা</string>
   <string name="reading_group_page">পৃষ্ঠা</string>
   <string name="reading_group_rotation">স্ক্রিন ঘোরানো</string>
-  <string name="layer_translation">অনুবাদ</string>
   <string name="orientation_auto">স্বয়ংক্রিয়</string>
   <string name="orientation_portrait">খাড়া</string>
   <string name="orientation_landscape">আড়াআড়ি</string>
@@ -94,7 +90,6 @@
   <string name="pack_list_word_audio">একক শব্দের অডিও</string>
   <string name="catalogue_remove_frees">%1$s জায়গা খালি হবে। আবার ডাউনলোড করা যাবে।</string>
   <string name="pack_list_lesson_sounds">পাঠের শব্দ</string>
-  <string name="reading_group_mushaf">মুসহাফ</string>
   <string name="setting_surah_name_meaning">সূরার নামের অর্থ</string>
   <string name="pack_list_word_roots">শব্দমূল</string>
   <string name="word_card_root">মূল ধাতু</string>

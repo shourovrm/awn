@@ -59,9 +59,12 @@ data class CatalogueState(
 ) {
     /** The space the user's own downloads take; items that ship inside the app are left out. */
     val spaceUsedBytes: Long
-        get() = rows.filterNot { it.item.isBundled }.sumOf { it.item.installedBytes ?: 0L }
+        get() = CatalogueGroup.entries.sumOf(::spaceUsedBytesIn)
 
     fun rowsIn(group: CatalogueGroup): List<CatalogueRow> = rows.filter { it.item.group == group }
+
+    fun spaceUsedBytesIn(group: CatalogueGroup): Long =
+        rowsIn(group).filterNot { it.item.isBundled }.sumOf { it.item.installedBytes ?: 0L }
 
     fun rowFor(id: String): CatalogueRow? = rows.firstOrNull { it.item.id == id }
 }

@@ -152,22 +152,12 @@ internal fun RowLabels(label: String, secondLine: String?, modifier: Modifier = 
     }
 }
 
-@Composable
-private fun RowChevron() {
-    Icon(
-        painter = painterResource(R.drawable.ic_ui_chevron),
-        contentDescription = null,
-        tint = Awn.field.mutedContent,
-        modifier = Modifier.size(AwnSpacing.smallIconSize),
-    )
-}
-
 private fun rowHeight(hasSecondLine: Boolean): Dp =
     if (hasSecondLine) AwnSpacing.settingsRowTall else AwnSpacing.settingsRowShort
 
 /**
  * A row that opens another page: an optional icon, the label, the current value as a muted second
- * line, and a chevron (or [trailing] in its place, such as a remove button).
+ * line, and [trailing] at the end, such as a remove button or a size.
  */
 @Composable
 fun SettingsLinkRow(
@@ -199,7 +189,7 @@ fun SettingsLinkRow(
             )
         }
         RowLabels(label, value, Modifier.weight(1f))
-        if (trailing != null) trailing() else RowChevron()
+        trailing?.invoke()
     }
 }
 

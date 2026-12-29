@@ -108,13 +108,11 @@ fun BackupPage(viewModel: SettingsViewModel, onBack: () -> Unit, targetRow: Stri
         targetRow = targetRow,
     ) {
         SettingsLinkRow(
-            icon = R.drawable.ic_app_file_upload,
             label = stringResource(R.string.backup_save),
             onClick = { saveLauncher.launch(BACKUP_FILE_NAME) },
             rowKey = SettingRowKeys.BACKUP_SAVE,
         )
         SettingsLinkRow(
-            icon = R.drawable.ic_app_file_download,
             label = stringResource(R.string.backup_restore),
             onClick = { restoreLauncher.launch(arrayOf(BACKUP_MIME_TYPE)) },
             rowKey = SettingRowKeys.BACKUP_RESTORE,
