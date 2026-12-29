@@ -475,9 +475,9 @@ private fun QuranContent(
             }
             val hifzBar = slots.hifzBar
             if (state.isReciting) {
-                // While audio plays the reader gets the playing bar (previous, next, reciter,
-                // repeat) with the microphone at its end. The recite bar stays composed under
-                // it, because leaving the composition would end the recitation.
+                // While audio plays the reader gets the playing bar; closing it brings the recite
+                // bar back. The recite bar stays composed under it, because leaving the
+                // composition would end the recitation.
                 val isPlayingBarShown = slots.isAudioActive && bottomBar == BottomBarDisplay.Full
                 TuckedAwayWhenHidden(
                     isShown = bottomBar == BottomBarDisplay.Full && !slots.isAudioActive,
