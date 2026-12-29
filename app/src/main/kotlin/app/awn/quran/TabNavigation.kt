@@ -18,11 +18,9 @@ internal class TabNavigation(
 
     fun openSearch() = navController.navigate(Routes.SEARCH)
 
-    fun openBookmarks() = navController.navigate(Routes.BOOKMARKS)
-
     fun openDuas() = navController.navigate(Routes.duas())
 
-    fun openTopics() = navController.navigate(Routes.TOPICS)
+    fun openTopic(key: String) = navController.navigate(Routes.topic(key))
 
     /** Closes everything above the tabs and shows [tab]. */
     fun showTab(tab: AwnTab) {
@@ -40,9 +38,8 @@ internal class TabNavigation(
 internal fun TabNavigation.quranTabActions() =
     QuranTabActions(
         onSearch = ::openSearch,
-        onBookmarks = ::openBookmarks,
         onSettings = ::openSettings,
         onDuas = ::openDuas,
-        onTopics = ::openTopics,
+        onTopic = ::openTopic,
         onOpen = ::openQuran,
     )

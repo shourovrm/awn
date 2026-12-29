@@ -141,7 +141,7 @@ private fun SaveButton(isSaved: Boolean, onClick: () -> Unit) {
         contentDescription =
             stringResource(if (isSaved) R.string.duas_unsave else R.string.duas_save),
         onClick = onClick,
-        tint = Awn.field.onBar,
+        tint = Awn.field.content,
     )
 }
 

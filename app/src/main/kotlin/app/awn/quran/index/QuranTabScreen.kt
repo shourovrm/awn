@@ -1,28 +1,17 @@
 package app.awn.quran.index
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -30,263 +19,195 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.IntOffset
 import app.awn.quran.R
 import app.awn.quran.core.data.AyahRef
 import app.awn.quran.core.ui.R as UiR
-import app.awn.quran.core.ui.components.AwnChoiceRow
 import app.awn.quran.core.ui.components.AwnIconButton
+import app.awn.quran.core.ui.components.AwnTabRow
 import app.awn.quran.core.ui.components.AwnTopBar
-import app.awn.quran.core.ui.theme.Awn
 import app.awn.quran.core.ui.theme.AwnField
-import app.awn.quran.core.ui.theme.AwnShapes
 import app.awn.quran.core.ui.theme.AwnSpacing
 import app.awn.quran.core.ui.theme.AwnTheme
-import app.awn.quran.core.ui.theme.AwnTypography
-import app.awn.quran.tabs.TodayTiles
 import kotlinx.coroutines.launch
 
 const val SURAH_LIST_TAG = "surah-list"
 
-// The continue card and the row of tiles; the list header follows them.
-private const val ITEMS_ABOVE_HEADER = 2
+// The list starts with the continue block and the tabs; the rows of the chosen tab follow them.
+private const val TABS_ITEM = 1
+private const val FIRST_ROW_ITEM = 2
 
-/** What the buttons of the Quran tab open. */
+/** What the buttons and rows of the Quran tab do. */
 class QuranTabActions(
     val onSearch: () -> Unit,
-    val onBookmarks: () -> Unit,
     val onSettings: () -> Unit,
     /** Opens the Duas collection. */
-    val onDuas: () -> Unit = {},
-    val onTopics: () -> Unit = {},
+    val onDuas: () -> Unit,
+    val onTopic: (topicKey: String) -> Unit,
     /** Opens the Quran screen at [page]. */
     val onOpen: (page: Int, ayah: AyahRef?) -> Unit,
 )
 
-/** The two lists the Show choice offers. */
-internal enum class IndexMode(val labelResource: Int) {
+/** The four lists of the Quran tab. */
+internal enum class HomeList(val labelResource: Int) {
     Surahs(R.string.index_tab_surahs),
     Juz(R.string.index_tab_juz),
+    Topics(R.string.index_tab_topics),
+    Saved(R.string.index_tab_saved),
 }
 
 /**
- * The Quran tab: the slim continue card, one row of four tiles (Hifz, Learn, Duas, Topics) and the
- * index list with the juz rail. The list's header row stays on top while the list scrolls.
- * [duaCount] and [topicCount] are how many duas and topics the collections hold; null (not read
- * yet) leaves that tile without a detail line.
+ * The Quran tab: where the user stopped, then one list with four tabs. The tabs stay on top while
+ * the list scrolls, and a book button in the top bar takes the place of the scrolled-away block.
+ * [topics] is null until the collections have been read.
  */
 @Composable
 fun QuranTabScreen(
     state: IndexState,
-    todayTiles: TodayTiles,
+    topics: HomeTopics?,
     actions: QuranTabActions,
+    onSortChange: (BookmarkSort) -> Unit,
     modifier: Modifier = Modifier,
-    duaCount: Int? = null,
-    topicCount: Int? = null,
 ) {
+    val listState = rememberLazyListState()
+    val isContinueScrolledAway by remember {
+        derivedStateOf { listState.firstVisibleItemIndex >= TABS_ITEM }
+    }
     AwnTheme(field = AwnField.Paper, barBehindStatusBar = true) {
         Column(modifier.fillMaxSize()) {
-            QuranTabTopBar(actions)
+            QuranTabTopBar(state.continueReading.takeIf { isContinueScrolledAway }, actions)
             val content = state.content
             val continueReading = state.continueReading
             if (content != null && continueReading != null) {
-                QuranTabBody(
+                HomeLists(
                     state,
                     content,
                     continueReading,
-                    todayTiles,
-                    BrowseCounts(duaCount, topicCount),
+                    topics,
+                    listState,
                     actions,
+                    onSortChange,
                 )
             }
         }
     }
 }
 
+/** Search and Settings, and before them the way back to the page when [reading] is given. */
 @Composable
-private fun QuranTabTopBar(actions: QuranTabActions) {
-    val onBar = Awn.field.onBar
-    AwnTopBar(
-        title = stringResource(R.string.tab_quran),
-        leading = {
-            Image(
-                painter = painterResource(R.drawable.awn_mark),
-                contentDescription = stringResource(R.string.app_name),
-                modifier = Modifier.size(AwnSpacing.extraLarge).clip(AwnShapes.wordBlock),
+private fun QuranTabTopBar(reading: ContinueReading?, actions: QuranTabActions) {
+    AwnTopBar(title = stringResource(R.string.tab_quran)) {
+        if (reading != null) {
+            AwnIconButton(
+                icon = R.drawable.ic_app_menu_book,
+                contentDescription = continueLabel(reading),
+                onClick = { actions.onOpen(reading.page, null) },
             )
-        },
-    ) {
+        }
         AwnIconButton(
             icon = UiR.drawable.ic_ui_search,
             contentDescription = stringResource(R.string.index_search),
             onClick = actions.onSearch,
-            tint = onBar,
-        )
-        AwnIconButton(
-            icon = R.drawable.ic_app_bookmark,
-            contentDescription = stringResource(R.string.index_bookmarks),
-            onClick = actions.onBookmarks,
-            tint = onBar,
         )
         AwnIconButton(
             icon = R.drawable.ic_app_settings,
             contentDescription = stringResource(R.string.index_settings),
             onClick = actions.onSettings,
-            tint = onBar,
         )
     }
 }
 
 @Composable
-private fun QuranTabBody(
+private fun HomeLists(
     state: IndexState,
     content: IndexContent,
     continueReading: ContinueReading,
-    todayTiles: TodayTiles,
-    browse: BrowseCounts,
+    topics: HomeTopics?,
+    listState: LazyListState,
     actions: QuranTabActions,
+    onSortChange: (BookmarkSort) -> Unit,
 ) {
-    var modeOrdinal by rememberSaveable { mutableIntStateOf(IndexMode.Surahs.ordinal) }
-    // A saved ordinal from a build that had a third list falls back to Surahs.
-    val mode = IndexMode.entries.getOrElse(modeOrdinal) { IndexMode.Surahs }
-    var isGoToPageOpen by remember { mutableStateOf(false) }
-    val rows =
-        when (mode) {
-            IndexMode.Surahs -> content.surahRows
-            IndexMode.Juz -> content.juzRows
-        }
+    var shownList by rememberSaveable { mutableStateOf(HomeList.Surahs) }
     val meanings = rememberSurahMeanings()
-    val listState = rememberLazyListState()
-    // The rows follow the items above them, so a juz number maps to a list position through this.
-    val itemsBeforeRows = ITEMS_ABOVE_HEADER + 1
+    val chapterNames =
+        remember(content) {
+            content.chapters.associate { it.number to it.nameSimple }
+        }
+    val scope = rememberCoroutineScope()
+    val openPage = { page: Int -> actions.onOpen(page, null) }
     Box(Modifier.fillMaxSize()) {
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize().testTag(SURAH_LIST_TAG)) {
-            topItems(continueReading, todayTiles, browse, actions)
-            // Pinned, so Go to page and Show stay in reach while the list scrolls under them.
-            stickyHeader(key = "list-header") {
-                ListControls(
-                    mode = mode,
-                    onModeChange = { modeOrdinal = it.ordinal },
-                    onGoToPage = { isGoToPageOpen = true },
+            item(key = "continue") {
+                ContinueBlock(continueReading, onClick = { openPage(continueReading.page) })
+            }
+            stickyHeader(key = "tabs") {
+                AwnTabRow(
+                    tabs = HomeList.entries,
+                    selected = shownList,
+                    label = { stringResource(it.labelResource) },
+                    onSelect = { list ->
+                        shownList = list
+                        // Another list starts at its top, with the tabs where they are now.
+                        if (listState.firstVisibleItemIndex >= TABS_ITEM) {
+                            scope.launch { listState.scrollToItem(TABS_ITEM) }
+                        }
+                    },
                 )
             }
-            items(rows.size, key = { rowKey(rows[it]) }) { index ->
-                IndexRowItem(
-                    row = rows[index],
-                    meanings = meanings,
-                    showMeaning = state.showSurahNameMeaning,
-                    lastSurah = if (mode == IndexMode.Surahs) state.lastSurah else null,
-                    onOpen = { page -> actions.onOpen(page, null) },
-                )
+            when (shownList) {
+                HomeList.Surahs ->
+                    indexRows(content.surahRows, meanings, state.showSurahNameMeaning, openPage)
+                HomeList.Juz ->
+                    indexRows(content.juzRows, meanings, state.showSurahNameMeaning, openPage)
+                HomeList.Topics ->
+                    if (topics != null) topicRows(topics, actions.onDuas, actions.onTopic)
+                HomeList.Saved -> savedRows(state, chapterNames, onSortChange, actions.onOpen)
             }
         }
-        IndexRailOverlay(rows, listState, itemsBeforeRows)
-    }
-    if (isGoToPageOpen) {
-        GoToPageDialog(
-            pageCount = content.pageCount,
-            onGo = { page ->
-                isGoToPageOpen = false
-                actions.onOpen(page, null)
-            },
-            onDismiss = { isGoToPageOpen = false },
-        )
+        if (shownList == HomeList.Surahs) {
+            SurahScrollHandle(
+                content.surahRows,
+                listState,
+                Modifier.align(Alignment.TopEnd).padding(top = AwnSpacing.touchTarget),
+            )
+        }
     }
 }
 
-/** The items above the list: the continue card and the four tiles. */
-private fun LazyListScope.topItems(
-    continueReading: ContinueReading,
-    todayTiles: TodayTiles,
-    browse: BrowseCounts,
-    actions: QuranTabActions,
-) {
-    item(key = "continue") {
-        ContinueCard(
-            reading = continueReading,
-            onClick = { actions.onOpen(continueReading.page, null) },
-            modifier =
-                Modifier.padding(
-                    start = AwnSpacing.screenMargin,
-                    end = AwnSpacing.screenMargin,
-                    top = AwnSpacing.medium,
-                ),
-        )
-    }
-    item(key = "tiles") {
-        QuickTiles(
-            todayTiles = todayTiles,
-            browse = browse,
-            actions = actions,
-            modifier =
-                Modifier.padding(
-                    start = AwnSpacing.screenMargin,
-                    end = AwnSpacing.screenMargin,
-                    top = AwnSpacing.small,
-                ),
-        )
-    }
-}
-
-/**
- * The juz rail over the list. While a finger is on it the rail keeps the top it had at touch down,
- * because the jump scrolls the controls row away and the rail would otherwise slide under the
- * finger.
- */
-@Composable
-private fun BoxScope.IndexRailOverlay(
+private fun LazyListScope.indexRows(
     rows: List<IndexRow>,
-    listState: LazyListState,
-    itemsBeforeRows: Int,
+    meanings: SurahMeanings,
+    showMeaning: Boolean,
+    onOpen: (page: Int) -> Unit,
 ) {
+    items(rows, key = { rowKey(it) }) { row ->
+        IndexRowItem(row, meanings, showMeaning, onOpen)
+    }
+}
+
+/** The juz handle under the pinned tabs; the list jumps to the juz it is dragged to. */
+@Composable
+private fun SurahScrollHandle(rows: List<IndexRow>, listState: LazyListState, modifier: Modifier) {
     val scope = rememberCoroutineScope()
+    val tabsHeight = with(LocalDensity.current) { AwnSpacing.touchTarget.roundToPx() }
     val currentJuz by
         remember(rows) {
             derivedStateOf {
-                JuzRail.currentJuz(rows, listState.firstVisibleItemIndex - itemsBeforeRows) ?: 1
+                JuzScroll.currentJuz(rows, listState.firstVisibleItemIndex - FIRST_ROW_ITEM) ?: 1
             }
         }
-    var frozenTopPx by remember { mutableStateOf<Int?>(null) }
-    val naturalTopPx by remember { derivedStateOf { railTop(listState, itemsBeforeRows - 1) } }
-    val top = frozenTopPx ?: naturalTopPx ?: return
-    JuzRailView(
+    JuzScrollHandle(
         currentJuz = currentJuz,
-        onDragStateChange = { isDragging -> frozenTopPx = if (isDragging) top else null },
+        isListScrolling = listState.isScrollInProgress,
         onJump = { juz ->
-            scope.launch { listState.scrollToItem(itemsBeforeRows + rowIndexOfJuz(rows, juz)) }
+            val item = FIRST_ROW_ITEM + rowIndexOfJuz(rows, juz)
+            // The pinned tabs cover the top of the list, so the row stops under them.
+            scope.launch { listState.scrollToItem(item, scrollOffset = -tabsHeight) }
         },
-        modifier =
-            Modifier.align(Alignment.TopEnd).layout { measurable, constraints ->
-                val topPx = frozenTopPx ?: railTop(listState, itemsBeforeRows - 1) ?: 0
-                val height = (constraints.maxHeight - topPx).coerceAtLeast(0)
-                val placeable =
-                    measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
-                layout(placeable.width, constraints.maxHeight) {
-                    placeable.place(IntOffset(0, topPx))
-                }
-            },
+        modifier = modifier,
     )
-}
-
-/**
- * Where the rail starts, in pixels from the top of the list: under the controls row while it is on
- * screen, at the top once it has scrolled past, and null (no rail) while it is still below the
- * screen.
- */
-private fun railTop(listState: LazyListState, controlsItemIndex: Int): Int? {
-    val controls =
-        listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == controlsItemIndex }
-    return when {
-        controls != null -> (controls.offset + controls.size).coerceAtLeast(0)
-        listState.firstVisibleItemIndex > controlsItemIndex -> 0
-        else -> null
-    }
 }
 
 private fun rowKey(row: IndexRow): String =
@@ -295,52 +216,3 @@ private fun rowKey(row: IndexRow): String =
         is SurahRow -> "surah-${row.chapter.number}"
         is JuzStartRow -> "juz-${row.juz}"
     }
-
-@Composable
-private fun ListControls(
-    mode: IndexMode,
-    onModeChange: (IndexMode) -> Unit,
-    onGoToPage: () -> Unit,
-) {
-    val field = Awn.field
-    Row(
-        modifier =
-            Modifier.fillMaxWidth()
-                .background(field.background)
-                .padding(
-                    start = AwnSpacing.screenMargin,
-                    end = AwnSpacing.screenMargin,
-                    top = AwnSpacing.medium,
-                ),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Row(
-            modifier =
-                Modifier.heightIn(min = AwnSpacing.touchTarget)
-                    .clickable(role = Role.Button, onClick = onGoToPage),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(AwnSpacing.small),
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_app_go_to_page),
-                contentDescription = null,
-                tint = field.buttonFill,
-                modifier = Modifier.size(AwnSpacing.smallIconSize),
-            )
-            Text(
-                text = stringResource(R.string.go_to_page),
-                style = AwnTypography.bodyStrong,
-                color = field.buttonFill,
-            )
-        }
-        AwnChoiceRow(
-            label = stringResource(R.string.index_show),
-            options = IndexMode.entries,
-            selected = mode,
-            optionLabel = { stringResource(it.labelResource) },
-            onSelect = onModeChange,
-            isCompact = true,
-        )
-    }
-}

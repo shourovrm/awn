@@ -8,11 +8,9 @@ import app.awn.quran.core.ui.theme.Awn
 import app.awn.quran.core.ui.theme.AwnField
 import app.awn.quran.core.ui.theme.AwnTheme
 import app.awn.quran.feature.hifz.HifzTab
-import app.awn.quran.feature.hifz.HifzTodayLine
-import app.awn.quran.feature.hifz.rememberHifzTodayLine
 import app.awn.quran.services.AwnServices
 
-/** The slots with the real Hifz tab and the Today providers of Hifz and Learn. */
+/** The slots with the real Hifz tab. */
 fun defaultTabSlots(services: AwnServices): TabSlots =
     TabSlots(
         hifzTab = { actions ->
@@ -21,14 +19,6 @@ fun defaultTabSlots(services: AwnServices): TabSlots =
                 actions = actions,
             )
         },
-        hifzToday =
-            HifzTodayProvider(
-                line = { rememberHifzTodayLine(services.hifz.controller) },
-                startNextPart = {
-                    services.hifz.controller.startNextPart()?.let(services::startHifzPractice)
-                },
-            ),
-        learnToday = LearnTodayProvider,
     )
 
 @Composable
@@ -54,27 +44,3 @@ private fun HifzTabContent(services: AwnServices, actions: TabActions) {
 }
 
 private const val FIRST_PAGE = 1
-
-/**
- * The Hifz tile of the Quran tab: [line] is today's one line from the Hifz feature (null when there
- * is no plan or nothing to do). A tap shows the Hifz tab, so Back from the practice returns there,
- * then [startNextPart] opens the next part when one is left.
- */
-class HifzTodayProvider(
-    private val line: @Composable () -> HifzTodayLine?,
-    private val startNextPart: () -> Unit,
-) : TodayProvider {
-    @Composable
-    override fun item(navigation: TodayNavigation): TodayItem? {
-        val today = line() ?: return null
-        return TodayItem(
-            title = today.title,
-            detail = today.detail,
-            icon = R.drawable.ic_app_psychology,
-            onOpen = {
-                navigation.openHifzTab()
-                startNextPart()
-            },
-        )
-    }
-}

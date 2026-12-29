@@ -12,12 +12,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import app.awn.quran.core.ui.components.AwnButton
+import app.awn.quran.core.ui.components.AwnListBand
+import app.awn.quran.core.ui.components.AwnListRow
 import app.awn.quran.core.ui.theme.AwnSpacing
 import app.awn.quran.feature.duas.R
 import app.awn.quran.feature.duas.content.Topic
 import app.awn.quran.feature.duas.content.TopicPart
 import app.awn.quran.feature.duas.state.inLanguage
-import app.awn.quran.feature.duas.ui.DuaListRow
 import app.awn.quran.feature.duas.ui.DuasTopBar
 
 internal const val TOPIC_ALL_TAG = "topic-go-through-all"
@@ -45,7 +46,7 @@ internal fun TopicPartsScreen(
     actions: TopicPartsActions,
     modifier: Modifier = Modifier,
 ) {
-    val total = ayahCount(topic)
+    val total = topic.ayahCount
     Column(modifier.fillMaxSize()) {
         DuasTopBar(
             title = topic.name.inLanguage(language),
@@ -61,30 +62,30 @@ internal fun TopicPartsScreen(
                         .padding(horizontal = AwnSpacing.screenMargin, vertical = AwnSpacing.small)
                         .testTag(TOPIC_ALL_TAG),
             )
-            SectionHeading(stringResource(R.string.topics_parts_heading))
-            topic.parts.forEachIndexed { index, part ->
-                val ayahs = part.passages.sumOf { it.lastAyah - it.firstAyah + 1 }
-                DuaListRow(
-                    number = index + 1,
+            AwnListBand(stringResource(R.string.topics_parts_heading))
+            topic.parts.forEach { part ->
+                AwnListRow(
                     title = part.name.inLanguage(language),
-                    detail = pluralStringResource(R.plurals.topics_ayah_count, ayahs, ayahs),
+                    end =
+                        pluralStringResource(
+                            R.plurals.topics_ayah_count,
+                            part.ayahCount,
+                            part.ayahCount,
+                        ),
                     onClick = { actions.onOpenPart(part) },
                 )
             }
             if (duasGroup != null) {
-                SectionHeading(stringResource(R.string.topics_related_duas))
-                DuaListRow(
-                    number = duasGroup.count,
+                AwnListBand(stringResource(R.string.topics_related_duas))
+                AwnListRow(
                     title = duasGroup.name,
-                    detail =
+                    end =
                         pluralStringResource(
                             R.plurals.duas_count,
                             duasGroup.count,
                             duasGroup.count,
                         ),
                     onClick = { actions.onOpenDuas(duasGroup.key) },
-                    isSoft = true,
-                    modifier = Modifier.padding(horizontal = AwnSpacing.screenMargin),
                 )
             }
         }

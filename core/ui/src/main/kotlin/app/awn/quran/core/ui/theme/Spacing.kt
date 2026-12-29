@@ -73,12 +73,15 @@ object AwnSpacing {
     // Six buttons and a part pill share a 360 dp bar, which 48 dp buttons would not fit.
     val compactButton: Dp = 44.dp
 
-    // Quran tab: the number badge of a list row, the juz rail, the tab bar and its indicator.
     val numberBadge: Dp = 40.dp
-    val railWidth: Dp = 32.dp
-    val railMarkerSize: Dp = 24.dp
     val tabBarHeight: Dp = 64.dp
-    val tabIndicatorWidth: Dp = 32.dp
+
+    // Lists: the band that divides them, the number that starts a row and the scroll handle.
+    val listBandHeight: Dp = 40.dp
+    val listNumberWidth: Dp = 28.dp
+    val scrollHandleStrip: Dp = 32.dp
+    val scrollHandleWidth: Dp = 6.dp
+    val scrollHandleHeight: Dp = 48.dp
     val cardRowHeight: Dp = 56.dp
 
     val sliderTrackHeight: Dp = 8.dp

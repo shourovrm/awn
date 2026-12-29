@@ -7,6 +7,7 @@ import app.awn.quran.core.data.BookmarkRepository
 import app.awn.quran.core.data.RecentPage
 import app.awn.quran.core.data.SavedAyah
 import app.awn.quran.core.data.ScriptId
+import app.awn.quran.core.data.TranslationId
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,27 +24,24 @@ private const val STOP_TIMEOUT_MILLIS = 5_000L
 /** A recently opened page with the surah that begins it, for the "Recent pages" rows. */
 data class RecentRow(val page: Int, val surah: Int)
 
-/** What the Quran tab and the Bookmarks screen show. [content] is null until the lists are read. */
+/** What the Quran tab shows. [content] is null until the lists are read. */
 data class IndexState(
     val content: IndexContent? = null,
-    /** The card that opens the page read last; null until the lists are read. */
+    /** The block that opens the page read last; null until the lists are read. */
     val continueReading: ContinueReading? = null,
-    /** The page opened last; null on a fresh install. */
-    val lastPage: Int? = null,
-    /** The surah on [lastPage]; the list marks it and opens scrolled to it. */
-    val lastSurah: Int? = null,
     val recentPages: List<RecentRow> = emptyList(),
     val bookmarks: List<BookmarkEntry> = emptyList(),
     val sort: BookmarkSort = BookmarkSort.Date,
-    val showSurahNameMeaning: Boolean = true,
+    val showSurahNameMeaning: Boolean = false,
 )
 
-/** Gathers the Quran tab and the Bookmarks screen from the Quran text and the user's bookmarks. */
+/** Gathers the Quran tab from the Quran text and the user's bookmarks. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class IndexViewModel(
     private val loader: IndexLoader,
     bookmarks: BookmarkRepository,
     showSurahNameMeaning: Flow<Boolean>,
+    shownTranslations: Flow<List<TranslationId>>,
     script: Flow<ScriptId>,
 ) : ViewModel() {
 
@@ -58,7 +56,12 @@ class IndexViewModel(
                 bookmarks.bookmarks(),
                 bookmarks.savedAyahs(),
                 bookmarks.recentPages(),
-                combine(sort, showSurahNameMeaning, ::Preferences),
+                combine(
+                    sort,
+                    showSurahNameMeaning,
+                    shownTranslations.distinctUntilChanged(),
+                    ::Preferences,
+                ),
             ) { loadedContent, pageMarks, savedAyahs, recentPages, preferences ->
                 Sources(loadedContent, pageMarks, savedAyahs, recentPages, preferences)
             }
@@ -76,6 +79,7 @@ class IndexViewModel(
     private class Preferences(
         val sort: BookmarkSort,
         val showMeaning: Boolean,
+        val shownTranslations: List<TranslationId>,
     )
 
     private class Sources(
@@ -92,17 +96,17 @@ class IndexViewModel(
             sources.recentPages.take(RECENT_PAGE_COUNT).map {
                 loader.currentPage(it.page, it.firstAyah, script)
             }
-        val lastPage = recentPages.firstOrNull()
         val entries =
             sources.pageMarks.map {
                 val page = loader.currentPage(it.page, it.firstAyah, script)
                 BookmarkEntry.PageMark(page, it.createdAt, loader.surahOnPage(page, script))
-            } + sources.savedAyahs.map { loader.toAyahMark(it, script) }
+            } +
+                sources.savedAyahs.map {
+                    loader.toAyahMark(it, script, sources.preferences.shownTranslations)
+                }
         return IndexState(
             content = sources.content,
-            continueReading = loader.continueReading(lastPage, sources.content),
-            lastPage = lastPage,
-            lastSurah = lastPage?.let { loader.surahOnPage(it, script) },
+            continueReading = loader.continueReading(recentPages.firstOrNull(), sources.content),
             recentPages = recentPages.map { RecentRow(it, loader.surahOnPage(it, script)) },
             bookmarks = sortBookmarks(entries, sources.preferences.sort),
             sort = sources.preferences.sort,

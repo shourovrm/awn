@@ -38,7 +38,7 @@ internal fun DuasTopBar(
     Column(
         modifier
             .fillMaxWidth()
-            .background(field.barBackground)
+            .background(field.background)
             .windowInsetsPadding(WindowInsets.statusBars),
     ) {
         Row(
@@ -49,13 +49,13 @@ internal fun DuasTopBar(
                 icon = UiR.drawable.ic_ui_arrow_back,
                 contentDescription = stringResource(R.string.duas_back),
                 onClick = onBack,
-                tint = field.onBar,
+                tint = field.content,
             )
             Column(Modifier.weight(1f)) {
                 Text(
                     text = title,
                     style = AwnTypography.bodyStrong,
-                    color = field.onBar,
+                    color = field.content,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -63,7 +63,7 @@ internal fun DuasTopBar(
                     Text(
                         text = subtitle,
                         style = AwnTypography.small,
-                        color = field.onBar,
+                        color = field.content,
                         maxLines = 1,
                     )
                 }

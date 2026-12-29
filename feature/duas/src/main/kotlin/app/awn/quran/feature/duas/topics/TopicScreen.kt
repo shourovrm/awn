@@ -6,11 +6,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -34,13 +31,14 @@ import kotlinx.coroutines.launch
 private const val TOPICS_MODEL_KEY = "topics"
 
 /**
- * Ayahs by topic: the topic list with search and category chips, one topic's parts, and the cards
- * of a part or of a whole topic, which are the dua cards with Listen, Recite and Word by word.
- * [onOpenDuasGroup] opens a group of the Duas collection; [onOpenQuran] opens the Quran screen.
+ * One topic of the Topics tab, named by [topicKey]: its parts, then the cards of a part or of the
+ * whole topic, which are the dua cards with Listen, Recite and Word by word. [onOpenDuasGroup]
+ * opens a group of the Duas collection; [onOpenQuran] opens the Quran screen.
  */
 @Composable
-fun TopicsScreen(
+fun TopicScreen(
     dependencies: DuasDependencies,
+    topicKey: String,
     onBack: () -> Unit,
     onOpenQuran: (page: Int, ayah: AyahRef) -> Unit,
     onOpenDuasGroup: (groupKey: String) -> Unit,
@@ -54,46 +52,23 @@ fun TopicsScreen(
     val language = LocalConfiguration.current.locales[0].language
     LaunchedEffect(language) { viewModel.onLanguageChanged(language) }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var openTopicKey by rememberSaveable { mutableStateOf<String?>(null) }
-    var category by rememberSaveable { mutableStateOf<String?>(null) }
-    BackHandler(enabled = state.deck != null || openTopicKey != null) {
-        if (state.deck != null) viewModel.closeDeck() else openTopicKey = null
-    }
+    BackHandler(enabled = state.deck != null) { viewModel.closeDeck() }
 
     AwnTheme(field = AwnField.Paper, barBehindStatusBar = true) {
         Box(modifier.fillMaxSize()) {
             val catalogue = topics ?: return@Box
-            val openTopic = catalogue.topics.firstOrNull { it.key == openTopicKey }
-            when {
-                state.deck != null && state.deckDuas.isNotEmpty() ->
-                    TopicCards(state, catalogue, language, dependencies, viewModel, onOpenQuran)
-                openTopic != null ->
-                    TopicPage(
-                        openTopic,
-                        relatedDuas(openTopic, duas, language),
-                        language,
-                        viewModel,
-                    ) { action ->
-                        when (action) {
-                            TopicPageExit.Back -> openTopicKey = null
-                            is TopicPageExit.Duas -> onOpenDuasGroup(action.groupKey)
-                        }
-                    }
-                else ->
-                    TopicsHomeScreen(
-                        topics = catalogue,
-                        category = category,
-                        cardState = state,
-                        language = language,
-                        actions =
-                            TopicsHomeActions(
-                                onBack = onBack,
-                                onQueryChange = viewModel::setQuery,
-                                onCategoryChange = { category = it },
-                                onOpenTopic = { openTopicKey = it.key },
-                                onOpenResult = viewModel::openSearchResult,
-                            ),
-                    )
+            val topic = catalogue.topics.first { it.key == topicKey }
+            if (state.deck != null && state.deckDuas.isNotEmpty()) {
+                TopicCards(state, catalogue, language, dependencies, viewModel, onOpenQuran)
+            } else {
+                TopicPage(
+                    topic,
+                    relatedDuas(topic, duas, language),
+                    language,
+                    viewModel,
+                    onBack,
+                    onOpenDuasGroup,
+                )
             }
         }
     }
@@ -116,20 +91,14 @@ private fun rememberTopicsViewModel(dependencies: DuasDependencies): DuasViewMod
             },
     )
 
-/** How the topic page is left: back to the list, or to a Duas group. */
-private sealed interface TopicPageExit {
-    data object Back : TopicPageExit
-
-    data class Duas(val groupKey: String) : TopicPageExit
-}
-
 @Composable
 private fun TopicPage(
     topic: Topic,
     duasGroup: RelatedDuas?,
     language: String,
     viewModel: DuasViewModel,
-    onExit: (TopicPageExit) -> Unit,
+    onBack: () -> Unit,
+    onOpenDuasGroup: (groupKey: String) -> Unit,
 ) {
     TopicPartsScreen(
         topic = topic,
@@ -137,7 +106,7 @@ private fun TopicPage(
         language = language,
         actions =
             TopicPartsActions(
-                onBack = { onExit(TopicPageExit.Back) },
+                onBack = onBack,
                 onOpenAll = {
                     viewModel.openGroups(
                         topic.parts.map { TopicCatalogue.partGroupKey(topic, it) },
@@ -147,7 +116,7 @@ private fun TopicPage(
                 onOpenPart = { part ->
                     viewModel.openGroup(TopicCatalogue.partGroupKey(topic, part))
                 },
-                onOpenDuas = { onExit(TopicPageExit.Duas(it)) },
+                onOpenDuas = onOpenDuasGroup,
             ),
     )
 }

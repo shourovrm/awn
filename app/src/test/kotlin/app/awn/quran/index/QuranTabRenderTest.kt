@@ -5,29 +5,33 @@ import android.content.ComponentName
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.width
 import androidx.test.core.app.ApplicationProvider
-import app.awn.quran.R
 import app.awn.quran.core.data.AyahRef
 import app.awn.quran.core.data.Chapter
 import app.awn.quran.core.data.ScriptId
 import app.awn.quran.core.data.WordKey
 import app.awn.quran.core.ui.theme.ColourMode
 import app.awn.quran.core.ui.theme.LocalColourMode
+import app.awn.quran.feature.duas.content.AyahPassage
+import app.awn.quran.feature.duas.content.LocalName
+import app.awn.quran.feature.duas.content.Topic
+import app.awn.quran.feature.duas.content.TopicCatalogue
+import app.awn.quran.feature.duas.content.TopicCategory
+import app.awn.quran.feature.duas.content.TopicPart
 import app.awn.quran.tabs.AwnTab
 import app.awn.quran.tabs.AwnTabBar
-import app.awn.quran.tabs.TodayItem
-import app.awn.quran.tabs.TodayTiles
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -72,8 +76,6 @@ class QuranTabRenderTest(private val mode: ColourMode, private val fontScale: Fl
             chapters = chapters,
             surahRows = buildSurahRows(chapters, surahPages, juzPages),
             juzRows = buildJuzRows(chapters, juzPages),
-            pageCount = 604,
-            juzStartPages = juzPages,
         )
 
     private val state =
@@ -83,27 +85,52 @@ class QuranTabRenderTest(private val mode: ColourMode, private val fontScale: Fl
                 ContinueReading(
                     page = 294,
                     chapter = chapters[17],
-                    juz = 15,
                     firstWord = WordKey(18, 5, 1),
                     isStart = false,
                 ),
-            lastPage = 294,
-            lastSurah = 18,
+            recentPages = listOf(RecentRow(page = 294, surah = 18)),
+            bookmarks =
+                listOf(
+                    BookmarkEntry.AyahMark(
+                        AyahRef(2, 255),
+                        page = 42,
+                        createdAt = 2,
+                        translation = "The Living",
+                    ),
+                    BookmarkEntry.PageMark(page = 562, createdAt = 1, surah = 67),
+                ),
         )
 
-    private var openedPage: Int? = null
-    private var openedHifz = 0
-    private var openedLearn = 0
-    private var openedDuas = 0
-    private var openedTopics = 0
-
-    private val tiles =
-        TodayTiles(
-            hifz = TodayItem("Hifz", "Sabaq p. 1", R.drawable.ic_app_psychology) { openedHifz++ },
-            learn = TodayItem("Words", "10 min", R.drawable.ic_app_school) { openedLearn++ },
+    private val topics =
+        HomeTopics(
+            duaCount = 89,
+            duaGroupCount = 17,
+            topics =
+                TopicCatalogue(
+                    categories = listOf(TopicCategory("family", LocalName("Family", "পরিবার"))),
+                    topics =
+                        listOf(
+                            Topic(
+                                key = "parents",
+                                categoryKey = "family",
+                                name = LocalName("Parents", "মা-বাবা"),
+                                parts =
+                                    listOf(
+                                        TopicPart(
+                                            "kindness",
+                                            LocalName("Kindness", ""),
+                                            listOf(AyahPassage(17, 23, 24)),
+                                        ),
+                                    ),
+                                duasGroupKey = null,
+                            ),
+                        ),
+                ),
         )
 
-    private fun show(duaCount: Int? = 89, topicCount: Int? = 32) {
+    private val opened = mutableListOf<String>()
+
+    private fun show() {
         composeRule.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(
@@ -112,114 +139,110 @@ class QuranTabRenderTest(private val mode: ColourMode, private val fontScale: Fl
             ) {
                 QuranTabScreen(
                     state = state,
-                    todayTiles = tiles,
-                    duaCount = duaCount,
-                    topicCount = topicCount,
+                    topics = topics,
                     actions =
                         QuranTabActions(
                             onSearch = {},
-                            onBookmarks = {},
                             onSettings = {},
-                            onDuas = { openedDuas++ },
-                            onTopics = { openedTopics++ },
-                            onOpen = { page, _: AyahRef? -> openedPage = page },
+                            onDuas = { opened += "duas" },
+                            onTopic = { opened += it },
+                            onOpen = { page, ayah -> opened += "page $page ${ayah?.ayah}" },
                         ),
+                    onSortChange = { opened += it.name },
                 )
             }
         }
     }
 
-    @Test
-    fun theContinueCardNamesTheSurahAndPageAndOpensThePage() {
-        show()
-
-        composeRule.onNodeWithText("Continue reading").assertIsDisplayed()
-        composeRule.onNodeWithText("Surah 18 · page 294").performClick()
-
-        assertEquals(294, openedPage)
+    private fun openTab(name: String) {
+        composeRule.onNode(hasText(name) and isSelectable()).performClick()
+        composeRule.waitForIdle()
     }
 
     @Test
-    fun fourTilesShowTheirDetailAndOpenTheirDestinations() {
+    fun theContinueBlockNamesTheSurahAndPageAndOpensThePage() {
         show()
 
-        composeRule.onNodeWithText("Sabaq p. 1").performClick()
-        composeRule.onNodeWithText("10 min").performClick()
-        composeRule.onNodeWithText("89 duas").performClick()
-        composeRule.onNodeWithText("32 topics").performClick()
+        composeRule.onNodeWithText("Surah 18, page 294").assertIsDisplayed()
+        composeRule.onNodeWithText("Continue reading").performClick()
 
-        assertEquals(listOf(1, 1, 1, 1), listOf(openedHifz, openedLearn, openedDuas, openedTopics))
+        assertEquals(listOf("page 294 null"), opened)
     }
 
     @Test
-    fun theTilesHaveNoSectionHeadings() {
+    fun theTabsStayAndABookButtonResumesOnceTheBlockHasScrolledAway() {
         show()
-
-        composeRule.onNodeWithText("Today").assertDoesNotExist()
-        composeRule.onNodeWithText("Browse").assertDoesNotExist()
-    }
-
-    @Test
-    fun beforeTheCollectionsAreReadTheFourTilesStillShow() {
-        show(duaCount = null, topicCount = null)
-
-        composeRule.onNodeWithTag(HIFZ_TILE_TAG).assertIsDisplayed()
-        composeRule.onNodeWithTag(LEARN_TILE_TAG).assertIsDisplayed()
-        composeRule.onNodeWithTag(BROWSE_DUAS_TAG).assertIsDisplayed()
-        composeRule.onNodeWithTag(BROWSE_TOPICS_TAG).assertIsDisplayed()
-    }
-
-    @Test
-    fun theFourTilesSitInOneRowOfEqualWidthAboveTheSurahList() {
-        show()
-
-        val bounds =
-            listOf(HIFZ_TILE_TAG, LEARN_TILE_TAG, BROWSE_DUAS_TAG, BROWSE_TOPICS_TAG).map {
-                composeRule.onNodeWithTag(it).getBoundsInRoot()
-            }
-        assertEquals(1, bounds.map { it.top }.distinct().size)
-        assertEquals(1, bounds.map { it.width }.distinct().size)
-        composeRule.onNodeWithText("Show").assertIsDisplayed()
-    }
-
-    @Test
-    fun theDailySnippetIsNotOnTheQuranTab() {
-        show()
-
-        composeRule.onNodeWithText("Show another").assertDoesNotExist()
-    }
-
-    @Test
-    fun theListHeaderStaysOnScreenWhileTheListScrolls() {
-        show()
-
-        composeRule.onNodeWithText("Go to page").assertIsDisplayed()
-        composeRule.onNodeWithTag(SURAH_LIST_TAG).performScrollToIndex(60)
-
-        composeRule.onNodeWithText("Go to page").assertIsDisplayed()
-        composeRule.onNodeWithText("Show").assertIsDisplayed()
-    }
-
-    @Test
-    fun theJuzRailStartsUnderThePinnedHeaderAfterScrolling() {
-        show()
+        composeRule.onNodeWithContentDescription("Continue reading").assertDoesNotExist()
 
         composeRule.onNodeWithTag(SURAH_LIST_TAG).performScrollToIndex(60)
 
-        val headerBottom = composeRule.onNodeWithText("Go to page").getBoundsInRoot().bottom
-        val railTop = composeRule.onNodeWithContentDescription("Jump to juz").getBoundsInRoot().top
-        assertTrue("rail $railTop under header $headerBottom", railTop >= headerBottom)
+        composeRule.onNodeWithText("Surahs").assertIsDisplayed()
+        composeRule.onNodeWithText("Saved").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Continue reading").performClick()
+        assertEquals(listOf("page 294 null"), opened)
     }
 
     @Test
-    fun theShowChoiceSwitchesTheListToJuz() {
+    fun theJuzTabListsWhereEachJuzStarts() {
         show()
 
-        composeRule.onNodeWithText("Show").assertIsDisplayed()
-        composeRule.onNodeWithText("Surahs").performClick()
-        composeRule.onNodeWithText("Juz").performClick()
+        openTab("Juz")
 
         composeRule.onNodeWithText("Surah 1 1:1").assertIsDisplayed()
+    }
+
+    @Test
+    fun theTopicsTabStartsWithTheDuasAndOpensATopic() {
+        show()
+
+        openTab("Topics")
+        composeRule.onNodeWithText("89 duas in 17 groups").performClick()
+        composeRule.onNodeWithText("Family").assertIsDisplayed()
+        composeRule.onNodeWithText("2 ayahs").assertIsDisplayed()
+        composeRule.onNodeWithText("Parents").performClick()
+
+        assertEquals(listOf("duas", "parents"), opened)
+    }
+
+    @Test
+    fun theSavedTabShowsRecentPagesAndBookmarksWithTheirTranslation() {
+        show()
+
+        openTab("Saved")
+        composeRule.onNodeWithText("Page 294").assertIsDisplayed()
+        composeRule.onNodeWithText("Whole page").assertIsDisplayed()
+        composeRule.onNodeWithText("The Living").performClick()
+
+        assertEquals(listOf("page 42 255"), opened)
+    }
+
+    @Test
+    fun theBookmarksHeadingChangesTheirOrder() {
+        show()
+
+        openTab("Saved")
+        composeRule.onNodeWithText("Newest first").performClick()
+        composeRule.onNodeWithText("In Quran order").performClick()
+
+        assertEquals(listOf("Position"), opened)
+    }
+
+    @Test
+    fun draggingTheHandleToTheBottomReachesTheLastJuz() {
+        show()
+        composeRule.mainClock.autoAdvance = false
+        // The handle shows only while the list moves.
+        composeRule.onNodeWithTag(SURAH_LIST_TAG).performTouchInput { swipeUp() }
+        composeRule.mainClock.advanceTimeBy(HANDLE_FADE_IN_MILLIS)
+
+        composeRule.onNodeWithTag(JUZ_SCROLL_HANDLE_TAG).performTouchInput {
+            down(topCenter)
+            moveTo(center)
+            moveTo(bottomCenter)
+        }
+        composeRule.mainClock.advanceTimeBy(HANDLE_FADE_IN_MILLIS)
+
+        composeRule.onNodeWithText("Surah 78").assertIsDisplayed()
     }
 
     @Test
@@ -236,6 +259,8 @@ class QuranTabRenderTest(private val mode: ColourMode, private val fontScale: Fl
     }
 
     companion object {
+        const val HANDLE_FADE_IN_MILLIS = 300L
+
         @JvmStatic
         @Parameters(name = "{0} at font scale {1}")
         fun parameters(): List<Array<Any>> =

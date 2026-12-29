@@ -48,7 +48,6 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import app.awn.quran.core.data.AyahRef
 import app.awn.quran.core.data.WordKey
 import app.awn.quran.core.ui.theme.Awn
-import app.awn.quran.core.ui.theme.AwnColors
 import app.awn.quran.core.ui.theme.AwnFieldColors
 import app.awn.quran.core.ui.theme.AwnShapes
 import app.awn.quran.core.ui.theme.AwnSpacing
@@ -90,7 +89,7 @@ private val BAR_PADDING = 4.dp
 private val PILL_ELEVATION = 4.dp
 private val repeatChoices = listOf(1, 3, 5, 10, 20)
 
-/** The colours of the bar; in Awn mode the main button is the ochre of the mushaf's rosettes. */
+/** The colours of the bar, taken from the active colour mode. */
 internal data class HifzBarColors(
     val background: Color,
     val content: Color,
@@ -98,16 +97,13 @@ internal data class HifzBarColors(
     val onPrimary: Color,
 ) {
     companion object {
-        fun of(field: AwnFieldColors): HifzBarColors {
-            // In Awn mode the button colour is the bar's own green, so a button in it would vanish.
-            val buttonVanishes = field.buttonFill == field.barBackground
-            return HifzBarColors(
+        fun of(field: AwnFieldColors): HifzBarColors =
+            HifzBarColors(
                 background = field.barBackground,
                 content = field.onBar,
-                primaryFill = if (buttonVanishes) AwnColors.ochre else field.buttonFill,
-                onPrimary = if (buttonVanishes) AwnColors.ink else field.onButton,
+                primaryFill = field.buttonFill,
+                onPrimary = field.onButton,
             )
-        }
     }
 }
 

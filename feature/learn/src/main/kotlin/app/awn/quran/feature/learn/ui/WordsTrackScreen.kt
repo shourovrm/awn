@@ -159,14 +159,14 @@ private fun SummaryBlock(hub: HubState) {
 
 @Composable
 private fun TodaySetCard(state: WordsTrackState, actions: HubActions) {
-    val field = Awn.field
+    val card = todayCardColours()
     val queue = state.hub.queue
     Column(
         modifier =
             Modifier.fillMaxWidth()
                 .padding(top = AwnSpacing.small)
                 .clip(AwnShapes.control)
-                .background(field.barBackground)
+                .background(card.background)
                 .padding(AwnSpacing.medium),
         verticalArrangement = Arrangement.spacedBy(AwnSpacing.small),
     ) {
@@ -178,14 +178,14 @@ private fun TodaySetCard(state: WordsTrackState, actions: HubActions) {
             Text(
                 text = stringResource(R.string.words_today_set, state.todaySet),
                 style = AwnTypography.lead,
-                color = field.onBar,
+                color = card.content,
             )
             Text(
                 text =
                     if (queue.isEmpty) stringResource(R.string.course_today_done)
                     else planSummary(queue),
                 style = AwnTypography.small,
-                color = field.onBar,
+                color = card.content,
             )
         }
         TodayWordGrid(state.todayWords)
@@ -197,8 +197,8 @@ private fun TodaySetCard(state: WordsTrackState, actions: HubActions) {
                 label = stringResource(R.string.words_start_minutes, state.hub.minutes),
                 onClick = actions.onStart,
                 modifier = Modifier.fillMaxWidth(),
-                containerColor = field.onBar,
-                contentColor = field.barBackground,
+                containerColor = card.content,
+                contentColor = card.background,
             )
         }
     }
@@ -206,6 +206,7 @@ private fun TodaySetCard(state: WordsTrackState, actions: HubActions) {
 
 @Composable
 private fun TodayWordGrid(words: List<SetWordCell>) {
+    val card = todayCardColours()
     Column(verticalArrangement = Arrangement.spacedBy(AwnSpacing.small)) {
         words.chunked(GRID_COLUMNS).forEach { rowWords ->
             Row(horizontalArrangement = Arrangement.spacedBy(AwnSpacing.small)) {
@@ -218,13 +219,13 @@ private fun TodayWordGrid(words: List<SetWordCell>) {
                             key = word.key,
                             style =
                                 AwnTypography.quran.copy(fontSize = AwnTypography.lead.fontSize),
-                            color = Awn.field.onBar,
+                            color = card.content,
                         )
                         word.meaning?.let {
                             Text(
                                 text = it,
                                 style = AwnTypography.caption.copy(textAlign = TextAlign.Center),
-                                color = Awn.field.onBar,
+                                color = card.content,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )

@@ -95,14 +95,12 @@ fun AwnTheme(
                 onSurface = colors.content,
             )
         }
-    // A screen that draws its bar behind the status bar (AwnTopBar) leaves the top inset to that
-    // bar, so the status-bar icons must contrast with the bar, not with the page.
-    val statusBarBackground = if (barBehindStatusBar) colors.barBackground else colors.background
     val navigationBarBackground = LocalNavigationBarBackground.current ?: colors.background
     SystemBarIcons(
-        isLightStatusBar = statusBarBackground.luminance() > LIGHT_LUMINANCE,
+        isLightStatusBar = colors.background.luminance() > LIGHT_LUMINANCE,
         isLightNavigationBar = navigationBarBackground.luminance() > LIGHT_LUMINANCE,
     )
+    // A screen that draws its bar behind the status bar (AwnTopBar) leaves the top inset to it.
     val contentInsets =
         if (barBehindStatusBar) {
             WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)

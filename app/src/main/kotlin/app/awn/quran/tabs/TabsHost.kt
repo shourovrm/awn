@@ -43,7 +43,7 @@ fun TabsHost(
         // The tab bar paints the space under the navigation bar, so the tab's own theme must not
         // pad for it a second time. Without the bar, the page pads and paints it like any screen.
         val insetsUnderBar = if (isTabBarHidden) WindowInsets(0) else WindowInsets.navigationBars
-        val navigationBarBackground = if (isTabBarHidden) null else colours.barBackground
+        val navigationBarBackground = if (isTabBarHidden) null else colours.background
         Box(Modifier.weight(1f).consumeWindowInsets(insetsUnderBar)) {
             CompositionLocalProvider(
                 LocalNavigationBarBackground provides navigationBarBackground,

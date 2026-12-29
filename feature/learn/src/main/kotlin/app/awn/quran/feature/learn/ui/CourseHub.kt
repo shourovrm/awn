@@ -36,9 +36,13 @@ import app.awn.quran.core.ui.components.AwnChoiceRow
 import app.awn.quran.core.ui.components.SettingsLinkRow
 import app.awn.quran.core.ui.components.shareText
 import app.awn.quran.core.ui.theme.Awn
+import app.awn.quran.core.ui.theme.AwnField
+import app.awn.quran.core.ui.theme.AwnFieldColors
 import app.awn.quran.core.ui.theme.AwnShapes
 import app.awn.quran.core.ui.theme.AwnSpacing
 import app.awn.quran.core.ui.theme.AwnTypography
+import app.awn.quran.core.ui.theme.LocalColourMode
+import app.awn.quran.core.ui.theme.awnFieldColors
 import app.awn.quran.core.ui.theme.mutedContent
 import app.awn.quran.core.ui.theme.softFill
 import app.awn.quran.feature.learn.LearnBar
@@ -199,14 +203,19 @@ private fun Heading(text: String) {
     )
 }
 
+/** The card of today's work: the green field, a raised surface in every colour mode. */
+@Composable
+internal fun todayCardColours(): AwnFieldColors =
+    awnFieldColors(AwnField.Green, LocalColourMode.current)
+
 @Composable
 private fun TodayCard(state: HubState, actions: HubActions) {
-    val field = Awn.field
+    val card = todayCardColours()
     Column(
         modifier =
             Modifier.fillMaxWidth()
                 .clip(AwnShapes.control)
-                .background(field.barBackground)
+                .background(card.background)
                 .padding(AwnSpacing.medium),
         verticalArrangement = Arrangement.spacedBy(AwnSpacing.small),
     ) {
@@ -219,80 +228,80 @@ private fun TodayCard(state: HubState, actions: HubActions) {
 
 @Composable
 private fun TodayReady(state: HubState, actions: HubActions) {
-    val field = Awn.field
+    val card = todayCardColours()
     val queue = state.queue
     if (queue.isEmpty) {
         Text(
             text = stringResource(R.string.course_today_done_heading),
             style = AwnTypography.lead,
-            color = field.onBar,
+            color = card.content,
         )
         Text(
             text = stringResource(R.string.course_today_done),
             style = AwnTypography.body,
-            color = field.onBar,
+            color = card.content,
         )
         return
     }
     Text(
         text = stringResource(R.string.course_today_done_heading),
         style = AwnTypography.lead,
-        color = field.onBar,
+        color = card.content,
     )
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         CountFigure(
             count = queue.reviewCount,
             label = stringResource(R.string.figure_to_review),
-            color = field.onBar,
+            color = card.content,
         )
         CountFigure(
             count = queue.newWordCount,
             label = stringResource(R.string.figure_new),
-            color = field.onBar,
+            color = card.content,
         )
         CountFigure(
             count = state.minutes,
             label = stringResource(R.string.figure_minutes),
-            color = field.onBar,
+            color = card.content,
         )
     }
     if (queue.lessonIds.isNotEmpty()) {
         Text(
             text = stringResource(R.string.course_today_lesson),
             style = AwnTypography.body,
-            color = field.onBar,
+            color = card.content,
         )
     }
     AwnButton(
         label = stringResource(R.string.course_start),
         onClick = actions.onStart,
         modifier = Modifier.fillMaxWidth().padding(top = AwnSpacing.small),
-        containerColor = field.onBar,
-        contentColor = field.barBackground,
+        containerColor = card.content,
+        contentColor = card.background,
     )
 }
 
 @Composable
 internal fun MeaningsNeeded(meanings: MeaningsState, onDownload: () -> Unit) {
-    val field = Awn.field
+    val card = todayCardColours()
     Text(
         text = stringResource(R.string.course_meanings_title),
         style = AwnTypography.lead,
-        color = field.onBar,
+        color = card.content,
     )
     if (meanings == MeaningsState.Downloading) {
         Text(
             text = stringResource(R.string.course_meanings_waiting),
             style = AwnTypography.body,
-            color = field.onBar,
+            color = card.content,
         )
     } else {
         AwnButton(
             label = stringResource(R.string.course_meanings_download),
             onClick = onDownload,
             modifier = Modifier.fillMaxWidth(),
-            containerColor = field.onBar,
-            contentColor = field.barBackground,
+            containerColor = card.content,
+            contentColor = card.background,
         )
     }
 }

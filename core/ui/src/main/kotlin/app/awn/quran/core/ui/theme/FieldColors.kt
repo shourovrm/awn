@@ -2,7 +2,6 @@ package app.awn.quran.core.ui.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
 
 /** Everything a screen on one field may draw with. */
 data class AwnFieldColors(
@@ -14,7 +13,7 @@ data class AwnFieldColors(
     val tentativeWord: Color,
     val wrongWord: Color,
     val hiddenWordBlock: Color,
-    /** The top and bottom bars that float over a page. */
+    /** The bars and sheets that float over a page; a bar beside the page uses [background]. */
     val barBackground: Color,
     val onBar: Color,
     /** Fills drawn behind the text of an ayah or word; the text keeps its own colour. */
@@ -28,7 +27,7 @@ data class AwnFieldColors(
 // Alphas are tuned so that a selected ayah, a playing ayah and a playing word are three distinct
 // steps on every page colour, and the text stays above 4.5:1 contrast under all of them.
 private const val SELECTED_ALPHA = 0.30f
-private const val PLAYING_AYAH_ALPHA = 0.20f
+private const val PLAYING_AYAH_ALPHA = 0.18f
 private const val PLAYING_WORD_ALPHA = 0.45f
 private const val BOOKMARKED_ALPHA = 0.16f
 
@@ -43,8 +42,8 @@ private fun awnPaper() =
         tentativeWord = AwnColors.ochre,
         wrongWord = AwnColors.red,
         hiddenWordBlock = AwnColors.paper,
-        barBackground = AwnColors.green,
-        onBar = AwnColors.paper,
+        barBackground = AwnColors.paperSheet,
+        onBar = AwnColors.ink,
         selectedAyahFill = AwnColors.ochre.copy(alpha = SELECTED_ALPHA),
         playingAyahFill = AwnColors.green.copy(alpha = PLAYING_AYAH_ALPHA),
         playingWordFill = AwnColors.ochre.copy(alpha = PLAYING_WORD_ALPHA),
@@ -65,6 +64,8 @@ private fun awnDarkField(background: Color) =
             wrongWord = AwnColors.nightWrong,
             selectedAyahFill = AwnColors.ochre.copy(alpha = SELECTED_ALPHA),
             playingAyahFill = AwnColors.nightConfirmed.copy(alpha = PLAYING_AYAH_ALPHA),
+            barBackground = AwnColors.green,
+            onBar = AwnColors.paper,
             isLight = false,
         )
 
@@ -87,10 +88,10 @@ private fun lightPalette() =
         tentativeWord = AwnColors.lightTentative,
         wrongWord = AwnColors.red,
         hiddenWordBlock = AwnColors.lightHiddenWord,
-        barBackground = AwnColors.lightBar,
+        barBackground = AwnColors.lightPage,
         onBar = AwnColors.lightInk,
-        selectedAyahFill = AwnColors.green.copy(alpha = SELECTED_ALPHA),
-        playingAyahFill = AwnColors.ochre.copy(alpha = PLAYING_AYAH_ALPHA + 0.1f),
+        selectedAyahFill = AwnColors.ochre.copy(alpha = SELECTED_ALPHA),
+        playingAyahFill = AwnColors.green.copy(alpha = PLAYING_AYAH_ALPHA),
         playingWordFill = AwnColors.ochre.copy(alpha = PLAYING_WORD_ALPHA),
         bookmarkedAyahFill = AwnColors.ochre.copy(alpha = BOOKMARKED_ALPHA),
         isLight = true,
@@ -100,16 +101,16 @@ private fun nightPalette(page: Color, bar: Color, hiddenWord: Color) =
     AwnFieldColors(
         background = page,
         content = AwnColors.nightText,
-        buttonFill = AwnColors.nightConfirmed,
-        onButton = page,
+        buttonFill = AwnColors.ochre,
+        onButton = AwnColors.ink,
         confirmedWord = AwnColors.nightConfirmed,
         tentativeWord = AwnColors.nightTentative,
         wrongWord = AwnColors.nightWrong,
         hiddenWordBlock = hiddenWord,
         barBackground = bar,
         onBar = AwnColors.nightText,
-        selectedAyahFill = AwnColors.nightConfirmed.copy(alpha = SELECTED_ALPHA),
-        playingAyahFill = AwnColors.ochre.copy(alpha = PLAYING_AYAH_ALPHA + 0.1f),
+        selectedAyahFill = AwnColors.ochre.copy(alpha = SELECTED_ALPHA),
+        playingAyahFill = AwnColors.nightText.copy(alpha = PLAYING_AYAH_ALPHA),
         playingWordFill = AwnColors.ochre.copy(alpha = PLAYING_WORD_ALPHA),
         bookmarkedAyahFill = AwnColors.ochre.copy(alpha = BOOKMARKED_ALPHA),
         isLight = false,
@@ -127,10 +128,11 @@ fun awnFieldColors(field: AwnField, mode: ColourMode = ColourMode.Awn): AwnField
                 nightPalette(AwnColors.blackPage, AwnColors.blackBar, AwnColors.blackHiddenWord)
         }
     // Light, Dark and Black are one palette each: every field draws on the page colour, except
-    // Green, which stands for a raised surface (a figure tile) and takes the bar colour so it
-    // stays visible on the page.
+    // Green, which stands for a raised surface (a figure tile) and needs a tone of its own to stay
+    // visible on the page.
     return if (field == AwnField.Green) {
-        page.copy(background = page.barBackground, content = page.onBar)
+        val tile = if (mode == ColourMode.Light) AwnColors.lightTile else page.barBackground
+        page.copy(background = tile, content = page.onBar)
     } else {
         page
     }
@@ -160,15 +162,17 @@ val AwnFieldColors.raisedSurface: Color
         if (isLight) lerp(background, Color.White, RAISED_LIGHT_MIX)
         else lerp(background, content, RAISED_DARK_MIX)
 
-private const val LIGHT_BAR_LUMINANCE = 0.5f
+private const val BAND_ALPHA = 0.05f
 
-/**
- * The accent for an icon or mark that sits on the bar: ochre on a dark bar (the green of Awn mode,
- * Dark, Black), the button green on a light bar. Ochre on the green bar is 3.6:1, enough for a 24
- * dp icon and a 4 dp mark but not for text, so labels on the bar keep the full ink.
- */
-val AwnFieldColors.accentOnBar: Color
-    get() = if (barBackground.luminance() < LIGHT_BAR_LUMINANCE) AwnColors.ochre else buttonFill
+/** The band behind a heading that divides a list. */
+val AwnFieldColors.bandFill: Color
+    get() = content.copy(alpha = BAND_ALPHA)
+
+private const val HAIRLINE_ALPHA = 0.12f
+
+/** The 1 dp line between a bar and the page of the same colour. */
+val AwnFieldColors.hairline: Color
+    get() = content.copy(alpha = HAIRLINE_ALPHA)
 
 private const val SCRIM_LIGHT_ALPHA = 0.5f
 private const val SCRIM_DARK_ALPHA = 0.62f

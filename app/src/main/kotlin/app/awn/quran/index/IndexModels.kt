@@ -47,34 +47,18 @@ object JuzStarts {
 }
 
 /**
- * One row of the index list. Every row knows the [juz] it belongs to, so the juz rail can find the
- * current juz from the first visible row and the first row of a juz from its number.
+ * One row of the index list. Every row knows the [juz] it belongs to, so the juz handle can find
+ * the current juz from the first visible row and the first row of a juz from its number.
  */
 sealed interface IndexRow {
     val juz: Int
 }
 
-/**
- * The heading of a juz. [continuedChapter] is set when the juz begins inside a surah and no surah
- * begins in it, which the heading says ("Juz 2 · Al-Baqarah continues"). [startPage] is the page
- * the juz starts on.
- */
-data class JuzHeading(
-    override val juz: Int,
-    val startPage: Int,
-    val continuedChapter: Chapter?,
-) : IndexRow
+/** The heading of a juz; [startPage] is the page the juz starts on. */
+data class JuzHeading(override val juz: Int, val startPage: Int) : IndexRow
 
-/**
- * A surah row. [page] is the page its first ayah is on; [showPage] is false when the heading above
- * already shows that page, so the number is not written twice.
- */
-data class SurahRow(
-    override val juz: Int,
-    val chapter: Chapter,
-    val page: Int,
-    val showPage: Boolean,
-) : IndexRow
+/** A surah row; [page] is the page its first ayah is on. */
+data class SurahRow(override val juz: Int, val chapter: Chapter, val page: Int) : IndexRow
 
 /** A row of the Juz list: where the juz starts and the page that holds it. */
 data class JuzStartRow(
@@ -98,20 +82,12 @@ fun buildSurahRows(
 ): List<IndexRow> {
     val chaptersByJuz = chapters.groupBy { JuzStarts.juzOf(AyahRef(it.number, 1)) }
     return (1..JuzStarts.JUZ_COUNT).flatMap { juz ->
-        val surahsOfJuz = chaptersByJuz[juz].orEmpty().sortedBy { it.number }
-        val headingPage = juzPages.getValue(juz)
-        val continuedChapter =
-            if (surahsOfJuz.isEmpty()) {
-                chapters.first { it.number == JuzStarts.ayahs[juz - 1].surah }
-            } else {
-                null
-            }
-        val surahRows = surahsOfJuz.mapIndexed { index, chapter ->
-            val page = surahPages.getValue(chapter.number)
-            // The heading already carries the page when the first surah starts on it.
-            SurahRow(juz, chapter, page, showPage = !(index == 0 && page == headingPage))
-        }
-        listOf<IndexRow>(JuzHeading(juz, headingPage, continuedChapter)) + surahRows
+        val surahRows =
+            chaptersByJuz[juz]
+                .orEmpty()
+                .sortedBy { it.number }
+                .map { SurahRow(juz, it, surahPages.getValue(it.number)) }
+        listOf<IndexRow>(JuzHeading(juz, juzPages.getValue(juz))) + surahRows
     }
 }
 
@@ -126,13 +102,6 @@ fun buildJuzRows(chapters: List<Chapter>, juzPages: Map<Int, Int>): List<IndexRo
             page = juzPages.getValue(juz),
         )
     }
-
-/** The list position of [surah]'s row, or null when nothing was read yet or it is not listed. */
-fun rowIndexOfSurah(rows: List<IndexRow>, surah: Int?): Int? {
-    if (surah == null) return null
-    val index = rows.indexOfFirst { it is SurahRow && it.chapter.number == surah }
-    return index.takeIf { it >= 0 }
-}
 
 /** The list position of the first row of [juz]: its heading, or its own row in the Juz list. */
 fun rowIndexOfJuz(rows: List<IndexRow>, juz: Int): Int {
@@ -153,6 +122,8 @@ sealed interface BookmarkEntry {
         val ayah: AyahRef,
         override val page: Int,
         override val createdAt: Long,
+        /** The ayah in the user's first translation; null when none is on the phone. */
+        val translation: String?,
     ) : BookmarkEntry
 }
 

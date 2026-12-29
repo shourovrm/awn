@@ -26,17 +26,12 @@ internal data class ReciteBarColors(
                 onPrimary = AwnColors.paper,
             )
 
-        fun of(field: AwnFieldColors): ReciteBarColors {
-            // In Awn mode the button colour is the bar's own green, so a button in it would vanish;
-            // there the main button is the ochre of the mushaf's rosettes, as the design system
-            // says.
-            val buttonVanishes = field.buttonFill == field.barBackground
-            return ReciteBarColors(
+        fun of(field: AwnFieldColors): ReciteBarColors =
+            ReciteBarColors(
                 background = field.barBackground,
                 content = field.onBar,
-                primaryFill = if (buttonVanishes) AwnColors.ochre else field.buttonFill,
-                onPrimary = if (buttonVanishes) AwnColors.ink else field.onButton,
+                primaryFill = field.buttonFill,
+                onPrimary = field.onButton,
             )
-        }
     }
 }

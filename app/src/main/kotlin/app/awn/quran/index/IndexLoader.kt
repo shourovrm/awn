@@ -6,6 +6,8 @@ import app.awn.quran.core.data.LineItem
 import app.awn.quran.core.data.QuranTextRepository
 import app.awn.quran.core.data.SavedAyah
 import app.awn.quran.core.data.ScriptId
+import app.awn.quran.core.data.TranslationId
+import app.awn.quran.core.data.TranslationRepository
 import app.awn.quran.core.data.WordKey
 import app.awn.quran.core.data.bookmarks.savedPageIn
 
@@ -23,29 +25,23 @@ class IndexContent(
     val chapters: List<Chapter>,
     val surahRows: List<IndexRow>,
     val juzRows: List<IndexRow>,
-    /** How many pages [script] has, for the Go to page dialog. */
-    val pageCount: Int,
-    /** The first page of each juz, keyed by juz number, in [script]. */
-    val juzStartPages: Map<Int, Int>,
 )
 
-/** The card that opens the Quran screen where the user stopped. */
+/** The block that opens the Quran screen where the user stopped. */
 data class ContinueReading(
     val page: Int,
     val chapter: Chapter,
-    val juz: Int,
     /** The first word of the first line of text of [page]; null when the page has no words. */
     val firstWord: WordKey?,
-    /** True when nothing was read yet, so the card starts at page 1. */
+    /** True when nothing was read yet, so the block starts at page 1. */
     val isStart: Boolean,
 )
 
-/** The juz (1 to 30) that holds [page], given the first page of every juz. */
-fun juzOfPage(juzStartPages: Map<Int, Int>, page: Int): Int =
-    (1..JuzStarts.JUZ_COUNT).last { juzStartPages.getValue(it) <= page }
-
 /** Reads the surah, juz and page lists from the Quran text in the user's print. */
-class IndexLoader(private val quranText: QuranTextRepository) {
+class IndexLoader(
+    private val quranText: QuranTextRepository,
+    private val translations: TranslationRepository,
+) {
 
     private val surahOfPage = mutableMapOf<Pair<ScriptId, Int>, Int>()
 
@@ -77,8 +73,6 @@ class IndexLoader(private val quranText: QuranTextRepository) {
             chapters = chapters,
             surahRows = buildSurahRows(chapters, surahPages, juzPages),
             juzRows = buildJuzRows(chapters, juzPages),
-            pageCount = quranText.pageCount(script),
-            juzStartPages = juzPages,
         )
     }
 
@@ -92,14 +86,13 @@ class IndexLoader(private val quranText: QuranTextRepository) {
             quranText.ayahsOnPage(page, script).firstOrNull()?.surah ?: 1
         }
 
-    /** The card for [lastPage], or for page 1 when nothing was read yet. */
+    /** The block for [lastPage], or for page 1 when nothing was read yet. */
     suspend fun continueReading(lastPage: Int?, content: IndexContent): ContinueReading {
         val page = lastPage ?: FIRST_PAGE
         val surah = surahOnPage(page, content.script)
         return ContinueReading(
             page = page,
             chapter = content.chapters.first { it.number == surah },
-            juz = juzOfPage(content.juzStartPages, page),
             firstWord = firstWordOf(page, content.script),
             isStart = lastPage == null,
         )
@@ -117,11 +110,18 @@ class IndexLoader(private val quranText: QuranTextRepository) {
             ?.key
     }
 
-    suspend fun toAyahMark(saved: SavedAyah, script: ScriptId): BookmarkEntry.AyahMark =
+    /** The row of a saved ayah, with its text in the first of [shownTranslations] on the phone. */
+    suspend fun toAyahMark(
+        saved: SavedAyah,
+        script: ScriptId,
+        shownTranslations: List<TranslationId>,
+    ): BookmarkEntry.AyahMark =
         BookmarkEntry.AyahMark(
             ayah = saved.ayah,
             page = quranText.pageOf(saved.ayah, script),
             createdAt = saved.createdAt,
+            translation =
+                shownTranslations.firstNotNullOfOrNull { translations.text(it, saved.ayah)?.text },
         )
 
     private companion object {

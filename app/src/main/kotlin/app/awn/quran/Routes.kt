@@ -23,14 +23,16 @@ internal object Routes {
             "&$VIEW_ARGUMENT={$VIEW_ARGUMENT}"
     /** The three tabs (Quran, Learn, Hifz) over the bottom bar. The app starts here. */
     const val TABS = "tabs"
-    const val BOOKMARKS = "bookmarks"
     const val SEARCH = "search"
     const val DUAS = "duas?group={group}"
-    const val TOPICS = "topics"
+    const val TOPIC_ARGUMENT = "topic"
+    const val TOPIC = "topics/{$TOPIC_ARGUMENT}"
     const val DUAS_GROUP_ARGUMENT = "group"
 
     /** The Duas screen, opened at the cards of [group] when it is given. */
     fun duas(group: String? = null): String = if (group == null) "duas" else "duas?group=$group"
+
+    fun topic(key: String): String = "topics/$key"
 
     const val SETTINGS = "settings"
     const val NOTICE = "notice"

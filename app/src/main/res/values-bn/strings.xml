@@ -7,33 +7,16 @@
   <string name="tab_hifz">হিফয</string>
   <string name="continue_reading">পড়া চালিয়ে যান</string>
   <string name="continue_start">পড়া শুরু করুন</string>
-  <string name="continue_detail">%1$s · পৃষ্ঠা %2$s</string>
-  <plurals name="duas_entry_count">
-    <item quantity="one">%dটি দুআ</item>
-    <item quantity="other">%dটি দুআ</item>
-  </plurals>
-  <plurals name="today_learn_revise">
-    <item quantity="one">%d আয়াত পুনরাবৃত্তি</item>
-    <item quantity="other">%d আয়াত পুনরাবৃত্তি</item>
-  </plurals>
-  <string name="today_course_minutes">%d মিনিট</string>
-  <string name="today_words_title">শব্দ</string>
-  <string name="today_tile_idle">আজ কিছু নেই</string>
-  <string name="index_show">দেখান</string>
-  <string name="index_bookmarks">বুকমার্ক</string>
-  <string name="index_read_last">শেষ পড়া</string>
-  <string name="index_page_short">পৃ. %1$s</string>
-  <string name="index_page_lower">পৃষ্ঠা %1$d</string>
-  <string name="index_juz_continues">পারা %1$d · %2$s চলছে</string>
-  <string name="index_rail_description">পারায় যান</string>
-  <string name="go_to_page">পৃষ্ঠায় যান</string>
-  <string name="go_to_page_hint">পৃষ্ঠা ১ থেকে %1$d</string>
-  <string name="go_to_page_go">যান</string>
+  <string name="continue_detail">%1$s, পৃষ্ঠা %2$s</string>
   <string name="dialog_cancel">বাতিল</string>
   <string name="index_search">খুঁজুন</string>
   <string name="index_settings">সেটিংস</string>
   <string name="index_tab_surahs">সূরা</string>
   <string name="index_tab_juz">পারা</string>
+  <string name="index_tab_topics">বিষয়</string>
+  <string name="index_tab_saved">সংরক্ষিত</string>
+  <string name="index_duas_detail">%2$dটি ভাগে %1$dটি দুআ</string>
+  <string name="index_whole_page">পুরো পৃষ্ঠা</string>
   <string name="index_tab_bookmarks">বুকমার্ক</string>
   <string name="index_juz_header">পারা %1$d</string>
   <string name="index_page">পৃষ্ঠা %1$s</string>
@@ -46,8 +29,8 @@
   <string name="index_recent_pages">সাম্প্রতিক পৃষ্ঠা</string>
   <string name="index_bookmarks_empty">এখনও কোনো বুকমার্ক নেই</string>
   <string name="index_sort">সাজান</string>
-  <string name="index_sort_date">তারিখ</string>
-  <string name="index_sort_position">অবস্থান</string>
+  <string name="index_sort_date">নতুন আগে</string>
+  <string name="index_sort_position">কুরআনের ক্রমে</string>
 
   <string name="search_hint">কুরআনে খুঁজুন</string>
   <string name="search_clear">মুছুন</string>
@@ -145,10 +128,6 @@
   <string name="credit_surah_names_detail">সূরার বাংলা নাম। CC BY-SA 4.0।</string>
   <string name="browse_duas">দুআ</string>
   <string name="browse_topics">বিষয়</string>
-  <plurals name="topics_entry_count">
-    <item quantity="one">%d টি বিষয়</item>
-    <item quantity="other">%d টি বিষয়</item>
-  </plurals>
   <string name="settings_quran_page">কুরআনের পৃষ্ঠা</string>
   <string name="settings_learn">শিখুন</string>
   <string name="settings_colours">রং</string>

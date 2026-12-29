@@ -27,7 +27,6 @@ import androidx.compose.ui.semantics.Role
 import app.awn.quran.core.ui.theme.Awn
 import app.awn.quran.core.ui.theme.AwnSpacing
 import app.awn.quran.core.ui.theme.AwnTypography
-import app.awn.quran.core.ui.theme.accentOnBar
 import app.awn.quran.feature.duas.R
 
 /** The two things a card can do; the text layers are chosen at the top, not here. */
@@ -68,7 +67,7 @@ internal fun DuaModeBar(
                 Icon(
                     painter = painterResource(mode.icon),
                     contentDescription = null,
-                    tint = if (isSelected) field.accentOnBar else field.onBar,
+                    tint = if (isSelected) field.buttonFill else field.onBar,
                     modifier = Modifier.size(AwnSpacing.iconSize),
                 )
                 Text(

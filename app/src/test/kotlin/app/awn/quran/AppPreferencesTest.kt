@@ -143,12 +143,12 @@ class AppPreferencesTest {
     }
 
     @Test
-    fun surahNameMeaningIsOnUntilTurnedOff() = runBlocking {
+    fun surahNameMeaningIsOffUntilTurnedOn() = runBlocking {
         val preferences = AppPreferences(newDataStore("j"))
-        assertTrue(preferences.showSurahNameMeaning.first())
-
-        preferences.setShowSurahNameMeaning(false)
-
         assertFalse(preferences.showSurahNameMeaning.first())
+
+        preferences.setShowSurahNameMeaning(true)
+
+        assertTrue(preferences.showSurahNameMeaning.first())
     }
 }

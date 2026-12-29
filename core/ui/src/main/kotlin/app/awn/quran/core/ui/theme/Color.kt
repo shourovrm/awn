@@ -5,6 +5,8 @@ import androidx.compose.ui.graphics.Color
 /** The Madani Mushaf's own colours; see docs/design-system.md. */
 object AwnColors {
     val paper = Color(0xFFF4ECDA)
+    /** Bars and sheets that float over the paper. */
+    val paperSheet = Color(0xFFFBF7EC)
     val ink = Color(0xFF17160F)
     val green = Color(0xFF0E5A3C)
     val ochre = Color(0xFFD9A33A)
@@ -15,10 +17,10 @@ object AwnColors {
     val nightTentative = Color(0xFFF2C94C)
     val nightWrong = Color(0xFFFF7A66)
 
-    // Light mode: a white page, neutral grey bars and the Awn green as the accent.
+    // Light mode: a white page and white bars, grey tiles and the Awn green as the accent.
     val lightPage = Color(0xFFFFFFFF)
     val lightInk = Color(0xFF1B1B1B)
-    val lightBar = Color(0xFFECEEEF)
+    val lightTile = Color(0xFFECEEEF)
     val lightHiddenWord = Color(0xFFDADDDF)
     val lightTentative = Color(0xFF8A5F00)
 
@@ -29,7 +31,7 @@ object AwnColors {
 
     // Black mode: #000000 page for OLED screens.
     val blackPage = Color(0xFF000000)
-    val blackBar = Color(0xFF121212)
+    val blackBar = Color(0xFF171717)
     val blackHiddenWord = Color(0xFF2A2A2A)
 
     /** Text on the dark and black pages: warm off-white, easier on the eye than pure white. */

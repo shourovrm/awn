@@ -14,7 +14,10 @@ data class AyahPassage(val surah: Int, val firstAyah: Int, val lastAyah: Int) {
 }
 
 /** One part of a topic, such as "Be good to your parents", with its passages in order. */
-data class TopicPart(val key: String, val name: LocalName, val passages: List<AyahPassage>)
+data class TopicPart(val key: String, val name: LocalName, val passages: List<AyahPassage>) {
+    val ayahCount: Int
+        get() = passages.sumOf { it.lastAyah - it.firstAyah + 1 }
+}
 
 /** A wider group of topics, such as Family. */
 data class TopicCategory(val key: String, val name: LocalName)
@@ -29,6 +32,9 @@ data class Topic(
 ) {
     val passageCount: Int
         get() = parts.sumOf { it.passages.size }
+
+    val ayahCount: Int
+        get() = parts.sumOf { it.ayahCount }
 }
 
 /** The whole Ayahs by topic list as read from the bundled `topics.json`. */

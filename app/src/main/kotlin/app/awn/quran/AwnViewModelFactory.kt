@@ -23,9 +23,17 @@ class AwnViewModelFactory(private val services: AwnServices) : ViewModelProvider
             when (modelClass) {
                 IndexViewModel::class.java ->
                     IndexViewModel(
-                        loader = IndexLoader(services.coreData.quranText),
+                        loader =
+                            IndexLoader(
+                                services.coreData.quranText,
+                                services.coreData.translations,
+                            ),
                         bookmarks = services.coreData.bookmarks,
                         showSurahNameMeaning = services.preferences.showSurahNameMeaning,
+                        shownTranslations =
+                            services.readDependencies.settingsStore.settings.map {
+                                it.translations
+                            },
                         script = services.readDependencies.settingsStore.settings.map { it.script },
                     )
                 SearchViewModel::class.java ->

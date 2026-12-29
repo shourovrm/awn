@@ -10,6 +10,8 @@ import app.awn.quran.core.ui.theme.ColourSettings
 import app.awn.quran.core.ui.theme.DayColours
 import app.awn.quran.core.ui.theme.NightColours
 import app.awn.quran.core.ui.theme.awnFieldColors
+import app.awn.quran.core.ui.theme.bandFill
+import app.awn.quran.core.ui.theme.mutedContent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -77,12 +79,28 @@ class ColourModeTest {
     }
 
     @Test
-    fun lightModeBarsAreNeutralGreyAndTheAccentIsGreen() {
-        val light = awnFieldColors(AwnField.Paper, ColourMode.Light)
+    fun oneAccentPerMode() {
+        for (mode in ColourMode.entries) {
+            val accent = if (mode.isNight) AwnColors.ochre else AwnColors.green
 
-        assertEquals(light.barBackground.red, light.barBackground.green, 0.02f)
-        assertEquals(light.barBackground.green, light.barBackground.blue, 0.02f)
-        assertEquals(AwnColors.green, light.buttonFill)
+            assertEquals("$mode", accent, awnFieldColors(AwnField.Paper, mode).buttonFill)
+        }
+    }
+
+    @Test
+    fun theAccentAndMutedTextAreReadableOnThePageAndOnBarsInEveryMode() {
+        for (mode in ColourMode.entries) {
+            val colors = awnFieldColors(AwnField.Paper, mode)
+            for (surface in listOf(colors.background, colors.barBackground)) {
+                val band = colors.bandFill.compositeOver(surface)
+                val muted = colors.mutedContent.compositeOver(band)
+
+                val accentRatio = contrastRatio(surface, colors.buttonFill)
+                assertTrue("$mode accent $accentRatio", accentRatio >= MINIMUM_TEXT_CONTRAST)
+                val mutedRatio = contrastRatio(band, muted)
+                assertTrue("$mode muted $mutedRatio", mutedRatio >= MINIMUM_TEXT_CONTRAST)
+            }
+        }
     }
 
     @Test

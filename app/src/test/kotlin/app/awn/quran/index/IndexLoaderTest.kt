@@ -6,13 +6,18 @@ import app.awn.quran.core.data.LineItem
 import app.awn.quran.core.data.PageLayout
 import app.awn.quran.core.data.PageLine
 import app.awn.quran.core.data.QuranTextRepository
+import app.awn.quran.core.data.SavedAyah
 import app.awn.quran.core.data.ScriptId
+import app.awn.quran.core.data.TranslationId
+import app.awn.quran.core.data.TranslationText
 import app.awn.quran.core.data.Word
 import app.awn.quran.core.data.WordKey
 import app.awn.quran.core.data.fakes.FakeQuranTextRepository
+import app.awn.quran.core.data.fakes.FakeTranslationRepository
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -45,6 +50,18 @@ class IndexLoaderTest {
                 ),
         )
 
+    private val saheeh = TranslationId("en_saheeh")
+    private val translations =
+        FakeTranslationRepository(
+            texts =
+                mutableMapOf(
+                    saheeh to
+                        mutableMapOf(
+                            AyahRef(18, 5) to TranslationText(AyahRef(18, 5), 5, 5, "A meaning"),
+                        ),
+                ),
+        )
+
     private val fakeText =
         FakeQuranTextRepository(
             chapterList = chapters,
@@ -54,36 +71,30 @@ class IndexLoaderTest {
 
     @Test
     fun contentCarriesThePagesOfTheFirstAyahsInThePrintAsked() = runBlocking {
-        val content = IndexLoader(fakeText).loadContent(ScriptId.V1)
+        val content = IndexLoader(fakeText, translations).loadContent(ScriptId.V1)
 
         assertEquals(ScriptId.V1, content.script)
         val baqarah =
             content.surahRows.filterIsInstance<SurahRow>().first { it.chapter.number == 2 }
         assertEquals(6, baqarah.page)
         assertEquals(30, content.juzRows.size)
-        assertEquals(604, content.pageCount)
     }
 
     @Test
-    fun anInstalledIndoPakPrintKeepsItsOwnPageNumbersAndCount() = runBlocking {
+    fun anInstalledIndoPakPrintKeepsItsOwnPageNumbers() = runBlocking {
         val indoPakText =
             object : QuranTextRepository by fakeText {
                 override suspend fun pageOf(ayah: AyahRef, script: ScriptId): Int =
                     if (script == ScriptId.IndoPak15) ayah.surah * 4 - 3
                     else fakeText.pageOf(ayah, script)
-
-                override fun pageCount(script: ScriptId): Int =
-                    if (script == ScriptId.IndoPak15) INDOPAK_15_PAGES
-                    else fakeText.pageCount(script)
             }
 
-        val content = IndexLoader(indoPakText).loadContent(ScriptId.IndoPak15)
+        val content = IndexLoader(indoPakText, translations).loadContent(ScriptId.IndoPak15)
 
         assertEquals(ScriptId.IndoPak15, content.script)
         val baqarah =
             content.surahRows.filterIsInstance<SurahRow>().first { it.chapter.number == 2 }
         assertEquals(5, baqarah.page)
-        assertEquals(INDOPAK_15_PAGES, content.pageCount)
     }
 
     @Test
@@ -98,14 +109,14 @@ class IndexLoaderTest {
                 }
             }
 
-        val content = IndexLoader(withoutIndoPak).loadContent(ScriptId.IndoPak15)
+        val content = IndexLoader(withoutIndoPak, translations).loadContent(ScriptId.IndoPak15)
 
         assertEquals(FALLBACK_INDEX_SCRIPT, content.script)
     }
 
     @Test
-    fun theContinueCardTakesTheFirstLineThatHasWords() = runBlocking {
-        val loader = IndexLoader(fakeText)
+    fun theContinueBlockTakesTheFirstLineThatHasWords() = runBlocking {
+        val loader = IndexLoader(fakeText, translations)
         val content = loader.loadContent(ScriptId.V2)
 
         val reading = loader.continueReading(lastPage = 294, content = content)
@@ -116,8 +127,8 @@ class IndexLoaderTest {
     }
 
     @Test
-    fun withNothingReadTheCardStartsAtPageOne() = runBlocking {
-        val loader = IndexLoader(fakeText)
+    fun withNothingReadTheBlockStartsAtPageOne() = runBlocking {
+        val loader = IndexLoader(fakeText, translations)
         val content = loader.loadContent(ScriptId.V2)
 
         val reading = loader.continueReading(lastPage = null, content = content)
@@ -126,7 +137,13 @@ class IndexLoaderTest {
         assertTrue(reading.isStart)
     }
 
-    private companion object {
-        const val INDOPAK_15_PAGES = 610
+    @Test
+    fun aSavedAyahShowsTheFirstShownTranslationThatIsOnThePhone() = runBlocking {
+        val loader = IndexLoader(fakeText, translations)
+        val saved = SavedAyah(AyahRef(18, 5), note = null, createdAt = 1)
+
+        val shown = listOf(TranslationId("en_not_installed"), saheeh)
+        assertEquals("A meaning", loader.toAyahMark(saved, ScriptId.V2, shown).translation)
+        assertNull(loader.toAyahMark(saved, ScriptId.V2, emptyList()).translation)
     }
 }

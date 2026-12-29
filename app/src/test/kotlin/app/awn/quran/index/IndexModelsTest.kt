@@ -3,9 +3,6 @@ package app.awn.quran.index
 import app.awn.quran.core.data.AyahRef
 import app.awn.quran.core.data.Chapter
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class IndexModelsTest {
@@ -64,28 +61,9 @@ class IndexModelsTest {
     }
 
     @Test
-    fun aJuzWithNoSurahBeginningInItNamesTheSurahThatContinues() {
-        val heading = surahRows.filterIsInstance<JuzHeading>().first { it.juz == 2 }
-
-        assertEquals(2, heading.continuedChapter?.number)
-        assertNull(surahRows.filterIsInstance<JuzHeading>().first { it.juz == 3 }.continuedChapter)
-    }
-
-    @Test
-    fun theFirstSurahOnTheHeadingsPageDoesNotRepeatThePage() {
-        val pages = (1..114).associateWith { 10 }
-        val rows = buildSurahRows(chapters, pages, (1..30).associateWith { 10 })
-
-        val firstSurah = rows.filterIsInstance<SurahRow>().first()
-        assertFalse(firstSurah.showPage)
-        assertTrue(rows.filterIsInstance<SurahRow>().drop(1).first().showPage)
-    }
-
-    @Test
-    fun aSurahThatStartsAwayFromTheHeadingShowsItsPage() {
+    fun aSurahRowHasThePageItStartsOn() {
         val row = surahRows.filterIsInstance<SurahRow>().first { it.chapter.number == 3 }
 
-        assertTrue(row.showPage)
         assertEquals(11, row.page)
     }
 
@@ -100,15 +78,6 @@ class IndexModelsTest {
     }
 
     @Test
-    fun theRowOfTheLastReadSurahIsTheSurahRowNotItsHeading() {
-        val row = surahRows[checkNotNull(rowIndexOfSurah(surahRows, surah = 18))]
-
-        assertEquals(18, (row as SurahRow).chapter.number)
-        assertNull(rowIndexOfSurah(surahRows, surah = null))
-        assertNull(rowIndexOfSurah(surahRows, surah = 200))
-    }
-
-    @Test
     fun aJuzNumberFindsItsHeading() {
         val heading = surahRows[rowIndexOfJuz(surahRows, juz = 15)]
 
@@ -116,19 +85,11 @@ class IndexModelsTest {
         assertEquals(15, heading.juz)
     }
 
-    @Test
-    fun aPageOfTheBookFindsItsJuz() {
-        assertEquals(1, juzOfPage(juzPages, 1))
-        assertEquals(1, juzOfPage(juzPages, 20))
-        assertEquals(2, juzOfPage(juzPages, 21))
-        assertEquals(30, juzOfPage(juzPages, 604))
-    }
-
     private val entries =
         listOf(
             BookmarkEntry.PageMark(page = 50, createdAt = 100, surah = 3),
-            BookmarkEntry.AyahMark(AyahRef(2, 255), page = 42, createdAt = 300),
-            BookmarkEntry.AyahMark(AyahRef(2, 250), page = 42, createdAt = 200),
+            BookmarkEntry.AyahMark(AyahRef(2, 255), page = 42, createdAt = 300, translation = null),
+            BookmarkEntry.AyahMark(AyahRef(2, 250), page = 42, createdAt = 200, translation = null),
             BookmarkEntry.PageMark(page = 42, createdAt = 50, surah = 2),
         )
 

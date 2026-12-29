@@ -20,9 +20,9 @@ import app.awn.quran.core.data.WordRoot
 import app.awn.quran.core.ui.theme.ColourSettings
 import app.awn.quran.feature.learn.LearnScreen
 import app.awn.quran.feature.read.settings.PageView
-import app.awn.quran.index.BookmarksScreen
 import app.awn.quran.index.IndexViewModel
 import app.awn.quran.index.QuranTabScreen
+import app.awn.quran.index.rememberHomeTopics
 import app.awn.quran.notice.LearnNoticeGate
 import app.awn.quran.search.SearchScreen
 import app.awn.quran.search.SearchViewModel
@@ -35,8 +35,6 @@ import app.awn.quran.tabs.AwnTab
 import app.awn.quran.tabs.TabActions
 import app.awn.quran.tabs.TabSlots
 import app.awn.quran.tabs.TabsHost
-import app.awn.quran.tabs.TodayNavigation
-import app.awn.quran.tabs.rememberTodayTiles
 import kotlinx.coroutines.launch
 
 /**
@@ -137,15 +135,6 @@ private fun TabsRoute(
     onLearnRootRequestShown: () -> Unit,
 ) {
     val tabActions = TabActions(navigation::openSettings, navigation::openQuran)
-    val todayNavigation =
-        TodayNavigation(
-            openLearnTab = { navigation.selectTab(AwnTab.Learn) },
-            openHifzTab = { navigation.selectTab(AwnTab.Hifz) },
-            reviseAt = { ayah, limit ->
-                navigation.openQuran(page = null, ayah = ayah)
-                services.recite.reviseAt(ayah, limit = limit)
-            },
-        )
     TabsHost(
         selected = selected,
         onSelect = navigation.selectTab,
@@ -154,11 +143,9 @@ private fun TabsRoute(
             val state by viewModel.state.collectAsStateWithLifecycle()
             QuranTabScreen(
                 state = state,
-                todayTiles =
-                    rememberTodayTiles(tabSlots.hifzToday, tabSlots.learnToday, todayNavigation),
+                topics = rememberHomeTopics(services.duasDependencies),
                 actions = navigation.quranTabActions(),
-                duaCount = rememberDuaCount(services),
-                topicCount = rememberTopicCount(services),
+                onSortChange = viewModel::setSort,
             )
         },
         learnTab = {
@@ -224,16 +211,6 @@ private fun NavGraphBuilder.indexDestinations(
     viewModelFactory: ViewModelProvider.Factory,
     services: AwnServices,
 ) {
-    composable(Routes.BOOKMARKS) {
-        val viewModel: IndexViewModel = viewModel(factory = viewModelFactory)
-        val state by viewModel.state.collectAsStateWithLifecycle()
-        BookmarksScreen(
-            state = state,
-            onSortChange = viewModel::setSort,
-            onBack = { navController.popBackStack() },
-            onOpen = navController::openQuran,
-        )
-    }
     collectionDestinations(services, navController)
     composable(Routes.SEARCH) {
         val viewModel: SearchViewModel = viewModel(factory = viewModelFactory)
