@@ -89,22 +89,16 @@ class AudioViewModelsTest {
             }
 
     @Test
-    fun barIsIdleWithReciterNameThenActiveThenShowsOnlyNonDefaultValues() = runTest {
+    fun barIsIdleWithReciterNameThenNamesThePlayingAyah() = runTest {
         val viewModel = barViewModel()
         settle()
         assertEquals(AudioBarState.Idle("Minshawi", hasError = false), viewModel.state.value)
 
         player.play("alafasy", AyahRef(2, 10), null)
-        assertEquals(AudioBarState.Active(true, null, null), viewModel.state.value)
-
-        player.setOptions(PlaybackOptions(repeatEachAyah = 3, speed = 1.25f))
-        assertEquals(AudioBarState.Active(true, 3, 1.25f), viewModel.state.value)
-
-        player.setOptions(PlaybackOptions(repeatRange = PlaybackOptions.INFINITE_REPEAT))
-        assertEquals(
-            AudioBarState.Active(true, PlaybackOptions.INFINITE_REPEAT, null),
-            viewModel.state.value,
-        )
+        val active = viewModel.state.value as AudioBarState.Active
+        assertTrue(active.isPlaying)
+        assertEquals(AyahRef(2, 10), active.ayah)
+        assertEquals("Minshawi", active.reciterName)
 
         player.pause()
         assertEquals(false, (viewModel.state.value as AudioBarState.Active).isPlaying)
@@ -166,7 +160,7 @@ class AudioViewModelsTest {
         settle()
         player.play("alafasy", AyahRef(2, 11), null)
 
-        assertEquals(AyahRef(2, 11), viewModel.reciteStart())
+        assertEquals(AyahRef(2, 11), viewModel.currentAyah())
     }
 
     /** When nothing plays, the microphone recites from the first ayah of the page on screen. */
@@ -177,7 +171,7 @@ class AudioViewModelsTest {
         viewModel.showPage(5)
         settle()
 
-        assertEquals(AyahRef(2, 10), viewModel.reciteStart())
+        assertEquals(AyahRef(2, 10), viewModel.currentAyah())
     }
 
     @Test
@@ -233,26 +227,6 @@ class AudioViewModelsTest {
 
         assertEquals(1, player.playCalls.size)
         assertTrue(player.currentState.value is PlaybackState.Playing)
-    }
-
-    @Test
-    fun repeatAndSpeedButtonsStepThroughTheirChoices() = runTest {
-        val viewModel = barViewModel()
-
-        viewModel.cycleRepeat()
-        assertEquals(2, player.options.value.repeatEachAyah)
-        repeat(4) { viewModel.cycleRepeat() }
-        assertEquals(PlaybackOptions.INFINITE_REPEAT, player.options.value.repeatEachAyah)
-        viewModel.cycleRepeat()
-        assertEquals(1, player.options.value.repeatEachAyah)
-
-        viewModel.cycleSpeed()
-        assertEquals(1.25f, player.options.value.speed)
-        viewModel.cycleSpeed()
-        viewModel.cycleSpeed()
-        assertEquals(0.75f, player.options.value.speed)
-        viewModel.cycleSpeed()
-        assertEquals(1f, player.options.value.speed)
     }
 
     @Test

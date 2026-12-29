@@ -24,12 +24,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.awn.quran.core.data.Reciter
+import app.awn.quran.core.ui.components.AwnListBand
 import app.awn.quran.core.ui.theme.Awn
 import app.awn.quran.core.ui.theme.AwnShapes
 import app.awn.quran.core.ui.theme.AwnSpacing
 import app.awn.quran.core.ui.theme.AwnTypography
-
-private const val FIELD_ALPHA = 0.12f
+import app.awn.quran.core.ui.theme.mutedContent
+import app.awn.quran.core.ui.theme.softFill
 
 /** One entry of the sheet's list: a group heading or a reciter. */
 private sealed interface SheetRow {
@@ -58,8 +59,8 @@ fun ReciterSheet(
     val field = Awn.field
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = field.background,
-        contentColor = field.content,
+        containerColor = field.barBackground,
+        contentColor = field.onBar,
     ) {
         SearchField(state.query, viewModel::search)
         val rows = sheetRows(state.groups)
@@ -67,14 +68,9 @@ fun ReciterSheet(
             items(rows) { row ->
                 when (row) {
                     is SheetRow.Heading ->
-                        Text(
-                            text = stringResource(row.titleRes),
-                            style = AwnTypography.small,
-                            modifier =
-                                Modifier.padding(
-                                    horizontal = AwnSpacing.screenMargin,
-                                    vertical = AwnSpacing.small,
-                                ),
+                        AwnListBand(
+                            title = stringResource(row.titleRes),
+                            modifier = Modifier.padding(top = AwnSpacing.small),
                         )
                     is SheetRow.Entry ->
                         ReciterEntry(
@@ -111,7 +107,7 @@ private fun SearchField(query: String, onChange: (String) -> Unit) {
                 .padding(horizontal = AwnSpacing.screenMargin)
                 .heightIn(min = AwnSpacing.touchTarget)
                 .clip(AwnShapes.control)
-                .background(field.content.copy(alpha = FIELD_ALPHA))
+                .background(field.softFill)
                 .padding(horizontal = AwnSpacing.medium),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -121,14 +117,14 @@ private fun SearchField(query: String, onChange: (String) -> Unit) {
             onValueChange = onChange,
             singleLine = true,
             textStyle = AwnTypography.body.copy(color = field.content),
-            cursorBrush = SolidColor(field.content),
+            cursorBrush = SolidColor(field.buttonFill),
             modifier = Modifier.weight(1f).padding(start = AwnSpacing.small),
             decorationBox = { inner ->
                 if (query.isEmpty()) {
                     Text(
                         text = stringResource(R.string.reciter_search),
                         style = AwnTypography.body,
-                        color = field.content.copy(alpha = HINT_ALPHA),
+                        color = field.mutedContent,
                     )
                 }
                 inner()
@@ -137,21 +133,27 @@ private fun SearchField(query: String, onChange: (String) -> Unit) {
     }
 }
 
-private const val HINT_ALPHA = 0.6f
-
 @Composable
 private fun ReciterEntry(reciter: Reciter, isSelected: Boolean, onClick: () -> Unit) {
     Row(
         modifier =
             Modifier.fillMaxWidth()
-                .heightIn(min = AwnSpacing.touchTarget)
+                .heightIn(min = AwnSpacing.settingsRowShort)
                 .clickable(role = Role.RadioButton, onClick = onClick)
                 .padding(horizontal = AwnSpacing.screenMargin),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = reciter.name, style = AwnTypography.body, modifier = Modifier.weight(1f))
+        Text(
+            text = reciter.name,
+            style = if (isSelected) AwnTypography.bodyStrong else AwnTypography.body,
+            modifier = Modifier.weight(1f),
+        )
         if (isSelected) {
-            ListenIcon(R.drawable.ic_listen_check, stringResource(R.string.reciter_current))
+            ListenIcon(
+                icon = R.drawable.ic_listen_check,
+                description = stringResource(R.string.reciter_current),
+                tint = Awn.field.buttonFill,
+            )
         }
     }
 }

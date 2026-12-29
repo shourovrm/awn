@@ -10,10 +10,8 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,7 +24,6 @@ import androidx.compose.ui.semantics.Role
 import app.awn.quran.core.ui.theme.Awn
 import app.awn.quran.core.ui.theme.AwnShapes
 import app.awn.quran.core.ui.theme.AwnSpacing
-import app.awn.quran.core.ui.theme.AwnTypography
 import app.awn.quran.player.DownloadProblem
 import app.awn.quran.player.PlaybackOptions
 
@@ -48,10 +45,7 @@ internal fun ListenIcon(
     )
 }
 
-/**
- * An icon button at least 48 dp square whose [description] is read by screen readers. A [badge] is
- * drawn small over the top right corner of the icon.
- */
+/** An icon button at least 48 dp square whose [description] is read by screen readers. */
 @Composable
 internal fun IconAction(
     @DrawableRes icon: Int,
@@ -59,7 +53,6 @@ internal fun IconAction(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     tint: Color = Awn.field.content,
-    badge: String? = null,
 ) {
     Box(
         modifier =
@@ -69,14 +62,6 @@ internal fun IconAction(
         contentAlignment = Alignment.Center,
     ) {
         ListenIcon(icon, description, tint = tint)
-        if (badge != null) {
-            Text(
-                text = badge,
-                style = AwnTypography.caption,
-                color = tint,
-                modifier = Modifier.align(Alignment.TopEnd).padding(end = AwnSpacing.small),
-            )
-        }
     }
 }
 

@@ -26,9 +26,9 @@ data class PlayRangeState(
 )
 
 /**
- * Drives the Play tab of the ayah panel: a range from one ayah to another, how often to repeat each
- * ayah and the range, and the speed. Repeat and speed apply to the player at once, so they also
- * change what is playing; Play starts the range.
+ * Drives the play options: a range from one ayah to another, how often to repeat each ayah and the
+ * range, and the speed. Repeat and speed apply to the player at once, so they also change what is
+ * playing; Play starts the range.
  */
 @Suppress("TooManyFunctions") // One setter per control of the panel.
 class PlayRangeViewModel(

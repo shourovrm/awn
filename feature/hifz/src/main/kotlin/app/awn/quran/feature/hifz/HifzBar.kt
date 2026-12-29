@@ -1,6 +1,7 @@
 package app.awn.quran.feature.hifz
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,6 +53,7 @@ import app.awn.quran.core.ui.theme.AwnFieldColors
 import app.awn.quran.core.ui.theme.AwnShapes
 import app.awn.quran.core.ui.theme.AwnSpacing
 import app.awn.quran.core.ui.theme.AwnTypography
+import app.awn.quran.core.ui.theme.hairline
 import app.awn.quran.core.ui.theme.raisedSurface
 import app.awn.quran.feature.hifz.method.ListenWindow
 import app.awn.quran.feature.hifz.method.PageTable
@@ -240,6 +242,7 @@ fun HifzBar(
             Modifier.fillMaxWidth()
                 .clip(AwnShapes.control)
                 .background(colors.background)
+                .border(1.dp, Awn.field.hairline, AwnShapes.control)
                 .padding(BAR_PADDING)
                 .testTag(HIFZ_BAR_TAG),
         ) {

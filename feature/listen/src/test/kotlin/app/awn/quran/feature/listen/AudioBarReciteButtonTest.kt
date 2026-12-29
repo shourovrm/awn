@@ -3,7 +3,9 @@ package app.awn.quran.feature.listen
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import app.awn.quran.core.data.AyahRef
 import app.awn.quran.core.ui.theme.AwnTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -12,12 +14,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/**
- * The combined bar the user chose (design A): one bar in one place, Play at the start and the
- * microphone at the end. The audio bar now carries the microphone when idle and while playing, and
- * the playing bar has Stop next to Pause. When the screen gives no recite action, no microphone
- * shows.
- */
+/** The idle bar offers Recite by name; while audio plays the bar holds playback only. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class AudioBarReciteButtonTest {
@@ -33,16 +30,20 @@ class AudioBarReciteButtonTest {
             onStop = { stops += 1 },
             onPrevious = {},
             onNext = {},
-            onRepeat = {},
-            onSpeed = {},
-            onCancelDownload = {},
-            onOpenReciters = {},
-            onExpand = {},
+            onOpenOptions = {},
             onChooseStart = {},
             onDismissStartChoices = {},
             onDownload = {},
             onStream = {},
             onRecite = if (withRecite) ({ recites += 1 }) else null,
+        )
+
+    private val playing =
+        AudioBarState.Active(
+            isPlaying = true,
+            ayah = AyahRef(2, 8),
+            surahName = "Al-Baqarah",
+            reciterName = "Mishary Alafasy",
         )
 
     private fun show(state: AudioBarState, withRecite: Boolean = true) {
@@ -53,27 +54,21 @@ class AudioBarReciteButtonTest {
     }
 
     @Test
-    fun theIdleBarEndsWithTheMicrophone() {
+    fun theIdleBarEndsWithRecite() {
         show(AudioBarState.Idle(reciterName = "Mishary Alafasy", hasError = false))
 
-        composeRule.onNodeWithContentDescription("Recite").performClick()
+        composeRule.onNodeWithText("Recite").performClick()
 
         assertEquals(1, recites)
     }
 
     @Test
-    fun thePlayingBarHasTheMicrophone() {
-        show(AudioBarState.Active(isPlaying = true, repeatCount = null, speed = null))
+    fun thePlayingBarNamesTheAyahAndHasPlaybackOnly() {
+        show(playing)
 
-        composeRule.onNodeWithContentDescription("Recite").performClick()
-
-        assertEquals(1, recites)
-    }
-
-    @Test
-    fun thePlayingBarHasStopAndPause() {
-        show(AudioBarState.Active(isPlaying = true, repeatCount = null, speed = null))
-
+        composeRule.onNodeWithText("Al-Baqarah 2:8").assertIsDisplayed()
+        composeRule.onNodeWithText("Mishary Alafasy").assertIsDisplayed()
+        composeRule.onNodeWithText("Recite").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Pause").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Stop").performClick()
 
@@ -81,12 +76,12 @@ class AudioBarReciteButtonTest {
     }
 
     @Test
-    fun withoutAReciteActionThereIsNoMicrophone() {
+    fun withoutAReciteActionThereIsNoReciteButton() {
         show(
             AudioBarState.Idle(reciterName = "Mishary Alafasy", hasError = false),
             withRecite = false,
         )
 
-        composeRule.onNodeWithContentDescription("Recite").assertDoesNotExist()
+        composeRule.onNodeWithText("Recite").assertDoesNotExist()
     }
 }

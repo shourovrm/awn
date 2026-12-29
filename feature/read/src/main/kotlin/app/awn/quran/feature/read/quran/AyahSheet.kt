@@ -61,7 +61,7 @@ internal fun AyahSheet(
     Column(
         modifier
             .fillMaxWidth()
-            .background(field.barBackground)
+            .background(field.background)
             .hairlineTop(field.hairline)
             .navigationBarsPadding(),
     ) {
@@ -80,7 +80,7 @@ internal fun AyahSheet(
                     Text(
                         text = translation.text,
                         style = scaled(AwnTypography.body, translationScale),
-                        color = field.onBar,
+                        color = field.content,
                     )
                     Text(
                         text = translationNameWithNote(translation.name, translation.packId),
@@ -132,20 +132,20 @@ private fun AyahSheetHeader(range: AyahRange, chapter: Chapter?, actions: AyahSh
                     )
                 },
             style = AwnTypography.bodyStrong,
-            color = Awn.field.onBar,
+            color = Awn.field.content,
             modifier = Modifier.weight(1f),
         )
         ReadIconButton(
             iconRes = R.drawable.ic_read_ayah_previous,
             description = stringResource(R.string.panel_previous_ayah),
             onClick = { actions.onMove(-1) },
-            tint = Awn.field.onBar,
+            tint = Awn.field.content,
         )
         ReadIconButton(
             iconRes = R.drawable.ic_read_ayah_next,
             description = stringResource(R.string.panel_next_ayah),
             onClick = { actions.onMove(1) },
-            tint = Awn.field.onBar,
+            tint = Awn.field.content,
         )
     }
 }
@@ -205,13 +205,13 @@ private fun SheetButton(
         Icon(
             painter = painterResource(icon),
             contentDescription = null,
-            tint = Awn.field.onBar,
+            tint = Awn.field.content,
             modifier = Modifier.size(AwnSpacing.iconSize),
         )
         Text(
             text = stringResource(label),
             style = AwnTypography.caption,
-            color = Awn.field.onBar,
+            color = Awn.field.content,
         )
     }
 }

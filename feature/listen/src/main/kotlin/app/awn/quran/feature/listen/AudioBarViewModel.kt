@@ -9,7 +9,6 @@ import app.awn.quran.core.data.ScriptId
 import app.awn.quran.player.AudioPlayer
 import app.awn.quran.player.DownloadProblem
 import app.awn.quran.player.PlayStep
-import app.awn.quran.player.PlaybackOptions
 import app.awn.quran.player.PlaybackState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -36,14 +35,12 @@ sealed interface AudioBarState {
      */
     data class Confirm(val sizeBytes: Long?, val metered: Boolean) : AudioBarState
 
-    /**
-     * Audio plays ([isPlaying]) or is paused. [repeatCount] and [speed] are null at their defaults,
-     * so the bar shows a small value only when they differ.
-     */
+    /** Audio plays ([isPlaying]) or is paused on [ayah]. */
     data class Active(
         val isPlaying: Boolean,
-        val repeatCount: Int?,
-        val speed: Float?,
+        val ayah: AyahRef,
+        val surahName: String,
+        val reciterName: String,
         /** The step of a cumulative drill, or null when the range plays in plain order. */
         val step: PlayStep? = null,
     ) : AudioBarState
@@ -70,26 +67,28 @@ class AudioBarViewModel(
     private val surahNames = MutableStateFlow<Map<Int, String>>(emptyMap())
     private val mutableStartChoices = MutableStateFlow<List<StartChoice>>(emptyList())
 
-    private val mutablePageStart = MutableStateFlow<AyahRef?>(null)
-
-    /** The first ayah of the page the bar is on, where the play options open. */
-    val pageStart: StateFlow<AyahRef?> = mutablePageStart
+    /** The first ayah of the page the bar is on. */
+    private val pageStart = MutableStateFlow<AyahRef?>(null)
 
     /** Not empty while the bar asks "Start from" because the page holds two surahs. */
     val startChoices: StateFlow<List<StartChoice>> = mutableStartChoices
 
+    /** The chosen reciter; empty until the names are loaded. */
+    val reciterName: StateFlow<String> =
+        combine(settings.selectedReciterId, reciterNames) { id, names -> names[id].orEmpty() }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), "")
+
     val state: StateFlow<AudioBarState> =
         combine(
                 player.state,
-                player.options,
-                settings.selectedReciterId,
-                reciterNames,
+                reciterName,
+                surahNames,
                 player.downloadPrompt,
-            ) { playback, options, reciterId, names, prompt ->
+            ) { playback, name, surahs, prompt ->
                 if (prompt != null) {
                     AudioBarState.Confirm(prompt.sizeBytes, prompt.metered)
                 } else {
-                    barState(playback, options, names[reciterId].orEmpty())
+                    barState(playback, name, surahs)
                 }
             }
             .stateIn(
@@ -115,7 +114,7 @@ class AudioBarViewModel(
         page.value = pageNumber
         mutableStartChoices.value = emptyList()
         viewModelScope.launch {
-            mutablePageStart.value = quranText.ayahsOnPage(pageNumber, script.value).minOrNull()
+            pageStart.value = quranText.ayahsOnPage(pageNumber, script.value).minOrNull()
         }
     }
 
@@ -138,14 +137,14 @@ class AudioBarViewModel(
     }
 
     /**
-     * The ayah the microphone recites from: the one playing or paused, else the first ayah of the
-     * page the bar is on. Null when neither is known yet.
+     * Where Recite and the play options start: the ayah playing or paused, else the first ayah of
+     * the page the bar is on. Null when neither is known yet.
      */
-    suspend fun reciteStart(): AyahRef? =
+    suspend fun currentAyah(): AyahRef? =
         when (val playback = player.state.first()) {
             is PlaybackState.Playing -> playback.ayah
             is PlaybackState.Paused -> playback.ayah
-            else -> mutablePageStart.value
+            else -> pageStart.value
         }
 
     fun choose(choice: StartChoice) {
@@ -167,45 +166,28 @@ class AudioBarViewModel(
 
     fun next() = player.next()
 
-    fun cycleRepeat() {
-        val options = player.options.value
-        player.setOptions(options.copy(repeatEachAyah = nextRepeat(options.repeatEachAyah)))
-    }
-
-    fun cycleSpeed() {
-        val options = player.options.value
-        player.setOptions(options.copy(speed = nextSpeed(options.speed)))
-    }
-
     private fun barState(
         playback: PlaybackState,
-        options: PlaybackOptions,
         reciterName: String,
-    ): AudioBarState =
-        when (playback) {
+        surahNames: Map<Int, String>,
+    ): AudioBarState {
+        fun active(isPlaying: Boolean, ayah: AyahRef, step: PlayStep?) =
+            AudioBarState.Active(
+                isPlaying = isPlaying,
+                ayah = ayah,
+                surahName = surahNames[ayah.surah].orEmpty(),
+                reciterName = reciterName,
+                step = step,
+            )
+        return when (playback) {
             is PlaybackState.Downloading ->
                 AudioBarState.Downloading(playback.doneBytes, playback.totalBytes)
-            is PlaybackState.Playing -> active(isPlaying = true, options, playback.step)
-            is PlaybackState.Paused -> active(isPlaying = false, options, playback.step)
+            is PlaybackState.Playing -> active(isPlaying = true, playback.ayah, playback.step)
+            is PlaybackState.Paused -> active(isPlaying = false, playback.ayah, playback.step)
             is PlaybackState.Error ->
                 AudioBarState.Idle(reciterName, hasError = true, problem = playback.problem)
             PlaybackState.Idle -> AudioBarState.Idle(reciterName, hasError = false)
         }
-
-    /** The repeat shown is the per-ayah one, else the range one, and only when above 1. */
-    private fun active(
-        isPlaying: Boolean,
-        options: PlaybackOptions,
-        step: PlayStep?,
-    ): AudioBarState.Active {
-        val shownRepeat =
-            if (options.repeatEachAyah > 1) options.repeatEachAyah else options.repeatRange
-        return AudioBarState.Active(
-            isPlaying = isPlaying,
-            repeatCount = shownRepeat.takeIf { it > 1 },
-            speed = options.speed.takeIf { it != 1f },
-            step = step,
-        )
     }
 
     private companion object {

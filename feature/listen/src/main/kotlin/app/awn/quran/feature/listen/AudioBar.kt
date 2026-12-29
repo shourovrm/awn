@@ -3,8 +3,6 @@
 package app.awn.quran.feature.listen
 
 import android.text.format.Formatter
-import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,7 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -23,6 +20,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,18 +36,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.awn.quran.core.data.AyahRef
+import app.awn.quran.core.ui.components.hairlineTop
 import app.awn.quran.core.ui.theme.Awn
-import app.awn.quran.core.ui.theme.AwnColors
 import app.awn.quran.core.ui.theme.AwnShapes
 import app.awn.quran.core.ui.theme.AwnSpacing
 import app.awn.quran.core.ui.theme.AwnTypography
-import app.awn.quran.player.PlayStep
+import app.awn.quran.core.ui.theme.hairline
+import app.awn.quran.core.ui.theme.mutedContent
+import app.awn.quran.core.ui.theme.softFill
 import kotlinx.coroutines.launch
 
 /** What the buttons of the audio bar do. */
@@ -60,11 +58,7 @@ internal class AudioBarActions(
     val onStop: () -> Unit,
     val onPrevious: () -> Unit,
     val onNext: () -> Unit,
-    val onRepeat: () -> Unit,
-    val onSpeed: () -> Unit,
-    val onCancelDownload: () -> Unit,
-    val onOpenReciters: () -> Unit,
-    val onExpand: () -> Unit,
+    val onOpenOptions: () -> Unit,
     val onChooseStart: (StartChoice) -> Unit,
     val onDismissStartChoices: () -> Unit,
     val onDownload: () -> Unit,
@@ -74,21 +68,19 @@ internal class AudioBarActions(
 )
 
 /**
- * The audio bar for the `audioBar` slot of the Quran screen: idle (play, reciter, expand), playing
- * (stop, previous, pause, next, repeat, reciter) or downloading (cancel, progress, size). The idle
- * and playing bars end with a microphone that calls [onRecite] with the ayah to recite from: the
- * one playing, else the first of [page].
+ * The audio bar for the `audioBar` slot of the Quran screen. Idle it has Play, the reciter and
+ * Recite; while audio plays it has only playback: which ayah, previous, pause, next and close. The
+ * name opens the options sheet, which holds the reciter, the range, the repeats, the speed and the
+ * sleep timer.
  *
- * [page] is the page on screen; Play starts at its first ayah. The reciter name and the reciter
- * button open the reciter sheet. Expand calls [onExpand]; when that is null the bar opens the play
- * options itself in a bottom sheet.
+ * [page] is the page on screen; Play starts at its first ayah. [onRecite] gets the ayah to recite
+ * from; when it is null there is no Recite button.
  */
 @Composable
 fun AudioBar(
     feature: AudioFeature,
     page: Int,
     modifier: Modifier = Modifier,
-    onExpand: (() -> Unit)? = null,
     onRecite: ((AyahRef) -> Unit)? = null,
 ) {
     val viewModel: AudioBarViewModel = viewModel(factory = feature.viewModelFactory)
@@ -96,11 +88,9 @@ fun AudioBar(
     LaunchedEffect(page) { viewModel.showPage(page) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val startChoices by viewModel.startChoices.collectAsStateWithLifecycle()
-    val pageStart by viewModel.pageStart.collectAsStateWithLifecycle()
-    var reciterSheetOpen by rememberSaveable { mutableStateOf(false) }
-    var optionsSheetOpen by rememberSaveable { mutableStateOf(false) }
+    // Where the open options sheet starts its range; null while the sheet is closed.
+    var optionsStart by remember { mutableStateOf<AyahRef?>(null) }
 
-    val currentOnExpand by rememberUpdatedState(onExpand)
     val currentOnRecite by rememberUpdatedState(onRecite)
     val scope = rememberCoroutineScope()
     val canRecite = onRecite != null
@@ -113,11 +103,7 @@ fun AudioBar(
                 onStop = viewModel::stop,
                 onPrevious = viewModel::previous,
                 onNext = viewModel::next,
-                onRepeat = viewModel::cycleRepeat,
-                onSpeed = viewModel::cycleSpeed,
-                onCancelDownload = viewModel::stop,
-                onOpenReciters = { reciterSheetOpen = true },
-                onExpand = { currentOnExpand?.invoke() ?: run { optionsSheetOpen = true } },
+                onOpenOptions = { scope.launch { optionsStart = viewModel.currentAyah() } },
                 onChooseStart = viewModel::choose,
                 onDismissStartChoices = viewModel::dismissStartChoices,
                 onDownload = { viewModel.answerDownload(true) },
@@ -126,7 +112,7 @@ fun AudioBar(
                     if (canRecite) {
                         {
                             scope.launch {
-                                viewModel.reciteStart()?.let { ayah ->
+                                viewModel.currentAyah()?.let { ayah ->
                                     currentOnRecite?.invoke(ayah)
                                 }
                             }
@@ -138,12 +124,9 @@ fun AudioBar(
         }
     AudioBarContent(state, startChoices, actions, modifier)
 
-    if (reciterSheetOpen) {
-        ReciterSheet(feature, page, onDismiss = { reciterSheetOpen = false })
-    }
-    val optionsStart = pageStart
-    if (optionsSheetOpen && optionsStart != null) {
-        PlayOptionsSheet(feature, optionsStart, page, onDismiss = { optionsSheetOpen = false })
+    optionsStart?.let { start ->
+        val reciterName by viewModel.reciterName.collectAsStateWithLifecycle()
+        PlayOptionsSheet(feature, start, page, reciterName, onDismiss = { optionsStart = null })
     }
 }
 
@@ -159,8 +142,9 @@ internal fun AudioBarContent(
         modifier =
             modifier
                 .fillMaxWidth()
-                .clip(AwnShapes.control)
-                .background(field.barBackground)
+                .background(field.background)
+                .hairlineTop(field.hairline)
+                .heightIn(min = AwnSpacing.giant)
                 .padding(horizontal = AwnSpacing.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -179,72 +163,85 @@ private fun RowScope.IdleBar(
     choices: List<StartChoice>,
     actions: AudioBarActions,
 ) {
-    val tint = Awn.field.onBar
     Box {
         IconAction(
             R.drawable.ic_listen_play,
             stringResource(R.string.audio_play),
             actions.onPlay,
-            tint = tint,
         )
         StartFromMenu(choices, actions)
     }
-    Text(
-        text = idleText(state),
-        style = AwnTypography.bodyStrong,
-        color = tint,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier =
-            Modifier.weight(1f)
-                .heightIn(min = AwnSpacing.touchTarget)
-                .clickable(role = Role.Button, onClick = actions.onOpenReciters)
-                .wrapContentHeight(Alignment.CenterVertically)
-                .padding(horizontal = AwnSpacing.small),
-    )
-    IconAction(
-        R.drawable.ic_listen_reciter,
-        stringResource(R.string.audio_choose_reciter),
-        actions.onOpenReciters,
-        tint = tint,
-    )
-    IconAction(
-        R.drawable.ic_listen_expand,
-        stringResource(R.string.audio_expand),
-        actions.onExpand,
-        tint = tint,
-    )
-    ReciteAction(actions)
+    OptionsButton(title = idleText(state), detail = null, onClick = actions.onOpenOptions)
+    ReciteButton(actions)
 }
 
 /**
- * The microphone at the end of the bar; absent when the screen gives no recite action. The touch
- * target is a full cell like the other buttons; the ochre square inside is smaller, so it sits in
- * the bar with the same room around it as the other buttons' icons and is not cut by its edge.
+ * What plays and by whom. The arrow after the title shows that a tap opens the play options, also
+ * before the reciter names are loaded and after a failure, when the title is not a name.
  */
 @Composable
-private fun ReciteAction(actions: AudioBarActions, modifier: Modifier = Modifier) {
-    val onRecite = actions.onRecite ?: return
-    Box(
+private fun RowScope.OptionsButton(title: String, detail: String?, onClick: () -> Unit) {
+    val field = Awn.field
+    Column(
         modifier =
-            modifier
-                .defaultMinSize(AwnSpacing.touchTarget, AwnSpacing.touchTarget)
-                .clickable(role = Role.Button, onClick = onRecite),
-        contentAlignment = Alignment.Center,
+            Modifier.weight(1f)
+                .heightIn(min = AwnSpacing.touchTarget)
+                .clickable(
+                    onClickLabel = stringResource(R.string.audio_options),
+                    role = Role.Button,
+                    onClick = onClick,
+                )
+                .padding(horizontal = AwnSpacing.small),
+        verticalArrangement = Arrangement.Center,
     ) {
-        Box(
-            modifier =
-                Modifier.size(AwnSpacing.touchTarget - AwnSpacing.small)
-                    .clip(AwnShapes.control)
-                    .background(AwnColors.ochre),
-            contentAlignment = Alignment.Center,
-        ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = title,
+                style = AwnTypography.bodyStrong,
+                color = field.content,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
             ListenIcon(
-                icon = R.drawable.ic_listen_mic,
-                description = stringResource(R.string.audio_recite),
-                tint = AwnColors.ink,
+                icon = R.drawable.ic_listen_expand,
+                description = stringResource(R.string.audio_options),
+                tint = field.mutedContent,
             )
         }
+        if (detail != null) {
+            Text(
+                text = detail,
+                style = AwnTypography.small,
+                color = field.mutedContent,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** Recite, with its name beside the microphone; absent when the screen gives no recite action. */
+@Composable
+private fun ReciteButton(actions: AudioBarActions) {
+    val onRecite = actions.onRecite ?: return
+    val field = Awn.field
+    Row(
+        modifier =
+            Modifier.heightIn(min = AwnSpacing.touchTarget)
+                .clip(AwnShapes.control)
+                .background(field.softFill)
+                .clickable(role = Role.Button, onClick = onRecite)
+                .padding(horizontal = AwnSpacing.medium),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(AwnSpacing.small),
+    ) {
+        ListenIcon(R.drawable.ic_listen_mic, description = null)
+        Text(
+            text = stringResource(R.string.audio_recite),
+            style = AwnTypography.body,
+            color = field.content,
+        )
     }
 }
 
@@ -262,7 +259,7 @@ private fun idleText(state: AudioBarState.Idle): String =
  */
 @Composable
 private fun RowScope.ConfirmBar(state: AudioBarState.Confirm, actions: AudioBarActions) {
-    val tint = Awn.field.onBar
+    val tint = Awn.field.content
     IconAction(
         R.drawable.ic_listen_close,
         stringResource(R.string.audio_cancel),
@@ -338,123 +335,57 @@ private fun StartFromMenu(choices: List<StartChoice>, actions: AudioBarActions) 
 
 @Composable
 private fun RowScope.ActiveBar(state: AudioBarState.Active, actions: AudioBarActions) {
-    val tint = Awn.field.onBar
-    val evenly = Modifier.weight(1f)
-    IconAction(
-        R.drawable.ic_listen_stop,
-        stringResource(R.string.audio_stop),
-        actions.onStop,
-        evenly,
-        tint,
+    OptionsButton(
+        title =
+            stringResource(
+                R.string.audio_playing_ayah,
+                state.surahName,
+                state.ayah.surah,
+                state.ayah.ayah,
+            ),
+        detail =
+            state.step?.let {
+                stringResource(R.string.audio_step_description, it.number, it.total)
+            } ?: state.reciterName,
+        onClick = actions.onOpenOptions,
     )
     IconAction(
         R.drawable.ic_listen_previous,
         stringResource(R.string.audio_previous),
         actions.onPrevious,
-        evenly,
-        tint,
     )
     if (state.isPlaying) {
         IconAction(
             R.drawable.ic_listen_pause,
             stringResource(R.string.audio_pause),
             actions.onPause,
-            evenly,
-            tint,
         )
     } else {
         IconAction(
             R.drawable.ic_listen_play,
             stringResource(R.string.audio_play),
             actions.onPlay,
-            evenly,
-            tint,
         )
     }
     IconAction(
         R.drawable.ic_listen_next,
         stringResource(R.string.audio_next),
         actions.onNext,
-        evenly,
-        tint,
-    )
-    RepeatAndReciterButtons(state, actions)
-    state.step?.let { StepCounter(it, tint) }
-    ReciteAction(actions, evenly)
-}
-
-/**
- * The buttons that change how and with whom the audio plays, as evenly weighted as the rest. The
- * speed button is not here: seven buttons fill 360 dp, and the speed is in the play options.
- */
-@Composable
-private fun RowScope.RepeatAndReciterButtons(
-    state: AudioBarState.Active,
-    actions: AudioBarActions,
-) {
-    val tint = Awn.field.onBar
-    val evenly = Modifier.weight(1f)
-    ValueButton(
-        icon = R.drawable.ic_listen_repeat,
-        plainDescription = stringResource(R.string.audio_repeat),
-        valueText = state.repeatCount?.let { repeatLabel(it) },
-        valueDescriptionRes = R.string.audio_repeat_value,
-        onClick = actions.onRepeat,
-        modifier = evenly,
     )
     IconAction(
-        R.drawable.ic_listen_reciter,
-        stringResource(R.string.audio_choose_reciter),
-        actions.onOpenReciters,
-        evenly,
-        tint,
-    )
-}
-
-/** "3/7": where the cumulative drill is, read aloud as "Step 3 of 7". */
-@Composable
-private fun StepCounter(step: PlayStep, tint: androidx.compose.ui.graphics.Color) {
-    val description = stringResource(R.string.audio_step_description, step.number, step.total)
-    Text(
-        text = stringResource(R.string.audio_step, step.number, step.total),
-        style = AwnTypography.bodyStrong,
-        color = tint,
-        modifier =
-            Modifier.padding(horizontal = AwnSpacing.small).semantics {
-                contentDescription = description
-            },
-    )
-}
-
-/** A bar button that shows a small [valueText] over its icon when the value is not the default. */
-@Composable
-private fun ValueButton(
-    @DrawableRes icon: Int,
-    plainDescription: String,
-    valueText: String?,
-    @StringRes valueDescriptionRes: Int,
-    onClick: () -> Unit,
-    modifier: Modifier,
-) {
-    IconAction(
-        icon = icon,
-        description =
-            if (valueText == null) plainDescription
-            else stringResource(valueDescriptionRes, valueText),
-        onClick = onClick,
-        modifier = modifier,
-        tint = Awn.field.onBar,
-        badge = valueText,
+        R.drawable.ic_listen_close,
+        stringResource(R.string.audio_stop),
+        actions.onStop,
     )
 }
 
 @Composable
 private fun RowScope.DownloadingBar(state: AudioBarState.Downloading, actions: AudioBarActions) {
-    val tint = Awn.field.onBar
+    val tint = Awn.field.content
     IconAction(
         R.drawable.ic_listen_close,
         stringResource(R.string.audio_cancel),
-        actions.onCancelDownload,
+        actions.onStop,
         tint = tint,
     )
     Column(
@@ -481,21 +412,34 @@ private fun RowScope.DownloadingBar(state: AudioBarState.Downloading, actions: A
     }
 }
 
-/** The play options in a bottom sheet, for a Quran screen that does not host them itself. */
+/** The play options in a bottom sheet over the page. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PlayOptionsSheet(
     feature: AudioFeature,
-    start: app.awn.quran.core.data.AyahRef,
+    start: AyahRef,
     page: Int,
+    reciterName: String,
     onDismiss: () -> Unit,
 ) {
+    var isChoosingReciter by rememberSaveable { mutableStateOf(false) }
     val field = Awn.field
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = field.background,
-        contentColor = field.content,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = field.barBackground,
+        contentColor = field.onBar,
     ) {
-        PlayRangePanel(feature, start, page)
+        PlayRangePanel(
+            feature = feature,
+            ayah = start,
+            page = page,
+            reciterName = reciterName,
+            onChooseReciter = { isChoosingReciter = true },
+            onPlayed = onDismiss,
+        )
+    }
+    if (isChoosingReciter) {
+        ReciterSheet(feature, page, onDismiss = { isChoosingReciter = false })
     }
 }

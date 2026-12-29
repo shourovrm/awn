@@ -8,10 +8,7 @@
   <string name="audio_recite">তিলাওয়াত করুন</string>
   <string name="audio_previous">আগের আয়াত</string>
   <string name="audio_next">পরের আয়াত</string>
-  <string name="audio_repeat">পুনরাবৃত্তি</string>
-  <string name="audio_repeat_value">পুনরাবৃত্তি, %1$s</string>
-  <string name="audio_expand">চালানোর বিকল্প</string>
-  <string name="audio_choose_reciter">ক্বারী বেছে নিন</string>
+  <string name="audio_options">চালানোর বিকল্প</string>
   <string name="audio_cancel">বাতিল</string>
   <string name="audio_downloading">ডাউনলোড হচ্ছে</string>
   <string name="audio_start_from">যেখান থেকে শুরু</string>
@@ -69,7 +66,6 @@
     <item quantity="one">%1$d মিনিট</item>
     <item quantity="other">%1$d মিনিট</item>
   </plurals>
-  <string name="audio_step">%1$d/%2$d</string>
   <string name="audio_step_description">ধাপ %1$d, মোট %2$d</string>
   <string name="audio_setting_stop_on_close">অ্যাপ বন্ধ করলে থামান</string>
   <string name="download_problem_space">দরকার %1$s, ফাঁকা আছে %2$s</string>

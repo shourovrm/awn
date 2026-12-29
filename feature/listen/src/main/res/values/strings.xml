@@ -8,10 +8,9 @@
   <string name="audio_recite">Recite</string>
   <string name="audio_previous">Previous ayah</string>
   <string name="audio_next">Next ayah</string>
-  <string name="audio_repeat">Repeat</string>
-  <string name="audio_repeat_value">Repeat, %1$s</string>
-  <string name="audio_expand">Play options</string>
-  <string name="audio_choose_reciter">Choose reciter</string>
+  <string name="audio_options">Play options</string>
+  <string name="audio_playing_ayah" translatable="false">%1$s %2$d:%3$d</string>
+  <string name="panel_ayah_value" translatable="false">%1$d:%2$d</string>
   <string name="audio_cancel">Cancel</string>
   <string name="audio_downloading">Downloading</string>
   <string name="audio_start_from">Start from</string>
@@ -69,7 +68,6 @@
     <item quantity="one">%1$d minute</item>
     <item quantity="other">%1$d minutes</item>
   </plurals>
-  <string name="audio_step">%1$d/%2$d</string>
   <string name="audio_step_description">Step %1$d of %2$d</string>
   <string name="audio_setting_stop_on_close">Stop when app closes</string>
   <string name="download_problem_space">Needs %1$s, %2$s free</string>
