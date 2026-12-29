@@ -33,6 +33,7 @@
   <string name="index_sort_position">কুরআনের ক্রমে</string>
 
   <string name="search_hint">কুরআনে খুঁজুন</string>
+  <string name="search_examples">সূরার নাম, আরবি বা অনুবাদের কোনো শব্দ, আয়াত (যেমন ২:২৫৫) বা পৃষ্ঠার নম্বর লিখুন।</string>
   <string name="search_clear">মুছুন</string>
   <string name="search_close_matches">কাছাকাছি ফলাফল</string>
   <plurals name="search_result_count">
@@ -44,8 +45,7 @@
     <item quantity="one">কুরআনে %1$dটি শব্দ</item>
     <item quantity="other">কুরআনে %1$dটি শব্দ</item>
   </plurals>
-  <string name="search_result_reference">%1$s %2$d:%3$d · পৃষ্ঠা %4$d</string>
-  <string name="search_voice_start">তিলাওয়াত করে খুঁজুন</string>
+  <string name="search_voice_start">তিলাওয়াত করে আয়াত খুঁজুন</string>
   <string name="search_voice_getting_ready">প্রস্তুত হচ্ছে</string>
   <string name="search_voice_listening">একটি আয়াত তিলাওয়াত করুন</string>
   <string name="search_voice_stop">থামুন</string>

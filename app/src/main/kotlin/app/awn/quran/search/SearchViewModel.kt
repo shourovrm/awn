@@ -45,6 +45,8 @@ data class SearchRoot(val root: WordRoot, val page: Int)
 data class SearchUiState(
     val query: String = "",
     val rows: List<SearchRow>? = null,
+    /** The page or ayah that [query] names by number; its row comes first. */
+    val place: SearchPlace? = null,
     /** Surahs whose name or number matches [query]. */
     val surahs: List<Chapter> = emptyList(),
     /** True when nothing matched exactly and [rows] hold ayahs with a word one letter off. */
@@ -88,14 +90,32 @@ class SearchViewModel(
     private suspend fun stateFor(text: String): SearchUiState {
         val surahs = surahsMatching(text, quranText.chapters())
         if (text.isBlank()) return SearchUiState(text, rows = null, surahs = surahs)
+        val place = placeOf(text)
         val results = search.search(text)
         val root = rootOfQuery(text)
-        return if (root == null) {
-            val rows = rowsFor(results.hits.take(MAX_ROWS), surahNames())
-            SearchUiState(text, rows, surahs, results.isCloseMatch, results.count)
-        } else {
-            rootState(text, root, results, surahs)
+        return when {
+            place != null -> SearchUiState(text, emptyList(), place, surahs)
+            root != null -> rootState(text, root, results, surahs)
+            else ->
+                SearchUiState(
+                    query = text,
+                    rows = rowsFor(results.hits.take(MAX_ROWS), surahNames()),
+                    surahs = surahs,
+                    isCloseMatch = results.isCloseMatch,
+                    matchCount = results.count,
+                )
         }
+    }
+
+    /** The page or ayah that the typed text names by number. */
+    private suspend fun placeOf(text: String): SearchPlace? {
+        val print = script.first()
+        val ayah = ayahReferenceIn(text, quranText.chapters())
+        val page =
+            if (ayah != null) pageOf(ayah)
+            else pageNumberIn(text, quranText.pageCount(print)) ?: return null
+        val surah = ayah?.surah ?: quranText.ayahsOnPage(page, print).first().surah
+        return SearchPlace(page, ayah, surahNames().getValue(surah))
     }
 
     /** The page a surah starts on, for the surah rows. */

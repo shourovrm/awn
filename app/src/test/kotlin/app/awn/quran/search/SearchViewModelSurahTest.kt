@@ -122,6 +122,32 @@ class SearchViewModelSurahTest {
         }
 
     @Test
+    fun aTypedAyahIsAPlaceWithItsPageAndSurah() =
+        runTest(dispatcher) {
+            val quranText =
+                object : QuranTextRepository by FakeQuranTextRepository(chapterList = chapters) {
+                    override suspend fun pageOf(ayah: AyahRef, script: ScriptId): Int = 42
+                }
+            val model =
+                SearchViewModel(
+                    FakeSearchRepository(),
+                    quranText,
+                    flowOf(ScriptId.V2),
+                    FakeRootRepository(installed = false),
+                )
+            val collector = launch { model.state.collect {} }
+
+            model.setQuery("2:255")
+            advanceUntilIdle()
+
+            assertEquals(
+                SearchPlace(42, AyahRef(2, 255), "Al-Baqarah"),
+                model.state.value.place,
+            )
+            collector.cancel()
+        }
+
+    @Test
     fun rowsAreCappedAtTwoHundredWhileTheCountIsNot() =
         runTest(dispatcher) {
             val hits =

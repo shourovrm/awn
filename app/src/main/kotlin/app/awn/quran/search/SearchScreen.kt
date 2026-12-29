@@ -1,8 +1,8 @@
 package app.awn.quran.search
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -10,11 +10,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,6 +28,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -36,12 +40,18 @@ import app.awn.quran.core.data.WordRoot
 import app.awn.quran.core.data.search.SearchSource
 import app.awn.quran.core.ui.R as UiR
 import app.awn.quran.core.ui.components.AwnIconButton
+import app.awn.quran.core.ui.components.AwnListBand
+import app.awn.quran.core.ui.components.AwnListRow
+import app.awn.quran.core.ui.components.hairlineBottom
 import app.awn.quran.core.ui.theme.Awn
 import app.awn.quran.core.ui.theme.AwnField
 import app.awn.quran.core.ui.theme.AwnSpacing
 import app.awn.quran.core.ui.theme.AwnTheme
 import app.awn.quran.core.ui.theme.AwnTypography
+import app.awn.quran.core.ui.theme.hairline
+import app.awn.quran.core.ui.theme.mutedContent
 import app.awn.quran.core.ui.theme.searchMatchFill
+import app.awn.quran.index.pageNumber
 
 private const val MAX_RESULT_LINES = 3
 
@@ -75,13 +85,18 @@ fun SearchScreen(
                     onQueryChange(text)
                 },
                 onBack = onBack,
-                onVoice = {
-                    keyboard?.hide()
-                    voice.onOpen()
-                },
             )
             if (isVoiceOpen) {
                 VoiceSearchPanel(voice.state, voice.speechModel, voice.actions, onOpen)
+                return@Column
+            }
+            if (typedQuery.isBlank()) {
+                SearchStart(
+                    onVoice = {
+                        keyboard?.hide()
+                        voice.onOpen()
+                    },
+                )
                 return@Column
             }
             // Rows for an older query wait until the text has settled, so they never mismatch it.
@@ -99,7 +114,40 @@ class VoiceSearchSlot(
     val onOpen: () -> Unit,
 )
 
-/** The surahs and ayahs of [shown], with the count, the cap note and the no-match line. */
+/** Before anything is typed: the way to search by reciting, and what can be typed. */
+@Composable
+private fun SearchStart(onVoice: () -> Unit) {
+    val field = Awn.field
+    Row(
+        modifier =
+            Modifier.fillMaxWidth()
+                .heightIn(min = AwnSpacing.settingsRowTall)
+                .clickable(role = Role.Button, onClick = onVoice)
+                .padding(horizontal = AwnSpacing.screenMargin),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(AwnSpacing.medium),
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_app_mic),
+            contentDescription = null,
+            tint = field.buttonFill,
+            modifier = Modifier.size(AwnSpacing.iconSize),
+        )
+        Text(
+            text = stringResource(R.string.search_voice_start),
+            style = AwnTypography.body,
+            color = field.buttonFill,
+        )
+    }
+    Text(
+        text = stringResource(R.string.search_examples),
+        style = AwnTypography.small,
+        color = field.mutedContent,
+        modifier = Modifier.padding(horizontal = AwnSpacing.screenMargin),
+    )
+}
+
+/** The place, root, surahs and ayahs of [shown], or the no-match line. */
 @Composable
 private fun SearchResultsList(
     shown: SearchUiState,
@@ -107,66 +155,84 @@ private fun SearchResultsList(
     onOpenSurah: (surah: Int) -> Unit,
     onOpenRoot: (root: WordRoot, page: Int) -> Unit,
 ) {
-    if (shown.rows == null && shown.surahs.isEmpty()) return
-    val rows = shown.rows.orEmpty()
-    if (rows.isEmpty() && shown.surahs.isEmpty() && shown.root == null) {
+    val rows = shown.rows ?: return
+    val hasNoMatch =
+        rows.isEmpty() && shown.surahs.isEmpty() && shown.root == null && shown.place == null
+    if (hasNoMatch) {
         Text(
             text = stringResource(R.string.search_voice_no_match),
-            style = AwnTypography.small,
-            color = Awn.field.content,
+            style = AwnTypography.body,
+            color = Awn.field.mutedContent,
             modifier = Modifier.padding(AwnSpacing.screenMargin),
         )
         return
     }
-    if (rows.isNotEmpty()) ResultCount(shown.matchCount, shown.isCloseMatch)
-    if (shown.matchCount > rows.size) {
-        Text(
-            text = stringResource(R.string.search_showing_first, rows.size),
-            style = AwnTypography.small,
-            color = Awn.field.content,
-            modifier = Modifier.padding(horizontal = AwnSpacing.screenMargin),
-        )
-    }
     LazyColumn(Modifier.fillMaxSize()) {
+        shown.place?.let { place ->
+            item { PlaceRow(place) { onOpen(place.page, place.ayah) } }
+        }
         shown.root?.let { root ->
             item { RootResultRow(root) { onOpenRoot(root.root, root.page) } }
         }
-        items(shown.surahs.size) { index ->
-            val chapter = shown.surahs[index]
-            SurahResultRow(chapter) { onOpenSurah(chapter.number) }
+        items(shown.surahs) { chapter ->
+            AwnListRow(
+                number = chapter.number,
+                title = chapter.nameSimple,
+                onClick = { onOpenSurah(chapter.number) },
+            )
         }
-        items(rows.size) { index ->
-            ResultRow(rows[index]) { onOpen(rows[index].page, rows[index].hit.ayah) }
-        }
+        if (rows.isNotEmpty()) item { ResultCount(shown, rows.size) }
+        items(rows) { row -> ResultRow(row) { onOpen(row.page, row.hit.ayah) } }
     }
 }
 
-/** How many ayahs matched, and a line saying so when they are close matches only. */
 @Composable
-private fun ResultCount(count: Int, isCloseMatch: Boolean) {
-    Text(
-        text = pluralStringResource(R.plurals.search_result_count, count, count),
-        style = AwnTypography.small,
-        color = Awn.field.content,
-        modifier = Modifier.padding(AwnSpacing.screenMargin),
-    )
-    if (isCloseMatch && count > 0) {
-        Text(
-            text = stringResource(R.string.search_close_matches),
-            style = AwnTypography.small,
-            color = Awn.field.content,
-            modifier =
-                Modifier.padding(horizontal = AwnSpacing.screenMargin, vertical = AwnSpacing.small),
+private fun PlaceRow(place: SearchPlace, onClick: () -> Unit) {
+    val pageLabel = stringResource(R.string.index_page, pageNumber(place.page))
+    val ayah = place.ayah
+    if (ayah == null) {
+        AwnListRow(title = pageLabel, detail = place.surahName, onClick = onClick)
+    } else {
+        AwnListRow(
+            title = ayahReference(place.surahName, ayah),
+            end = pageLabel,
+            onClick = onClick,
         )
     }
 }
+
+/** How many ayahs matched, or that they are close matches only, and how many are listed. */
+@Composable
+private fun ResultCount(shown: SearchUiState, shownRowCount: Int) {
+    AwnListBand(
+        title =
+            if (shown.isCloseMatch) {
+                stringResource(R.string.search_close_matches)
+            } else {
+                pluralStringResource(
+                    R.plurals.search_result_count,
+                    shown.matchCount,
+                    shown.matchCount,
+                )
+            },
+        end =
+            if (shown.matchCount > shownRowCount) {
+                stringResource(R.string.search_showing_first, shownRowCount)
+            } else {
+                null
+            },
+    )
+}
+
+@Composable
+private fun ayahReference(surahName: String, ayah: AyahRef): String =
+    stringResource(R.string.index_ayah_reference, surahName, ayah.surah, ayah.ayah)
 
 @Composable
 private fun SearchBar(
     query: String,
     onQueryChange: (String) -> Unit,
     onBack: () -> Unit,
-    onVoice: () -> Unit,
 ) {
     val field = Awn.field
     val focusRequester = remember { FocusRequester() }
@@ -174,7 +240,7 @@ private fun SearchBar(
     Row(
         modifier =
             Modifier.fillMaxWidth()
-                .background(field.barBackground)
+                .hairlineBottom(field.hairline)
                 .windowInsetsPadding(WindowInsets.statusBars)
                 .heightIn(min = AwnSpacing.topBarHeight),
         verticalAlignment = Alignment.CenterVertically,
@@ -183,15 +249,17 @@ private fun SearchBar(
             icon = UiR.drawable.ic_ui_arrow_back,
             contentDescription = stringResource(R.string.navigate_back),
             onClick = onBack,
-            tint = field.onBar,
         )
         BasicTextField(
             value = query,
             onValueChange = onQueryChange,
             singleLine = true,
             textStyle =
-                AwnTypography.body.copy(color = field.onBar, textDirection = TextDirection.Content),
-            cursorBrush = SolidColor(field.onBar),
+                AwnTypography.body.copy(
+                    color = field.content,
+                    textDirection = TextDirection.Content,
+                ),
+            cursorBrush = SolidColor(field.buttonFill),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             modifier = Modifier.weight(1f).focusRequester(focusRequester),
             decorationBox = { innerTextField ->
@@ -199,7 +267,7 @@ private fun SearchBar(
                     Text(
                         text = stringResource(R.string.search_hint),
                         style = AwnTypography.body,
-                        color = field.onBar.copy(alpha = HINT_ALPHA),
+                        color = field.mutedContent,
                     )
                 }
                 innerTextField()
@@ -210,20 +278,10 @@ private fun SearchBar(
                 icon = UiR.drawable.ic_ui_close,
                 contentDescription = stringResource(R.string.search_clear),
                 onClick = { onQueryChange("") },
-                tint = field.onBar,
-            )
-        } else {
-            AwnIconButton(
-                icon = R.drawable.ic_app_recite_person,
-                contentDescription = stringResource(R.string.search_voice_start),
-                onClick = onVoice,
-                tint = field.onBar,
             )
         }
     }
 }
-
-private const val HINT_ALPHA = 0.6f
 
 @Composable
 internal fun ResultRow(row: SearchRow, onClick: () -> Unit) {
@@ -234,8 +292,22 @@ internal fun ResultRow(row: SearchRow, onClick: () -> Unit) {
             Modifier.fillMaxWidth()
                 .heightIn(min = AwnSpacing.huge)
                 .clickable(role = Role.Button, onClick = onClick)
-                .padding(horizontal = AwnSpacing.screenMargin, vertical = AwnSpacing.small),
+                .hairlineBottom(field.hairline)
+                .padding(horizontal = AwnSpacing.screenMargin, vertical = AwnSpacing.medium),
     ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(AwnSpacing.medium)) {
+            Text(
+                text = ayahReference(row.surahName, row.hit.ayah),
+                style = AwnTypography.small,
+                color = field.mutedContent,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = pageNumber(row.page),
+                style = AwnTypography.small,
+                color = field.mutedContent,
+            )
+        }
         MatchHighlightedText(
             text = row.hit.text,
             matches = row.hit.matches,
@@ -249,18 +321,6 @@ internal fun ResultRow(row: SearchRow, onClick: () -> Unit) {
                 },
             color = field.content,
             maxLines = MAX_RESULT_LINES,
-        )
-        Text(
-            text =
-                stringResource(
-                    R.string.search_result_reference,
-                    row.surahName,
-                    row.hit.ayah.surah,
-                    row.hit.ayah.ayah,
-                    row.page,
-                ),
-            style = AwnTypography.searchResultReference,
-            color = field.buttonFill,
         )
     }
 }
