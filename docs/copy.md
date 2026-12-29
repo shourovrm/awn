@@ -21,12 +21,11 @@ Use these words for these things, and no other word for the same thing.
 | review | the list of words to look at after reciting |
 | day colours, night colours | the two colour choices; never "theme" except "phone theme" |
 | space used | storage taken by downloads |
-| Continue reading | the slim card that opens the page read last ("Start reading" before anything was read) |
-| Today | the load of the Hifz and Learn tiles on the Quran tab; never a backlog |
-| Show | the choice of list on the Quran tab: Surahs, Juz, Pages |
-| Go to page | opens a page by number, on the Quran tab and in the Quran screen menu |
+| Continue reading | the block at the top of the Quran tab that opens the page read last ("Start reading" before anything was read) |
+| Surahs, Juz, Topics, Saved | the tabs of the Quran tab |
+| Go to page | opens a page by number, in the More sheet of the Quran screen |
 | Hifz | the memorising tab; a word of its own, not translated into "memorise" |
-| surah row | meaning, Makki or Madani, ayah count joined by " · ": "Abraham · Makki · 52 ayahs"; "read last" is added on the surah read last |
+| surah row | the name; its meaning under it only when the user turned it on |
 
 ## Rules
 1. A label is a noun phrase of at most three words, never a question. "Volume keys turn pages" is the one four-word exception, because no shorter form says what the switch does.

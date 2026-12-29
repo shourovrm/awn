@@ -23,6 +23,8 @@ The top bar has one view button that cycles three views of the same page; the ch
 ### Top bar
 Left: index button (opens the index). Title: surah name, and "Page 50 · Juz 3" under it. Right: view button, day/night button, text-size button, overflow. The day/night button switches between the day colour mode and the night colour mode chosen in Settings. The text-size button opens a small popup with minus and plus (Arabic and translation size together, 8 steps from 0.85 to 1.6 of the base size). Overflow: Search, Go to page, Bookmark this page, Learn, Settings.
 
+> Changed in the clean-up of 2026-12: one ayah sheet replaces the floating bar and the ayah panel, a More sheet replaces the bar's menus, and the play options open from the audio bar. `docs/design-system.md` describes the screens as they are now; the behaviour below still holds where it does not disagree.
+
 ### Ayah selection
 A long press (500 ms) on any word of an ayah selects the ayah: its line fragments get the selection fill, and a floating bar appears above it with icon buttons in this order: play from here, recite from here, bookmark, translation, copy, share. Translation opens the ayah panel. Copy puts "Arabic text — translation (2:255)" on the clipboard. Share opens the Android share sheet with the same text.
 

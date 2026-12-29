@@ -252,3 +252,10 @@
 2026-11-10 | Word roots come from QUL as their own download | not in the APK, so withdrawing them leaves word progress alone (data.md)
 2026-11-10 | Grammar is one 18-lesson course in fixed order; old basics and grammar archived (learn.md) | each lesson waits for the one before and a met word
 2026-11-10 | Bangla tafsir built from QuranEnc, repaired by build_tafsir_pack rules | QUL text kept old-font symbols; the build stops if one survives (data.md)
+2026-12-29 | Home is one list with four tabs; the Hifz and Words shortcuts, Arabic surah names and the juz rail are gone | user: "too many things in one" (design-system.md)
+2026-12-29 | Bars take the page colour with a hairline; one accent per mode | user approved the clean mocks (design-system.md)
+2026-12-29 | Reader: one More sheet, one ayah sheet; night mode is two taps | user approved (read.md)
+2026-12-29 | Playing bar holds playback only; the repeats, the speed and the reciter moved to the play options | user approved (player.md)
+2026-12-29 | A number typed in search shows the page and ayah, not text matches | it replaces Go to page on the Quran tab
+2026-12-29 | Duas: filters are tabs, one dua fills the page, Listen and Recite open on tap | user approved (duas.md)
+2026-12-29 | Settings: names and values only; text sizes are set only in the reader | the result shows there (design-system.md)
