@@ -15,7 +15,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -53,7 +52,13 @@ internal fun ListenAyahText(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = partText(shown, state.part, recitedWord, field.buttonFill),
+            text =
+                partText(
+                    shown,
+                    state.part,
+                    recitedWord,
+                    SpanStyle(color = field.buttonFill, background = field.playingWordFill),
+                ),
             style =
                 AwnTypography.listenAyah.copy(
                     fontSize = AwnTypography.listenAyah.fontSize * arabicScale,
@@ -78,18 +83,18 @@ internal fun ListenAyahText(
     }
 }
 
-/** The words of [part] with [recitedWord], counted from 1 in the whole ayah, in [colour]. */
+/** The words of [part] with [recitedWord], counted from 1 in the whole ayah, in [recitedStyle]. */
 private fun partText(
     shown: ListenAyah,
     part: Int,
     recitedWord: Int?,
-    colour: Color,
+    recitedStyle: SpanStyle,
 ): AnnotatedString = buildAnnotatedString {
     val wordIndices = shown.parts[part]
     for (index in wordIndices) {
         if (index > wordIndices.first) append(' ')
         if (index + 1 == recitedWord) {
-            withStyle(SpanStyle(color = colour)) { append(shown.words[index]) }
+            withStyle(recitedStyle) { append(shown.words[index]) }
         } else {
             append(shown.words[index])
         }

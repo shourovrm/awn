@@ -97,20 +97,31 @@ class ListenModeViewModelTest {
         assertEquals(emptyList<String>(), state.shown?.translations)
     }
 
-    @Test
-    fun colouringTheRecitedWordDownloadsTheWordTimings() {
+    private fun viewModelWithTimings(isMetered: Boolean): ListenModeViewModel {
         val reciters = FakeReciterRepository()
         reciters.reciterList +=
             Reciter("alafasy", "Alafasy", "", null, wordByWord = true, timingPack = "timings")
         fixture.packs.catalogueItems +=
             fakeCatalogueItem("timings", group = CatalogueGroup.WordAudio, language = null)
-        val model =
-            ListenModeViewModel(
-                fixture.dependencies.copy(
-                    reciters = reciters,
-                    selectedReciterId = flowOf("alafasy"),
-                ),
-            )
+        return ListenModeViewModel(
+            fixture.dependencies.copy(
+                reciters = reciters,
+                selectedReciterId = flowOf("alafasy"),
+                isNetworkMetered = { isMetered },
+            ),
+        )
+    }
+
+    @Test
+    fun theWordTimingsDownloadByThemselvesOnAnUnmeteredNetwork() {
+        val model = viewModelWithTimings(isMetered = false)
+
+        assertEquals(true, model.state.value.wordTimings?.item?.isInstalled)
+    }
+
+    @Test
+    fun onAMeteredNetworkTheWordTimingsWaitForTheSwitch() {
+        val model = viewModelWithTimings(isMetered = true)
         assertEquals(false, model.state.value.wordTimings?.item?.isInstalled)
 
         model.colourRecitedWord(true)
