@@ -30,10 +30,19 @@ class StudyQueueTest {
     ) = StudyQueue.next(queue, now, reviewsSinceNewWord, justAnswered)
 
     @Test
-    fun theLessonComesFirst() {
+    fun theLessonComesAfterTheNewWordsItExplains() {
+        val withNewWord = queue(lessonId = "grammar-01", newWords = listOf(1))
+        val wordsDone = queue(lessonId = "grammar-01", reviews = listOf(review(2)))
+
+        assertEquals(QueueItem.NewWord(1), next(withNewWord))
+        assertEquals(QueueItem.Lesson("grammar-01"), next(wordsDone))
+    }
+
+    @Test
+    fun aRepeatingItemWhoseTimeHasComeComesBeforeTheLesson() {
         val queue = queue(lessonId = "grammar-01", repeating = listOf(repeating(1, past)))
 
-        assertEquals(QueueItem.Lesson("grammar-01"), next(queue))
+        assertEquals(repeating(1, past), next(queue))
     }
 
     @Test

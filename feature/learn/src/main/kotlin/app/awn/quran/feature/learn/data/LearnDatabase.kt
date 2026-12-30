@@ -31,6 +31,8 @@ abstract class LearnDatabase : RoomDatabase() {
 
     abstract fun unitProgressDao(): UnitProgressDao
 
+    abstract fun studyRowsDao(): StudyRowsDao
+
     abstract fun studyResetDao(): StudyResetDao
 
     companion object {

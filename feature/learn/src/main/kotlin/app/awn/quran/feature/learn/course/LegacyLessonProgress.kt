@@ -17,6 +17,7 @@ package app.awn.quran.feature.learn.course
  * The four basics lessons and the thirteen older grammar lessons were replaced by the eighteen
  * grammar lessons of 2026-11-10 (content/lessons/archive/README.md). Grammar lessons 10, 11 and 12
  * replace none of them, so they are not in the list below and no older progress marks them done.
+ * The eighteen lessons were split into small rules on 2026-12-30; see [RULES_BY_EARLIER_LESSON].
  */
 object LegacyLessonProgress {
 
@@ -110,12 +111,15 @@ object LegacyLessonProgress {
 
     private val REPLACEMENTS = LETTERS_LESSONS + OTHER_REPLACEMENTS
 
-    /** [doneIds] with the older units they cover, and then the new units those replace. */
+    /**
+     * [doneIds] with the older units they cover, the units those replace, and the grammar rules.
+     */
     fun withCarriedOver(doneIds: Set<String>): Set<String> {
         val olderUnits = doneIds + coveredOlderUnits(doneIds)
         val replacingUnits =
             REPLACEMENTS.filter { olderUnits.containsAll(it.olderUnits) }.map { it.unit }
-        return olderUnits + replacingUnits
+        val units = olderUnits + replacingUnits
+        return units + units.flatMap { RULES_BY_EARLIER_LESSON[it].orEmpty() }
     }
 
     private fun coveredOlderUnits(doneIds: Set<String>): List<String> =

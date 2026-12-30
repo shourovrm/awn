@@ -180,26 +180,48 @@ class CoursePlannerTest {
     }
 
     @Test
+    fun twentyNewWordsADayBringTwoRules() {
+        val twentyWords = choices.copy(newWordsPerDay = 20)
+        val afterOneRule = TodayCounts(newWordsMet = 0, reviewsDone = 0, lessonsDone = 1)
+        val afterTwoRules = TodayCounts(newWordsMet = 0, reviewsDone = 0, lessonsDone = 2)
+
+        assertEquals("grammar-01", queue(snapshotOf(), afterOneRule, twentyWords).lessonId)
+        assertNull(queue(snapshotOf(), afterTwoRules, twentyWords).lessonId)
+    }
+
+    @Test
+    fun todaysNewWordsCountTowardsTheSetsARuleNeeds() {
+        val doneOne = setOf("grammar-01")
+
+        // Rule two comes after three sets, and ten of its words come today.
+        assertNull(queue(snapshotOf(metWords(19), doneLessons = doneOne)).lessonId)
+        assertEquals(
+            "grammar-02",
+            queue(snapshotOf(metWords(20), doneLessons = doneOne)).lessonId,
+        )
+    }
+
+    @Test
     fun grammarLessonOneIsOfferedOnDayOne() {
         assertEquals("grammar-01", queue(snapshotOf()).lessonId)
     }
 
     @Test
-    fun grammarLessonTwoIsNotOfferedBeforeLessonOneEvenWhenItsWordIsMet() {
+    fun grammarLessonTwoIsNotOfferedBeforeLessonOneEvenWhenItsWordsAreMet() {
         val snapshot = snapshotOf(metWords(25))
 
         assertEquals("grammar-01", queue(snapshot).lessonId)
     }
 
     @Test
-    fun grammarLessonTwoIsOfferedOnceLessonOneIsDoneAndItsWordIsMet() {
+    fun grammarLessonTwoIsOfferedOnceLessonOneIsDoneAndItsWordsAreMet() {
         val snapshot = snapshotOf(metWords(25), doneLessons = setOf("grammar-01"))
 
         assertEquals("grammar-02", queue(snapshot).lessonId)
     }
 
     @Test
-    fun grammarLessonTwoWaitsForItsWordAfterLessonOneIsDone() {
+    fun grammarLessonTwoWaitsForItsWordsAfterLessonOneIsDone() {
         val snapshot = snapshotOf(doneLessons = setOf("grammar-01"))
 
         assertNull(queue(snapshot).lessonId)

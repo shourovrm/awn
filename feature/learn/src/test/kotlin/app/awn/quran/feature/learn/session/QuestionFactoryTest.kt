@@ -228,6 +228,19 @@ class QuestionFactoryTest {
         assertEquals(QuestionType.Grammar, question.type)
     }
 
+    @Test
+    fun aGrammarReviewAsksTheCheckOrOneOfThePracticeQuestions() {
+        val lesson = grammarLesson()
+
+        val prompts =
+            (0 until 30).map { seed ->
+                val question = checkNotNull(factory(seed = seed).forGrammarReview(lesson, "en"))
+                (question.prompt as QuestionPrompt.LessonCheck).question
+            }
+
+        assertEquals(setOf("Choose", "Which ending means us?"), prompts.toSet())
+    }
+
     private fun grammarLesson(): CourseLesson {
         val json =
             """
@@ -236,7 +249,9 @@ class QuestionFactoryTest {
             "licence":"x","reviewed":false,"languages":{"en":{"title":"Pronoun endings","screens":[
             {"kind":"check","title":"Check","check":{"question":"Choose","ayah":"2:21",
             "highlight":"2:21:6","options":["them","you, more than one","us","him"],"answer":1}},
-            {"kind":"answer","title":"Answer","blocks":[{"type":"paragraph","text":"It is you."}]}
+            {"kind":"answer","title":"Answer","blocks":[{"type":"paragraph","text":"It is you."}]},
+            {"kind":"practice","title":"Practice","check":{"question":"Which ending means us?",
+            "options":["na","ka"],"answer":0,"explain":"It is na."}}
             ]}}}]}
             """
                 .trimIndent()

@@ -123,6 +123,9 @@ class LearnProgress(
         }
     }
 
+    /** Drops the cards kept for [gradeAyah], so it cannot put one back after all were deleted. */
+    fun forgetAutomaticRatings() = automaticRatings.clear()
+
     /** Ayahs due today or earlier, in reading order. */
     suspend fun dueAyahs(): List<AyahRef> {
         val zone = clock.zone()

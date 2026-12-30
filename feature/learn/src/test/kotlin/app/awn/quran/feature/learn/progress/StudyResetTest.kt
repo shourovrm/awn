@@ -53,8 +53,7 @@ class StudyResetTest {
                 .build()
         settingsScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val file = File.createTempFile("learn_settings", ".preferences_pb").also { it.delete() }
-        settings =
-            LearnSettings(PreferenceDataStoreFactory.create(scope = settingsScope) { file })
+        settings = LearnSettings(PreferenceDataStoreFactory.create(scope = settingsScope) { file })
         reset = StudyReset(database, settings)
         runBlocking { seed() }
     }
@@ -101,7 +100,7 @@ class StudyResetTest {
 
     /** Every row of the tables a reset may touch, so two states can be compared. */
     private suspend fun rows(): Map<String, Set<Any>> {
-        val dao = database.studyResetDao()
+        val dao = database.studyRowsDao()
         return mapOf(
             "lessonsDone" to dao.lessonsDone().toSet(),
             "unitProgress" to dao.unitProgress().toSet(),
@@ -116,14 +115,14 @@ class StudyResetTest {
     }
 
     private suspend fun doneLessons() =
-        database.studyResetDao().lessonsDone().map { it.lessonId }.toSet()
+        database.studyRowsDao().lessonsDone().map { it.lessonId }.toSet()
 
     private suspend fun progressLessons() =
-        database.studyResetDao().unitProgress().map { it.lessonId }.toSet()
+        database.studyRowsDao().unitProgress().map { it.lessonId }.toSet()
 
     private suspend fun lessonSteps() =
         database
-            .studyResetDao()
+            .studyRowsDao()
             .steps()
             .filter { it.itemKind == StepItemKind.LESSON }
             .map { it.item }
@@ -143,8 +142,9 @@ class StudyResetTest {
 
         assertLessonsLeft(LESSON_IDS.toSet() - "letters-01")
         val after = rows()
-        listOf("wordCards", "queuedWords", "grammarCards", "sets", "ayahCards", "events")
-            .forEach { assertEquals(it, before[it], after[it]) }
+        listOf("wordCards", "queuedWords", "grammarCards", "sets", "ayahCards", "events").forEach {
+            assertEquals(it, before[it], after[it])
+        }
     }
 
     @Test
@@ -158,7 +158,7 @@ class StudyResetTest {
         listOf("wordCards", "queuedWords", "grammarCards", "sets").forEach {
             assertEquals(it, emptySet<Any>(), after[it])
         }
-        assertTrue(database.studyResetDao().steps().none { it.itemKind == StepItemKind.WORD })
+        assertTrue(database.studyRowsDao().steps().none { it.itemKind == StepItemKind.WORD })
         assertEquals(before["ayahCards"], after["ayahCards"])
         assertEquals(before["events"], after["events"])
         assertEquals(emptySet<Int>(), settings.celebratedLevels.first())
@@ -186,7 +186,7 @@ class StudyResetTest {
         assertEquals(emptySet<Any>(), after["ayahCards"])
         assertEquals(
             listOf(EventKind.PAGE_OPENED),
-            database.studyResetDao().events().map { it.kind },
+            database.studyRowsDao().events().map { it.kind },
         )
         listOf("lessonsDone", "unitProgress", "steps", "wordCards").forEach {
             assertEquals(it, before[it], after[it])

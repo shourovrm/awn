@@ -322,21 +322,25 @@ class SessionControllerTest {
     fun aLessonWithoutACheckIsFinishedAfterItsLastScreen() = runBlocking {
         val session = todayController()
         session.start()
+        session.knowEveryNewWord()
         assertTrue(session.frame() is SessionFrame.Reading)
 
         session.next()
 
         assertTrue("grammar-01" in repository.snapshot().doneLessonIds)
-        assertTrue(session.frame() is SessionFrame.NewWord)
+        assertTrue(session.frame() is SessionFrame.Finished)
     }
 
     @Test
     fun aLessonWithACheckIsFinishedAndItsGrammarCardIsCreated() = runBlocking {
+        // The rule comes after three sets of words: these two, and the ten words of today.
+        now = now.minus(Duration.ofDays(1))
+        (31..50).forEach { repository.meetAsKnown(it, knownStep(it)) }
+        now = now.plus(Duration.ofDays(1))
         finishLessonOneYesterday()
-        // The grammar lesson waits until the word it brings is met.
-        repository.meet(25)
         val session = todayController()
         session.start()
+        session.knowEveryNewWord()
         assertTrue(session.frame() is SessionFrame.Reading)
         session.next()
 

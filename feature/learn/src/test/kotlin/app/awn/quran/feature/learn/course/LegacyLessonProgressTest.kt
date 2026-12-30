@@ -184,6 +184,36 @@ class LegacyLessonProgressTest {
     }
 
     @Test
+    fun `an earlier grammar lesson finishes the rules made from it`() {
+        val result = LegacyLessonProgress.withCarriedOver(setOf("grammar-14-the-past-tense"))
+
+        assertEquals(
+            setOf(
+                "grammar-14-the-past-tense",
+                "grammar-he-did",
+                "grammar-they-did",
+                "grammar-i-you-we-did",
+            ),
+            result,
+        )
+    }
+
+    @Test
+    fun `the oldest grammar lessons finish the rules too`() {
+        val result = LegacyLessonProgress.withCarriedOver(setOf("grammar-03-pronoun-endings"))
+
+        assertTrue("grammar-his-her-their" in result)
+    }
+
+    @Test
+    fun `a rule that teaches something new is never marked done`() {
+        val result = LegacyLessonProgress.withCarriedOver(RULES_BY_EARLIER_LESSON.keys)
+
+        assertFalse("grammar-was" in result)
+        assertFalse("grammar-done-by-whom" in result)
+    }
+
+    @Test
     fun `the reading direction basics lesson finishes no grammar lesson`() {
         val result = LegacyLessonProgress.withCarriedOver(setOf("basics-01-reading-direction"))
 

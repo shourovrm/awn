@@ -317,26 +317,25 @@ class HifzRepository(
      * Forgets what the user learned: the pages, the saved parts and the mistakes. The plan keeps
      * its method and settings; its next new lesson is at [firstAyah] again and it starts today.
      */
-    suspend fun clearStudy(firstAyah: AyahRef): HifzBackup =
-        database.withTransaction {
-            val backup =
-                HifzBackup(dao.findPlan(), dao.allPages(), dao.allSessions(), dao.mistakesSince(0))
-            dao.deleteAllPages()
-            dao.deleteAllSessions()
-            dao.deleteAllSessionAyahs()
-            dao.deleteAllSessionPages()
-            dao.deleteAllMistakes()
-            backup.plan?.let {
-                dao.upsertPlan(
-                    it.copy(
-                        cursorSurah = firstAyah.surah,
-                        cursorAyah = firstAyah.ayah,
-                        startedOn = today().toEpochDay(),
-                    ),
-                )
-            }
-            backup
+    suspend fun clearStudy(firstAyah: AyahRef): HifzBackup = database.withTransaction {
+        val backup =
+            HifzBackup(dao.findPlan(), dao.allPages(), dao.allSessions(), dao.mistakesSince(0))
+        dao.deleteAllPages()
+        dao.deleteAllSessions()
+        dao.deleteAllSessionAyahs()
+        dao.deleteAllSessionPages()
+        dao.deleteAllMistakes()
+        backup.plan?.let {
+            dao.upsertPlan(
+                it.copy(
+                    cursorSurah = firstAyah.surah,
+                    cursorAyah = firstAyah.ayah,
+                    startedOn = today().toEpochDay(),
+                ),
+            )
         }
+        backup
+    }
 
     /** Puts back what [clearStudy] removed and the plan as it was. */
     suspend fun restoreStudy(backup: HifzBackup) {

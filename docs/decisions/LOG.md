@@ -262,3 +262,8 @@
 2026-12-30 | Reading keeps the Qaida order; its parts are split into short lessons, part 1 into ten | user: time-tested order, short for a phone (learn.md)
 2026-12-30 | Learn home shows one next step; figures, quiz and settings moved to More | user approved the mocks (learn.md)
 2026-12-30 | Words and grammar wait for Reading part 7 when the user chose the letters | whole words are first read there (learn.md)
+2026-12-30 | Grammar is 45 small rules placed after word sets, shown after the day's new words | user: teach it within the words (learn.md)
+2026-12-30 | Three starting answers; "slowly" gets a reading check, "yes" a goal question | user approved the mocks (learn.md)
+2026-12-30 | Start again clears one section or all study, with Undo | user asked for it (learn.md)
+2026-12-30 | Listen mode is a layer over the reader with a plain background, not a tab | user approved the mocks (player.md)
+2026-12-30 | Translator refuses a lesson question whose Bangla answers read the same | he and she are one word in Bangla (learn.md)

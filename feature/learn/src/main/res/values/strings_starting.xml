@@ -10,7 +10,7 @@
   <string name="check_not_yet">Not yet</string>
   <string name="check_result_title">Start with %1$s</string>
   <string name="check_result_first">Start with the first letters.</string>
-  <string name="check_result_known">Parts 1 to %1$d are marked as known.</string>
+  <string name="check_result_known">Marked as known: parts 1 to %1$d.</string>
   <string name="check_from_first_letter">Start from the first letter</string>
 
   <!-- Goal question -->

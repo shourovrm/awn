@@ -94,7 +94,7 @@ class StartingScreensTest {
         tap("Not yet")
 
         composeRule.onNodeWithText("Start with Title of part 8").assertExists()
-        composeRule.onNodeWithText("Parts 1 to 7 are marked as known.").assertExists()
+        composeRule.onNodeWithText("Marked as known: parts 1 to 7.").assertExists()
         tap("Start")
         assertEquals(listOf(8), startedParts)
     }

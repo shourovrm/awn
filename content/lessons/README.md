@@ -13,8 +13,8 @@ content/lessons/<language>/<course>/NN-slug.md
 ```
 
 - `<language>`: `en`, `bn`. A lesson has the same file name and the same `id` in every language.
-- `<course>`: `grammar` (18 lessons in a fixed order: lesson N is due when lesson N-1 is done and a word of its `introduced_by` is met), `letters` (the Reading track: parts 1 to 11 in the order of the Averroes Qaida, each split into short lessons; part 1 is split so far, from the letters to shaddah and ghunnah), `tajweed` (the Tajweed track: the rules of reciting, units 12 to 18).
-- `NN`: the order in the course; in Reading the part, and `NN-NN` the part and the lesson once a part is split. A gap is allowed; the course runs in `order`.
+- `<course>`: `grammar` (45 small rules in eight parts and one fixed order: a rule is due when the rule before it is done and the user has met as many sets of ten words as its `after_set` says), `letters` (the Reading track: parts 1 to 11 in the order of the Averroes Qaida, each split into short lessons; part 1 is split so far, from the letters to shaddah and ghunnah), `tajweed` (the Tajweed track: the rules of reciting, units 12 to 18).
+- `NN`: the order in the course; grammar rules have no number in the file name, and `part` and `order` place them; in Reading the part, and `NN-NN` the part and the lesson once a part is split. A gap is allowed; the course runs in `order`.
 - `archive/<language>/<course>/`: lessons taken out of the app, kept for their text and clip ids. The build does not read them. `archive/README.md` says what each set was and why it left; do not move a file back without reading it.
 
 ## File format
@@ -23,13 +23,13 @@ A file starts with YAML front matter between `---` lines, then the body.
 
 | Key | Meaning |
 |---|---|
-| `id` | the course, a hyphen and the file name without `.md` (`grammar-03-pronoun-endings`), the same in every language |
+| `id` | the course, a hyphen and the file name without `.md` (`letters-03-short-vowels`), the same in every language |
 | `title` | the title on the path and above the first screen |
-| `part` | Reading only: the number of the part of the Qaida the lesson belongs to |
+| `part` | the number of the part the lesson belongs to: a part of the Qaida in Reading, a group of rules in Grammar |
 | `part_title` | the name of a part that has several lessons, the same in each of them; a part of one lesson takes the lesson's title |
 | `order` | the position in the course, or in the part when the lesson has one |
 | `appears_after` | when the lesson comes, in words, for a reviewer |
-| `introduced_by` | grammar lessons only: word keys; the lesson is due once the user has met the base form of any of them |
+| `after_set` | grammar rules only: how many sets of ten words the user has met before the rule comes |
 | `reference` | the source the lesson follows, with a link |
 | `licence` | the licence of the source and of the text |
 | `examples` | every word key (`surah:ayah:word`) and ayah key (`surah:ayah`) the body uses |

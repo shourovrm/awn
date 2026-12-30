@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import app.awn.quran.feature.learn.course.LearnTrack
 import app.awn.quran.feature.learn.course.LearnTracks
 import app.awn.quran.feature.learn.progress.StoredStudy
+import app.awn.quran.feature.learn.progress.StudySection
 import app.awn.quran.feature.learn.progress.UndoStudyReset
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.flowOf
@@ -41,6 +42,9 @@ internal fun StartAgainRoute(context: CourseScreenContext, modifier: Modifier) {
         onStartAgain = { section ->
             // Leaving the page must not stop a reset half way.
             val handle = withContext(NonCancellable) { studyReset.clear(section, hifz) }
+            if (StudySection.Hifz in section.parts) {
+                context.services.progress.forgetAutomaticRatings()
+            }
             changes++
             UndoStudyReset {
                 withContext(NonCancellable) { handle.undo() }

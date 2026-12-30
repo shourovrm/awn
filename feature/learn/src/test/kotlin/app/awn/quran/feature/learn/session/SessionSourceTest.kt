@@ -70,7 +70,7 @@ class SessionSourceTest {
             millis = 0,
         )
 
-    /** The first grammar lesson is done today, so no lesson comes first and new words may come. */
+    /** The first grammar lesson is done today, so today has no lesson, only words. */
     private suspend fun finishLessonOneToday() {
         repository.finishLesson("grammar-01", lessonStep("grammar-01"))
     }

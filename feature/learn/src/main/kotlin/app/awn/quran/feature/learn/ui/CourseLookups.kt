@@ -79,8 +79,7 @@ private fun tracksInOrder(choices: CourseChoices): List<LearnTrack> =
             listOf(LearnTrack.Reading, LearnTrack.Words, LearnTrack.Grammar, LearnTrack.Tajweed)
         choices.goal == StudyGoal.Tajweed ->
             listOf(LearnTrack.Tajweed, LearnTrack.Words, LearnTrack.Reading, LearnTrack.Grammar)
-        else ->
-            listOf(LearnTrack.Words, LearnTrack.Tajweed, LearnTrack.Reading, LearnTrack.Grammar)
+        else -> listOf(LearnTrack.Words, LearnTrack.Tajweed, LearnTrack.Reading, LearnTrack.Grammar)
     }
 
 /** The track whose next lesson opens the home page; null when today's words do. */

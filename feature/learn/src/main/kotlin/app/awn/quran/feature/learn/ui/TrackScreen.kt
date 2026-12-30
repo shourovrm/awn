@@ -16,9 +16,9 @@ import app.awn.quran.feature.learn.course.TrackSummary
 import app.awn.quran.feature.learn.course.TrackUnit
 
 /**
- * The numbered units of Reading or Tajweed. Any unit can be opened, done or not, so a user
- * can go back over one. A track that is best started later says so in the line under the bar, but
- * its units still open: rows that look like the others and do nothing read as a broken page.
+ * The numbered units of Reading or Tajweed. Any unit can be opened, done or not, so a user can go
+ * back over one. A track that is best started later says so in the line under the bar, but its
+ * units still open: rows that look like the others and do nothing read as a broken page.
  */
 @Composable
 internal fun TrackScreen(

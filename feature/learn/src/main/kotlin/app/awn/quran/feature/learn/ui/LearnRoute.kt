@@ -120,16 +120,17 @@ private val SIMPLE_ROUTES: Map<String, LearnRoute> =
 internal fun encodeLearnRoute(route: LearnRoute): String =
     when (route) {
         is LearnRoute.Session -> "hub"
-        is LearnRoute.WordPage -> encodeWordPage(route)
-        is LearnRoute.WordAyahs ->
-            listOf("word_ayahs", route.rank, encodeLearnRoute(route.from))
-                .joinToString(ROUTE_SEPARATOR)
-        is LearnRoute.RootPage -> encodeRootPage(route)
+        is LearnRoute.WordPage -> encodeWithReturn(route.from, "word_page", route.rank)
+        is LearnRoute.WordAyahs -> encodeWithReturn(route.from, "word_ayahs", route.rank)
+        is LearnRoute.RootPage ->
+            with(route.root) {
+                encodeWithReturn(route.from, "root_page", id, quranWordCount, letters)
+            }
         is LearnRoute.SetPage -> listOf("set_page", route.number).joinToString(ROUTE_SEPARATOR)
         is LearnRoute.PageWords -> listOf("page_words", route.page).joinToString(ROUTE_SEPARATOR)
         is LearnRoute.Track -> listOf("track", route.track.name).joinToString(ROUTE_SEPARATOR)
         is LearnRoute.CourseUnit -> encodeUnit(route)
-        is LearnRoute.GrammarRule -> encodeGrammarRule(route)
+        is LearnRoute.GrammarRule -> encodeWithReturn(route.from, "grammar_rule", route.id)
         else -> SIMPLE_ROUTES.entries.first { it.value == route }.key
     }
 
@@ -152,6 +153,13 @@ private fun decodeRouteWithValues(parts: List<String>): LearnRoute? =
         else -> null
     }
 
+/**
+ * The parts of a route, then the screen Back returns to when it has one. That screen is the rest of
+ * the text, which the split with a limit keeps whole.
+ */
+private fun encodeWithReturn(from: LearnRoute?, vararg parts: Any): String =
+    (parts.toList() + listOfNotNull(from?.let(::encodeLearnRoute))).joinToString(ROUTE_SEPARATOR)
+
 private fun encodeUnit(route: LearnRoute.CourseUnit): String {
     val name = if (route.isOpenedFromWords) "unit_from_words" else "unit"
     return listOf(name, route.track?.name ?: NO_TRACK, route.id).joinToString(ROUTE_SEPARATOR)
@@ -165,24 +173,10 @@ private fun decodeUnit(parts: List<String>, isOpenedFromWords: Boolean): LearnRo
     else LearnRoute.CourseUnit(unitId, track, isOpenedFromWords)
 }
 
-private fun encodeGrammarRule(route: LearnRoute.GrammarRule): String {
-    val parts = mutableListOf("grammar_rule", route.id)
-    route.from?.let { parts += encodeLearnRoute(it) }
-    return parts.joinToString(ROUTE_SEPARATOR)
-}
-
 private fun decodeGrammarRule(parts: List<String>): LearnRoute? =
     parts.getOrNull(1)?.let { id ->
         LearnRoute.GrammarRule(id, parts.getOrNull(2)?.let(::decodeLearnRoute))
     }
-
-// The screen Back returns to is saved as the rest of the text after the rank, which the split with
-// a limit of three keeps whole.
-private fun encodeWordPage(route: LearnRoute.WordPage): String {
-    val parts = mutableListOf("word_page", route.rank.toString())
-    route.from?.let { parts += encodeLearnRoute(it) }
-    return parts.joinToString(ROUTE_SEPARATOR)
-}
 
 private fun decodeWordPage(parts: List<String>): LearnRoute? {
     val rank = parts.getOrNull(1)?.toIntOrNull() ?: return null
@@ -191,14 +185,6 @@ private fun decodeWordPage(parts: List<String>): LearnRoute? {
 
 // The root's id, count and letters come first; the screen Back returns to is the rest of the text,
 // which the second split keeps whole. The letters hold no separator.
-private fun encodeRootPage(route: LearnRoute.RootPage): String {
-    val root = route.root
-    val parts =
-        mutableListOf("root_page", root.id.toString(), root.quranWordCount.toString(), root.letters)
-    route.from?.let { parts += encodeLearnRoute(it) }
-    return parts.joinToString(ROUTE_SEPARATOR)
-}
-
 private fun decodeRootPage(parts: List<String>): LearnRoute? {
     val id = parts.getOrNull(1)?.toIntOrNull()
     val fields = parts.getOrNull(2)?.split(ROUTE_SEPARATOR, limit = 3).orEmpty()

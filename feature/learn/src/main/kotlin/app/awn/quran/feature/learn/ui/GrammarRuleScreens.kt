@@ -26,10 +26,6 @@ import app.awn.quran.feature.learn.R
 import app.awn.quran.feature.learn.course.LearnTrack
 import app.awn.quran.feature.learn.course.LessonText
 import app.awn.quran.feature.learn.course.PathState
-import app.awn.quran.feature.learn.course.TrackUnit
-
-/** A rule of the list; [afterSet] is the number of word sets met before it comes. */
-internal data class GrammarRuleEntry(val unit: TrackUnit, val afterSet: Int?)
 
 /** The rules under the names of their parts. Every rule opens, done or not. */
 @Composable
@@ -66,8 +62,7 @@ internal fun GrammarRulesScreen(
 @Composable
 private fun RuleRow(rule: GrammarRuleEntry, onClick: () -> Unit) {
     SettingsLinkRow(
-        label =
-            stringResource(R.string.unit_numbered_title, rule.unit.number, rule.unit.title),
+        label = stringResource(R.string.unit_numbered_title, rule.unit.number, rule.unit.title),
         onClick = onClick,
         trailing = { RuleState(rule) },
     )

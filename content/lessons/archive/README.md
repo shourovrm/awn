@@ -62,3 +62,18 @@ Which new lesson covers each old one:
 `LegacyLessonProgress` maps the old ids to the new lessons that cover them: a new lesson counts as
 done when every old lesson it covers was done, and new 10, 11 and 12 are never marked done from old
 progress. The grammar cards of the old lessons stop coming up, because their lessons are gone.
+
+## The eighteen grammar lessons (`en/grammar-18-lessons`, `bn/grammar-18-lessons`)
+
+One grammar course of 18 longer lessons, written on 2026-11-10, each placed after a word that brought
+its subject.
+
+Decision (maintainer, 2026-12-30): grammar is taught within the words, so the lessons were split into
+45 small rules, each placed after a set of ten words. Nothing taught was left out. Four statements
+were corrected on the way: a double vowel does not always mean "a" (names carry it too), li with al
+is not always written as in li-llāhi, maʿa is a naming word and not a ḥarf jarr, and "when" is asked
+with "how" and "where".
+
+Which rules cover each lesson is listed in `GrammarRuleSources.kt`, which also carries the progress
+over. Six rules are new and replace no lesson: does not; one word, three endings; who the action
+falls on; was; what, and that which; done, without saying by whom.

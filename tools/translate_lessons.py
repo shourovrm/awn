@@ -26,7 +26,7 @@ LESSONS = Path(__file__).resolve().parent.parent / "content/lessons"
 TRANSLATION_KEYS = ("translated_from", "source_version", "translation_reviewed_by")
 # Keys whose whole value must be the same in both languages.
 FIXED_KEYS = {
-    "id", "part", "order", "reference", "licence", "examples", "reviewed_by", "version",
+    "id", "part", "order", "after_set", "reference", "licence", "examples", "reviewed_by", "version",
     "answer", "clip", "mouth", "highlight", "ayah",
 }
 TOKEN = re.compile(r"\[\[[^\]]*\]\]|\{\{[^}]*\}\}|qaida-\d+/\d+|[؀-ۿ]+")
@@ -38,7 +38,9 @@ FIXED_TERMS = """
 সুকুন, তানবীন, তাশদীদ (shaddah), মাদ্দ (madd), লীন (leen), গুন্নাহ, কলকলা, মাখরাজ, হামযা,
 মোটা (heavy letter or sound), চিকন (light letter or sound), হ্রস্ব স্বর (short vowel),
 দীর্ঘ স্বর (long vowel), শব্দ (word), আয়াত (ayah), সূরা (surah), আভেরোস কায়দা (Averroes Qaida),
-ট্যাপ করুন (tap, as the app's buttons say), পড়ার অংশ (Reading part).
+ট্যাপ করুন (tap, as the app's buttons say), পড়ার অংশ (Reading part),
+নামবাচক শব্দ (naming word), কাজের শব্দ (doing word), ছোট শব্দ (small word), গুণবাচক শব্দ (describing word),
+তানবীন (double vowel), বিচারের দিন (the Day of Judgment), গোল তা (round t), শেষের অংশ (ending), পুরুষবাচক (masculine), স্ত্রীবাচক (feminine).
 """.strip()
 
 STYLE = """
@@ -63,7 +65,7 @@ files match line for line. On every line keep these unchanged: the `---` rules; 
 markers with their kind and number (`## Screen 3:`, `## Grid:`, `## Check:`, `## Answer:`,
 `## Practice:`, `## Quiz:`, `### Pick` and the other quiz kinds); every key name and its colon;
 every `[[...]]` and `{{...}}` token; every clip id such as `qaida-04/079`; every `answer:` value;
-the count and order of the `- ` option lines; and the values of id, part, order, reference, licence,
+the count and order of the `- ` option lines; and the values of id, part, order, after_set, reference, licence,
 examples, reviewed_by, version, mouth, highlight, ayah, clip. Translate the heading titles, the
 `title:`, `part_title:` and `appears_after:` values and all prose, question, option, explain, tip and label text.
 In the front matter, add these three lines right after `order:`: `translated_from: en`,
@@ -72,6 +74,13 @@ Grid cells are `- <Arabic> | <transliteration> | <clip id>`: keep the Arabic and
 write the transliteration as the syllable in Bangla script, spelling each letter as the letter-name
 list below does (so ثَ is ছা, حَ is হ়া, صَ is স্বা, قَ is ক্বা); a label such as `fā · start`
 becomes `ফা · শুরু`.
+A line `- {{key}} | caption` under `words:` starts with how the word sounds and then says what it means:
+write the sound in Bangla script and keep both parts. No Latin letters stay in the Bangla text, so qāla
+in a sentence becomes ক্বালা too. An English word in quotation marks, such as “is” or “the”, is a
+meaning: write the Bangla for that meaning (হয়; নির্দিষ্ট করে বোঝানো), never its English sound.
+Bangla has one word for he and she. Where the lesson tells the two apart, in headings, captions,
+questions and options alike, write সে (পুরুষ) and সে (নারী), তার (পুরুষ) and তার (নারী). The options of
+one question never read the same.
 Letter names are spelled exactly as in the letter-name list below, in every sentence.
 """.strip()
 
@@ -129,6 +138,22 @@ def tokens(text):
     return sorted(TOKEN.findall(text))
 
 
+def repeated_options(bangla):
+    """Questions with two options that read the same, as short messages."""
+    problems = []
+    question = ""
+    options = []
+    for line in bangla.splitlines():
+        if line.startswith("question:"):
+            question = line
+            options = []
+        elif line.startswith("- "):
+            options.append(line)
+        elif line.startswith("answer:") and len(set(options)) < len(options):
+            problems.append(f"two options read the same under '{question}'")
+    return problems
+
+
 def structure_problems(english, bangla):
     """Lines where the Bangla structure departs from the English, as short messages."""
     source = skeleton(english)
@@ -142,7 +167,7 @@ def structure_problems(english, bangla):
             break
     if len(source) != len(result):
         problems.append(f"{len(source)} structural lines in English, {len(result)} in Bangla")
-    return problems
+    return problems + repeated_options(bangla)
 
 
 def ask(key, system, user):

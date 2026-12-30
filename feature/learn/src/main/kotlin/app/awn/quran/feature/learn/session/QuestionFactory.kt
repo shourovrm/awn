@@ -47,7 +47,7 @@ class QuestionFactory(
     /** The check of grammar lesson [lesson] as a question, or null when the lesson has no check. */
     fun forGrammar(lesson: CourseLesson, languageCode: String): Question? {
         val text = lesson.text(languageCode)
-        return text.check?.let { grammarQuestion(lesson, it, text.answerBlocks) }
+        return text.check?.let { grammarQuestion(lesson, it, text.answerBlocks, random) }
     }
 
     /**
@@ -59,24 +59,7 @@ class QuestionFactory(
         val check = (listOf(null) + practice).random(random)
         if (check == null) return forGrammar(lesson, languageCode)
         val explanation = listOfNotNull(check.explanation?.let { LessonBlock.Paragraph(it) })
-        return grammarQuestion(lesson, check, explanation)
-    }
-
-    private fun grammarQuestion(
-        lesson: CourseLesson,
-        check: LessonCheck,
-        explanation: List<LessonBlock>,
-    ): Question {
-        val order = check.options.indices.shuffled(random)
-        return Question(
-            type = QuestionType.Grammar,
-            subject = ItemRef.Grammar(lesson.id),
-            prompt = QuestionPrompt.LessonCheck(check.question, check.ayah, check.highlight),
-            options = order.map { check.options[it] },
-            correctIndex = order.indexOf(check.correctIndex),
-            answerWord = null,
-            explanation = explanation,
-        )
+        return grammarQuestion(lesson, check, explanation, random)
     }
 
     private fun questionOf(
@@ -145,8 +128,6 @@ class QuestionFactory(
         return types
     }
 
-    private fun wordMarkup(key: WordKey): String = "{{$key}}"
-
     companion object {
         /** Three wrong answers and the right one. */
         const val DISTRACTOR_COUNT = 3
@@ -161,3 +142,23 @@ class QuestionFactory(
         const val REVIEW_AYAH_WORDS = 12
     }
 }
+
+private fun grammarQuestion(
+    lesson: CourseLesson,
+    check: LessonCheck,
+    explanation: List<LessonBlock>,
+    random: Random,
+): Question {
+    val order = check.options.indices.shuffled(random)
+    return Question(
+        type = QuestionType.Grammar,
+        subject = ItemRef.Grammar(lesson.id),
+        prompt = QuestionPrompt.LessonCheck(check.question, check.ayah, check.highlight),
+        options = order.map { check.options[it] },
+        correctIndex = order.indexOf(check.correctIndex),
+        answerWord = null,
+        explanation = explanation,
+    )
+}
+
+private fun wordMarkup(key: WordKey): String = "{{$key}}"

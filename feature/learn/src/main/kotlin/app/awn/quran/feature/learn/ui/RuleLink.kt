@@ -13,14 +13,13 @@ internal fun rulesShowingWord(
     lessons: List<CourseLesson>,
     languageCode: String,
     frequency: WordFrequency,
-): List<CourseLesson> =
-    lessons.filter { lesson ->
-        lesson
-            .text(languageCode)
-            .readingScreens
-            .flatMap { it.blocks }
-            .filterIsInstance<LessonBlock.Words>()
-            .flatMap { it.items }
-            .flatMap { it.keys }
-            .any { frequency.rankOf(it) == rank }
-    }
+): List<CourseLesson> = lessons.filter { lesson ->
+    lesson
+        .text(languageCode)
+        .readingScreens
+        .flatMap { it.blocks }
+        .filterIsInstance<LessonBlock.Words>()
+        .flatMap { it.items }
+        .flatMap { it.keys }
+        .any { frequency.rankOf(it) == rank }
+}

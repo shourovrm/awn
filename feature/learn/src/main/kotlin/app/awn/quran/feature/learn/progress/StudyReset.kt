@@ -49,22 +49,23 @@ data class StoredStudy(val sections: Set<StudySection>, val revisionAyahs: Int)
 /** Starts a part of the study again by deleting its rows, and keeps them until the undo ends. */
 class StudyReset(private val database: LearnDatabase, private val settings: LearnSettings) {
 
+    private val studyRows = database.studyRowsDao()
     private val dao = database.studyResetDao()
 
-    suspend fun stored(): StoredStudy =
-        database.withTransaction {
-            val rows = StudySection.Everything.parts.associateWith { rowsOf(it) }
-            StoredStudy(
-                sections = rows.filterValues { it.hasStudy }.keys,
-                revisionAyahs = rows.getValue(StudySection.Hifz).ayahCards.size,
-            )
-        }
+    suspend fun stored(): StoredStudy = database.withTransaction {
+        val rows = StudySection.Everything.parts.associateWith { rowsOf(it) }
+        StoredStudy(
+            sections = rows.filterValues { it.hasStudy }.keys,
+            revisionAyahs = rows.getValue(StudySection.Hifz).ayahCards.size,
+        )
+    }
 
     /** Deletes what [section] holds, here and, for Hifz, through [hifz]. */
     suspend fun clear(section: StudySection, hifz: HifzStudy?): UndoStudyReset {
         val parts = section.parts
-        val deleted =
-            database.withTransaction { parts.map { part -> rowsOf(part).also { delete(it) } } }
+        val deleted = database.withTransaction {
+            parts.map { part -> rowsOf(part).also { delete(it) } }
+        }
         val celebratedLevels =
             if (StudySection.WordsAndGrammar in parts) settings.celebratedLevels.first() else null
         if (celebratedLevels != null) settings.setCelebratedLevels(emptySet())
@@ -84,57 +85,48 @@ class StudyReset(private val database: LearnDatabase, private val settings: Lear
             StudySection.Tajweed -> lessonRows { !it.startsWith(LETTERS_PREFIX) && !isGrammar(it) }
             StudySection.Hifz ->
                 StudyRows(
-                    ayahCards = dao.ayahCards(),
-                    events = dao.events().filter { it.kind in HIFZ_EVENT_KINDS },
+                    ayahCards = studyRows.ayahCards(),
+                    events = studyRows.events().filter { it.kind in HIFZ_EVENT_KINDS },
                 )
             StudySection.Everything -> error("Everything is cleared one part at a time.")
         }
 
     private suspend fun lessonRows(isOfSection: (String) -> Boolean): StudyRows =
         StudyRows(
-            lessonsDone = dao.lessonsDone().filter { isOfSection(it.lessonId) },
-            unitProgress = dao.unitProgress().filter { isOfSection(it.lessonId) },
+            lessonsDone = studyRows.lessonsDone().filter { isOfSection(it.lessonId) },
+            unitProgress = studyRows.unitProgress().filter { isOfSection(it.lessonId) },
             steps =
-                dao.steps().filter { it.itemKind == StepItemKind.LESSON && isOfSection(it.item) },
+                studyRows.steps().filter {
+                    it.itemKind == StepItemKind.LESSON && isOfSection(it.item)
+                },
         )
 
     private suspend fun wordsAndGrammarRows(): StudyRows {
         val lessons = lessonRows(::isGrammar)
-        val wordSteps = dao.steps().filter { it.itemKind == StepItemKind.WORD }
+        val wordSteps = studyRows.steps().filter { it.itemKind == StepItemKind.WORD }
         return lessons.copy(
             steps = lessons.steps + wordSteps,
-            wordCards = dao.wordCards(),
-            queuedWords = dao.queuedWords(),
-            grammarCards = dao.grammarCards(),
-            sets = dao.sets(),
+            wordCards = studyRows.wordCards(),
+            queuedWords = studyRows.queuedWords(),
+            grammarCards = studyRows.grammarCards(),
+            sets = studyRows.sets(),
         )
     }
 
-    private fun isGrammar(lessonId: String): Boolean =
-        GRAMMAR_PREFIXES.any { lessonId.startsWith(it) }
+    private fun isGrammar(lessonId: String): Boolean = GRAMMAR_PREFIXES.any {
+        lessonId.startsWith(it)
+    }
 
     private suspend fun delete(rows: StudyRows) {
-        dao.deleteLessonsDone(rows.lessonsDone)
-        dao.deleteUnitProgress(rows.unitProgress)
-        dao.deleteSteps(rows.steps)
-        dao.deleteWordCards(rows.wordCards)
-        dao.deleteQueuedWords(rows.queuedWords)
-        dao.deleteGrammarCards(rows.grammarCards)
-        dao.deleteSets(rows.sets)
-        dao.deleteAyahCards(rows.ayahCards)
-        dao.deleteEvents(rows.events)
+        dao.deleteLessons(rows.lessonsDone, rows.unitProgress, rows.steps)
+        dao.deleteWords(rows.wordCards, rows.queuedWords, rows.grammarCards, rows.sets)
+        dao.deleteAyahs(rows.ayahCards, rows.events)
     }
 
     private suspend fun restore(rows: StudyRows) {
-        dao.insertLessonsDone(rows.lessonsDone)
-        dao.insertUnitProgress(rows.unitProgress)
-        dao.insertSteps(rows.steps)
-        dao.insertWordCards(rows.wordCards)
-        dao.insertQueuedWords(rows.queuedWords)
-        dao.insertGrammarCards(rows.grammarCards)
-        dao.insertSets(rows.sets)
-        dao.insertAyahCards(rows.ayahCards)
-        dao.insertEvents(rows.events)
+        dao.insertLessons(rows.lessonsDone, rows.unitProgress, rows.steps)
+        dao.insertWords(rows.wordCards, rows.queuedWords, rows.grammarCards, rows.sets)
+        dao.insertAyahs(rows.ayahCards, rows.events)
     }
 
     private companion object {
