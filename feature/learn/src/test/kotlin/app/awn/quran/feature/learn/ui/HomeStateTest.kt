@@ -49,14 +49,17 @@ class HomeStateTest {
         )
     }
 
+    private val courseOrder =
+        listOf(LearnTrack.Reading, LearnTrack.Tajweed, LearnTrack.Words, LearnTrack.Grammar)
+
     private fun HubState.trackOrder() = tracks.map { it.track }
 
     @Test
-    fun someoneLearningLettersGetsTheNextReadingLessonAndReadingFirst() {
+    fun someoneLearningLettersGetsTheNextReadingLesson() {
         val state = home(includeLetters = true, goal = StudyGoal.Meaning)
 
         assertEquals("letters-01", state.nextLesson?.unit?.id)
-        assertEquals(LearnTrack.Reading, state.trackOrder().first())
+        assertEquals(courseOrder, state.trackOrder())
     }
 
     @Test
@@ -65,10 +68,7 @@ class HomeStateTest {
 
         assertEquals("tajweed-01", state.nextLesson?.unit?.id)
         assertEquals(1, state.nextLesson?.trackLessonCount)
-        assertEquals(
-            listOf(LearnTrack.Tajweed, LearnTrack.Words, LearnTrack.Reading, LearnTrack.Grammar),
-            state.trackOrder(),
-        )
+        assertEquals(courseOrder, state.trackOrder())
     }
 
     @Test
@@ -76,10 +76,7 @@ class HomeStateTest {
         val state = home(includeLetters = false, goal = StudyGoal.Meaning)
 
         assertNull(state.nextLesson)
-        assertEquals(
-            listOf(LearnTrack.Words, LearnTrack.Tajweed, LearnTrack.Reading, LearnTrack.Grammar),
-            state.trackOrder(),
-        )
+        assertEquals(courseOrder, state.trackOrder())
     }
 
     @Test

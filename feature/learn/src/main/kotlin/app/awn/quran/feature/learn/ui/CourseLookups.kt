@@ -53,7 +53,7 @@ internal suspend fun buildHubState(
             ),
         )
     val input = trackInput(lookups, snapshot, choices)
-    val tracks = tracksInOrder(choices).map { LearnTracks.summary(it, input) }
+    val tracks = COURSE_ORDER.map { LearnTracks.summary(it, input) }
     return HubState(
         queue = queue,
         minutes = minutes,
@@ -72,15 +72,9 @@ internal suspend fun buildHubState(
     )
 }
 
-/** Someone learning to read sees Reading first; someone who reads sees what they chose first. */
-private fun tracksInOrder(choices: CourseChoices): List<LearnTrack> =
-    when {
-        choices.includeLetters ->
-            listOf(LearnTrack.Reading, LearnTrack.Words, LearnTrack.Grammar, LearnTrack.Tajweed)
-        choices.goal == StudyGoal.Tajweed ->
-            listOf(LearnTrack.Tajweed, LearnTrack.Words, LearnTrack.Reading, LearnTrack.Grammar)
-        else -> listOf(LearnTrack.Words, LearnTrack.Tajweed, LearnTrack.Reading, LearnTrack.Grammar)
-    }
+/** The course from first to last: read, recite well, then understand. The same for everyone. */
+private val COURSE_ORDER =
+    listOf(LearnTrack.Reading, LearnTrack.Tajweed, LearnTrack.Words, LearnTrack.Grammar)
 
 /** The track whose next lesson opens the home page; null when today's words do. */
 private fun homeLessonTrack(choices: CourseChoices): LearnTrack? =

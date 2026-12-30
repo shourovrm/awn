@@ -267,3 +267,4 @@
 2026-12-30 | Start again clears one section or all study, with Undo | user asked for it (learn.md)
 2026-12-30 | Listen mode is a layer over the reader with a plain background, not a tab | user approved the mocks (player.md)
 2026-12-30 | Translator refuses a lesson question whose Bangla answers read the same | he and she are one word in Bangla (learn.md)
+2026-12-30 | Course list is Read Arabic, Tajweed, Quran words, Grammar for everyone | user: the right sequence to learn (learn.md)

@@ -19,8 +19,8 @@ import kotlinx.coroutines.flow.first
 /** A part of the user's study that can be started again. */
 enum class StudySection {
     ReadArabic,
-    WordsAndGrammar,
     Tajweed,
+    WordsAndGrammar,
     Hifz,
     Everything;
 
