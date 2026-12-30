@@ -41,6 +41,12 @@ interface HifzDao {
 
     @Query("DELETE FROM session_page") suspend fun deleteAllSessionPages()
 
+    @Query("DELETE FROM session") suspend fun deleteAllSessions()
+
+    @Query("DELETE FROM session_ayah") suspend fun deleteAllSessionAyahs()
+
+    @Query("DELETE FROM mistake") suspend fun deleteAllMistakes()
+
     @Query("UPDATE session SET pages = :pages WHERE id = :sessionId")
     suspend fun updateSessionPages(sessionId: Long, pages: String)
 

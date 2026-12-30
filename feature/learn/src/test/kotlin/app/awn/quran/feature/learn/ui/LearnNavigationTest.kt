@@ -158,6 +158,36 @@ class LearnNavigationTest {
     }
 
     @Test
+    fun startAgainAndAGrammarRuleSurviveSaving() {
+        val routes =
+            listOf(
+                LearnRoute.StartAgain,
+                LearnRoute.GrammarRule("grammar-01-three-kinds-of-words"),
+                LearnRoute.GrammarRule("grammar-02", from = LearnRoute.WordPage(rank = 12)),
+                LearnRoute.GrammarRule(
+                    "grammar-02",
+                    from = LearnRoute.WordPage(12, LearnRoute.SetPage(2)),
+                ),
+            )
+
+        routes.forEach { route ->
+            assertEquals(route, decodeLearnRoute(encodeLearnRoute(route)))
+        }
+    }
+
+    @Test
+    fun backFromAGrammarRuleReturnsToWhereItWasOpened() {
+        val wordPage = LearnRoute.WordPage(rank = 12)
+
+        assertEquals(
+            LearnRoute.Track(LearnTrack.Grammar),
+            learnBackFrom(LearnRoute.GrammarRule("grammar-01")),
+        )
+        assertEquals(wordPage, learnBackFrom(LearnRoute.GrammarRule("grammar-01", wordPage)))
+        assertEquals(LearnRoute.More, learnBackFrom(LearnRoute.StartAgain))
+    }
+
+    @Test
     fun onlyTheHubAndTheFirstOpenScreenAreTabRoots() {
         assertEquals(true, isLearnTabRoot(null))
         assertEquals(true, isLearnTabRoot(LearnRoute.Hub))

@@ -7,7 +7,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.awn.quran.core.data.ScriptId
 import app.awn.quran.feature.hifz.HifzScreenState
+import app.awn.quran.feature.hifz.HifzServices
 import app.awn.quran.feature.hifz.HifzToday
+import app.awn.quran.feature.learn.progress.HifzStudy
+import app.awn.quran.feature.learn.progress.UndoStudyReset
 import app.awn.quran.feature.learn.ui.LearnPageLinks
 import app.awn.quran.feature.read.settings.PageView
 import app.awn.quran.feature.read.settings.ReadSettings
@@ -34,7 +37,9 @@ internal fun rememberLearnPageLinks(
     val script by
         remember(services) { readScriptFlow(services) }
             .collectAsStateWithLifecycle(ReadSettings().script)
+    val hifzStudy = remember(services) { AwnHifzStudy(services.hifz) }
     return LearnPageLinks(
+        hifzStudy = hifzStudy,
         lastReadPage = lastReadPage,
         hifzTodayPage = hifzTodayPageOf(hifzScreenState),
         script = script,
@@ -49,6 +54,19 @@ internal fun rememberLearnPageLinks(
             }
         },
     )
+}
+
+/** The Hifz tab's study, for Learn's "Start again" page. */
+private class AwnHifzStudy(private val hifz: HifzServices) : HifzStudy {
+    override fun knownPages(): Flow<Int> =
+        hifz.repository.observeRecords().map { records ->
+            records.values.count { it.status.isKnown }
+        }
+
+    override suspend fun clear(): UndoStudyReset {
+        val backup = hifz.controller.startAgain()
+        return UndoStudyReset { hifz.controller.restoreStudy(backup) }
+    }
 }
 
 private fun lastReadPageFlow(services: AwnServices): Flow<Int?> =

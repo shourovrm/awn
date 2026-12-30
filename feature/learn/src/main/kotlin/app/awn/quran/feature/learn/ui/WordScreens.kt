@@ -30,6 +30,7 @@ import app.awn.quran.core.data.WordKey
 import app.awn.quran.core.data.WordRoot
 import app.awn.quran.core.ui.components.AwnChoiceRow
 import app.awn.quran.core.ui.components.AwnSearchField
+import app.awn.quran.core.ui.components.SettingsLinkRow
 import app.awn.quran.core.ui.theme.Awn
 import app.awn.quran.core.ui.theme.AwnSpacing
 import app.awn.quran.core.ui.theme.AwnTypography
@@ -209,6 +210,9 @@ internal fun WordPageBody(
     modifier: Modifier = Modifier,
     root: WordRoot? = null,
     onOpenRoot: () -> Unit = {},
+    /** The grammar rules whose lesson shows this word. */
+    rules: List<RuleLink> = emptyList(),
+    onOpenRule: (String) -> Unit = {},
 ) {
     val isMet = details.status != WordStatus.NotMet
     BodyWithButton(
@@ -242,6 +246,12 @@ internal fun WordPageBody(
         )
         InfoLine(stringResource(R.string.word_state), stateText(details))
         root?.let { RootLine(it, onClick = onOpenRoot) }
+        if (rules.isNotEmpty()) {
+            GroupHeading(stringResource(R.string.grammar_rules_with_word))
+            rules.forEach { rule ->
+                SettingsLinkRow(label = rule.title, onClick = { onOpenRule(rule.id) })
+            }
+        }
         details.ayahs.forEach { AyahCard(it.ayah, highlights = it.wordKeys.toSet()) }
     }
 }

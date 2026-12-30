@@ -148,4 +148,9 @@ private fun MoreRows(state: HubState, actions: HubActions) {
         onClick = actions.onChangeChoices,
     )
     SettingsLinkRow(label = stringResource(R.string.course_sources), onClick = actions.onSources)
+    SettingsLinkRow(
+        label = stringResource(R.string.start_again_title),
+        value = stringResource(R.string.start_again_more_detail),
+        onClick = actions.onStartAgain,
+    )
 }

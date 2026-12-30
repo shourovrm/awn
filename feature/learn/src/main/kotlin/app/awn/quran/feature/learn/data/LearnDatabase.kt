@@ -31,6 +31,8 @@ abstract class LearnDatabase : RoomDatabase() {
 
     abstract fun unitProgressDao(): UnitProgressDao
 
+    abstract fun studyResetDao(): StudyResetDao
+
     companion object {
         const val CURRENT_VERSION = 5
         const val FILE_NAME = "learn.db"

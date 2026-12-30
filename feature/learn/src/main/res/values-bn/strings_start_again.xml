@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="start_again_title">আবার শুরু করুন</string>
+  <string name="start_again_more_detail">সব পড়াশোনা, বা তার একটি অংশ</string>
+  <string name="start_again_intro">কোনটি গোড়া থেকে শুরু করবেন, বেছে নিন।</string>
+  <string name="start_again_everything">সবকিছু</string>
+  <string name="start_again_words_and_grammar">শব্দ ও ব্যাকরণ</string>
+  <string name="start_again_hifz">হিফয</string>
+  <string name="start_again_all">আমার সব পড়াশোনা</string>
+  <string name="start_again_all_detail">ওপরের চারটি একসাথে</string>
+  <string name="start_again_not_started">শুরু হয়নি</string>
+  <plurals name="start_again_lessons_done">
+    <item quantity="one">%2$dটির মধ্যে %1$dটি পাঠ শেষ</item>
+    <item quantity="other">%2$dটির মধ্যে %1$dটি পাঠ শেষ</item>
+  </plurals>
+  <plurals name="start_again_word_count">
+    <item quantity="one">%dটি শব্দ</item>
+    <item quantity="other">%dটি শব্দ</item>
+  </plurals>
+  <plurals name="start_again_rule_count">
+    <item quantity="one">%dটি নিয়ম</item>
+    <item quantity="other">%dটি নিয়ম</item>
+  </plurals>
+  <plurals name="start_again_pages_memorised">
+    <item quantity="one">%d পৃষ্ঠা মুখস্থ</item>
+    <item quantity="other">%d পৃষ্ঠা মুখস্থ</item>
+  </plurals>
+  <plurals name="start_again_ayahs_in_revision">
+    <item quantity="one">%dটি আয়াত ঝালাইয়ে</item>
+    <item quantity="other">%dটি আয়াত ঝালাইয়ে</item>
+  </plurals>
+  <string name="start_again_two_figures">%1$s, %2$s</string>
+  <string name="start_again_question">%1$s আবার শুরু করবেন?</string>
+  <string name="start_again_all_question">সব পড়াশোনা আবার শুরু করবেন?</string>
+  <string name="start_again_reading_message">আরবি পড়ার যেসব পাঠ শেষ করেছেন এবং পাঠে কোথায় ছিলেন, আউন তা মুছে ফেলবে। বাকি পড়াশোনা, বুকমার্ক, ডাউনলোড ও সেটিংস থাকবে।</string>
+  <string name="start_again_words_message">আপনার শেখা %1$s ও %2$s, আর সেগুলো কবে ঝালাই করবেন, আউন তা মুছে ফেলবে। বাকি পড়াশোনা, বুকমার্ক, ডাউনলোড ও সেটিংস থাকবে।</string>
+  <string name="start_again_tajweed_message">তাজবীদের যেসব পাঠ শেষ করেছেন এবং পাঠে কোথায় ছিলেন, আউন তা মুছে ফেলবে। বাকি পড়াশোনা, বুকমার্ক, ডাউনলোড ও সেটিংস থাকবে।</string>
+  <string name="start_again_hifz_message">আপনার মুখস্থ করা পৃষ্ঠা, ঝালাই ও ভুলের হিসাব আউন মুছে ফেলবে। বাকি পড়াশোনা, পড়ার ইতিহাস, বুকমার্ক, ডাউনলোড ও সেটিংস থাকবে।</string>
+  <string name="start_again_all_message">আপনি যা শিখেছেন ও মুখস্থ করেছেন, আর সেগুলো কবে ঝালাই করবেন, আউন তা সব মুছে ফেলবে। পড়ার ইতিহাস, বুকমার্ক, ডাউনলোড ও সেটিংস থাকবে।</string>
+  <string name="start_again_keep">আমার অগ্রগতি রাখুন</string>
+  <string name="start_again_done">আবার শুরু হয়েছে</string>
+  <string name="start_again_undo">ফিরিয়ে আনুন</string>
+</resources>
