@@ -283,6 +283,17 @@ class WordCourseRepository(
         }
     }
 
+    /**
+     * Marks lessons the user already knows as done. No steps are logged, because a lesson that was
+     * never read would distort the measured pace.
+     */
+    suspend fun markLessonsKnown(lessonIds: List<String>) {
+        val nowMillis = clock.now().toEpochMilli()
+        database.withTransaction {
+            lessonIds.forEach { dao.markLessonDone(LessonDoneEntity(it, nowMillis)) }
+        }
+    }
+
     /** What the database says about today: counted from the start of the study day. */
     suspend fun todayCounts(): TodayCounts {
         val since = studyDayStartMillis()

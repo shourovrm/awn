@@ -44,12 +44,17 @@ internal fun TodayBlock(state: HubState, actions: HubActions) {
             )
             return@Column
         }
+        val words = wordsSummary(state.queue)
         Text(
-            text = planSummary(state.queue),
+            text = words ?: stringResource(R.string.home_one_rule),
             style = AwnTypography.title,
             color = Awn.field.content,
         )
-        MutedLine(minutesText(state.minutes))
+        val time = minutesText(state.minutes)
+        val hasRuleBesideWords = words != null && state.queue.lessonId != null
+        MutedLine(
+            if (hasRuleBesideWords) stringResource(R.string.home_rule_and_minutes, time) else time,
+        )
         AwnButton(
             label = stringResource(R.string.course_start),
             onClick = actions.onStart,
@@ -63,7 +68,7 @@ internal fun TodayBlock(state: HubState, actions: HubActions) {
 }
 
 @Composable
-private fun MeaningsCard(meanings: MeaningsState, onDownload: () -> Unit) {
+internal fun MeaningsCard(meanings: MeaningsState, onDownload: () -> Unit) {
     Column(
         modifier =
             Modifier.fillMaxWidth()

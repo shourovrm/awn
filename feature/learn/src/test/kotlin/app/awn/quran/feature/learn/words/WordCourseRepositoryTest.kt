@@ -73,6 +73,25 @@ class WordCourseRepositoryTest {
     private suspend fun card() = repository.snapshot().wordCards.getValue(rank)
 
     @Test
+    fun lessonsMarkedKnownAreDoneWithoutLoggingAStep() = runBlocking {
+        repository.markLessonsKnown(listOf("letters-02", "letters-03"))
+
+        val done = repository.snapshot().doneLessonIds
+        assertTrue(done.containsAll(listOf("letters-02", "letters-03")))
+        assertTrue(database.wordDao().recentTimings(10).isEmpty())
+    }
+
+    @Test
+    fun markingAKnownLessonAgainChangesNothing() = runBlocking {
+        repository.markLessonsKnown(listOf("letters-02"))
+        val done = repository.snapshot().doneLessonIds
+
+        repository.markLessonsKnown(listOf("letters-02"))
+
+        assertEquals(done, repository.snapshot().doneLessonIds)
+    }
+
+    @Test
     fun aNewWordAnsweredGoodTwiceWithinMinutesEndsInReviewWithALongWait() = runBlocking {
         repository.meet(rank)
         repository.rateWord(rank, FsrsRating.Good, step(StepKind.NewWord))

@@ -101,6 +101,11 @@ class LearnSettings(private val dataStore: DataStore<Preferences>) {
         }
     }
 
+    /** Replaces the seen levels, to clear them and to put them back. */
+    suspend fun setCelebratedLevels(levels: Set<Int>) {
+        dataStore.edit { it[CELEBRATED_LEVELS_KEY] = levels.map(Int::toString).toSet() }
+    }
+
     /** The language of lesson content; follows the app language until the user picks one. */
     val lessonLanguage: Flow<LessonLanguageChoice> =
         dataStore.data.map { LessonLanguageChoice.fromStoredName(it[LESSON_LANGUAGE_KEY]) }

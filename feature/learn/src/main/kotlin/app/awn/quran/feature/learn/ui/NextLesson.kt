@@ -15,11 +15,16 @@ import app.awn.quran.core.ui.theme.Awn
 import app.awn.quran.core.ui.theme.AwnSpacing
 import app.awn.quran.core.ui.theme.AwnTypography
 import app.awn.quran.feature.learn.R
-import app.awn.quran.feature.learn.course.ReadingPart
+import app.awn.quran.feature.learn.course.LearnTrack
 import app.awn.quran.feature.learn.course.TrackUnit
 
-/** The next Reading lesson as the home page offers it. */
-internal data class NextLesson(val unit: TrackUnit, val minutes: Int)
+/** The next lesson of [track] as the home page offers it; [trackLessonCount] is all its lessons. */
+internal data class NextLesson(
+    val track: LearnTrack,
+    val unit: TrackUnit,
+    val trackLessonCount: Int,
+    val minutes: Int,
+)
 
 /** The next lesson: where it is in the course, its title, its letters and the one button. */
 @Composable
@@ -29,7 +34,7 @@ internal fun NextLessonBlock(lesson: NextLesson, isStarted: Boolean, onStart: ()
         modifier = Modifier.fillMaxWidth().padding(top = AwnSpacing.medium),
         verticalArrangement = Arrangement.spacedBy(AwnSpacing.small),
     ) {
-        unit.part?.let { MutedLine(lessonPlace(unit, it)) }
+        MutedLine(lessonPlace(lesson))
         Text(text = unit.title, style = AwnTypography.title, color = Awn.field.content)
         if (unit.letters.isNotEmpty()) {
             ArabicText(
@@ -49,14 +54,24 @@ internal fun NextLessonBlock(lesson: NextLesson, isStarted: Boolean, onStart: ()
     }
 }
 
-/** "The letters, lesson 3 of 10", or "Part 2" for a part of one lesson. */
+/** "The letters, lesson 3 of 10", "Part 2" for a one-lesson part, or "Tajweed, lesson 1 of 7". */
 @Composable
-private fun lessonPlace(unit: TrackUnit, part: ReadingPart): String =
-    if (part.lessonCount > 1) {
-        stringResource(R.string.home_lesson_place, part.title, unit.number, part.lessonCount)
+private fun lessonPlace(lesson: NextLesson): String {
+    val number = lesson.unit.number
+    val part =
+        lesson.unit.part
+            ?: return stringResource(
+                R.string.home_lesson_place,
+                trackName(lesson.track),
+                number,
+                lesson.trackLessonCount,
+            )
+    return if (part.lessonCount > 1) {
+        stringResource(R.string.home_lesson_place, part.title, number, part.lessonCount)
     } else {
         stringResource(R.string.home_part_place, part.number)
     }
+}
 
 /** "About 4 minutes". */
 @Composable

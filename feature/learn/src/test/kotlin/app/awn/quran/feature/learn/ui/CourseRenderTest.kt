@@ -143,7 +143,8 @@ class CourseRenderTest {
         val state =
             hubState(TodayQueue.Empty)
                 .copy(
-                    nextLesson = NextLesson(unit, minutes = 4),
+                    nextLesson =
+                        NextLesson(LearnTrack.Reading, unit, trackLessonCount = 10, minutes = 4),
                     letters = KnownLetters(listOf("ا", "ب", "د", "ذ"), setOf("ا", "ب")),
                 )
         val started = mutableListOf<String>()

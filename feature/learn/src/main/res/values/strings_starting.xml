@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Reading check -->
+  <string name="check_title">A short check</string>
+  <string name="check_letters_question">Do you know these letters?</string>
+  <string name="check_word_question">Read this aloud</string>
+  <string name="check_listen">Then listen. Did you say the same?</string>
+  <string name="check_yes">Yes</string>
+  <string name="check_same">Yes, the same</string>
+  <string name="check_not_yet">Not yet</string>
+  <string name="check_result_title">Start with %1$s</string>
+  <string name="check_result_first">Start with the first letters.</string>
+  <string name="check_result_known">Parts 1 to %1$d are marked as known.</string>
+  <string name="check_from_first_letter">Start from the first letter</string>
+
+  <!-- Goal question -->
+  <string name="goal_title">What do you want first?</string>
+  <string name="goal_meaning">Understand the meaning</string>
+  <string name="goal_meaning_detail">Common words of the Quran, with the grammar that explains them.</string>
+  <string name="goal_tajweed">Recite better</string>
+  <string name="goal_tajweed_detail">The rules of tajweed, one at a time.</string>
+  <string name="goal_other_stays">The other one stays on your Learn page.</string>
+
+  <!-- Home page -->
+  <plurals name="home_words_met">
+    <item quantity="one">%d word met</item>
+    <item quantity="other">%d words met</item>
+  </plurals>
+  <plurals name="home_rules_met">
+    <item quantity="one">%d rule</item>
+    <item quantity="other">%d rules</item>
+  </plurals>
+  <string name="home_words_and_rules">%1$s, %2$s</string>
+  <string name="home_grammar_met">Look up the rules you have met</string>
+  <string name="home_grammar_new">Look up a rule</string>
+  <plurals name="home_revise_more">
+    <item quantity="one">%d to revise</item>
+    <item quantity="other">%d to revise</item>
+  </plurals>
+  <string name="home_one_rule">One small rule</string>
+  <string name="home_rule_and_minutes">And one small rule. %1$s</string>
+</resources>

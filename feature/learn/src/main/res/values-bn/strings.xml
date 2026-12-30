@@ -112,10 +112,10 @@
     <item quantity="other">%dটি শব্দ ঝালাই</item>
   </plurals>
   <plurals name="course_today_new">
-    <item quantity="one">%dটি নতুন</item>
-    <item quantity="other">%dটি নতুন</item>
+    <item quantity="one">%dটি নতুন শব্দ</item>
+    <item quantity="other">%dটি নতুন শব্দ</item>
   </plurals>
-  <string name="course_today_lesson">একটি ছোট পাঠ</string>
+  <string name="course_today_lesson">একটি ছোট নিয়ম</string>
   <string name="course_today_tag">আজ</string>
   <string name="course_folded_sets">সেট %1$d থেকে %2$d</string>
   <string name="course_folded_set">সেট %d</string>
@@ -166,7 +166,9 @@
   <!-- Word course: first open -->
   <string name="first_title">আপনি কি আরবিতে কুরআন পড়তে পারেন?</string>
   <string name="first_letters_yes">হ্যাঁ</string>
-  <string name="first_letters_yes_detail">কুরআনের শব্দ ও তার অর্থ দিয়ে শুরু করুন।</string>
+  <string name="first_letters_yes_detail">এরপর অর্থ না তাজবীদ, বেছে নিন।</string>
+  <string name="first_letters_slowly">ধীরে ধীরে পারি</string>
+  <string name="first_letters_slowly_detail">ছোট একটি যাচাই দিন, জানা অংশ বাদ দিন।</string>
   <string name="first_letters_no">এখনো না</string>
   <string name="first_letters_no_detail">হরফ দিয়ে শুরু করুন। প্রথম পাঠে প্রায় ৪ মিনিট লাগে।</string>
   <string name="first_change_later">পরে শেখা পাতা থেকে এটি বদলানো যাবে।</string>
@@ -330,7 +332,7 @@
   <string name="letters_known">আপনি %2$dটি হরফের মধ্যে %1$dটি চেনেন</string>
   <string name="track_reading">আরবি পড়া</string>
   <string name="track_tajweed">তাজবীদ</string>
-  <string name="track_grammar">ব্যাকরণ</string>
+  <string name="track_grammar">ব্যাকরণের নিয়ম</string>
   <string name="track_words">কুরআনের শব্দ</string>
   <string name="track_opens_after">আরবি পড়ার %d নম্বর অংশের পর শুরু করলে ভালো</string>
   <string name="track_next_unit">পাঠ %1$d / %2$d, %3$s</string>

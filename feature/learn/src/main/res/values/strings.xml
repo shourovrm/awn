@@ -112,10 +112,10 @@
     <item quantity="other">%d words to revise</item>
   </plurals>
   <plurals name="course_today_new">
-    <item quantity="one">%d new</item>
-    <item quantity="other">%d new</item>
+    <item quantity="one">%d new word</item>
+    <item quantity="other">%d new words</item>
   </plurals>
-  <string name="course_today_lesson">one short lesson</string>
+  <string name="course_today_lesson">one small rule</string>
   <string name="course_today_tag">Today</string>
   <string name="course_folded_sets">Sets %1$d to %2$d</string>
   <string name="course_folded_set">Set %d</string>
@@ -166,7 +166,9 @@
   <!-- Word course: first open -->
   <string name="first_title">Can you read the Quran in Arabic?</string>
   <string name="first_letters_yes">Yes</string>
-  <string name="first_letters_yes_detail">Start with the words of the Quran and their meaning.</string>
+  <string name="first_letters_yes_detail">Choose between meaning and tajweed next.</string>
+  <string name="first_letters_slowly">Slowly</string>
+  <string name="first_letters_slowly_detail">Take a short check and skip what you know.</string>
   <string name="first_letters_no">Not yet</string>
   <string name="first_letters_no_detail">Start with the letters. The first lesson takes about 4 minutes.</string>
   <string name="first_change_later">You can change this later under Learn.</string>
@@ -330,7 +332,7 @@
   <string name="letters_known">Letters you know: %1$d of %2$d</string>
   <string name="track_reading">Read Arabic</string>
   <string name="track_tajweed">Tajweed</string>
-  <string name="track_grammar">Grammar</string>
+  <string name="track_grammar">Grammar rules</string>
   <string name="track_words">Quran words</string>
   <string name="track_opens_after">Good to start after part %d of Read Arabic</string>
   <string name="track_next_unit">Lesson %1$d of %2$d, %3$s</string>
