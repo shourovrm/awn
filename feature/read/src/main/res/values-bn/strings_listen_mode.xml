@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="listen_mode">শোনার মোড</string>
-  <string name="listen_mode_detail">অডিওসহ একবারে একটি আয়াত</string>
   <string name="listen_mode_close">বন্ধ করুন</string>
   <string name="listen_mode_show_controls">নিয়ন্ত্রণ দেখান</string>
   <string name="listen_mode_position">%2$d-এর মধ্যে %1$d</string>

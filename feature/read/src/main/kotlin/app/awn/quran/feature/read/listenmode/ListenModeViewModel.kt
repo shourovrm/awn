@@ -6,6 +6,8 @@ import app.awn.quran.core.data.AyahRef
 import app.awn.quran.core.data.Chapter
 import app.awn.quran.core.data.TranslationId
 import app.awn.quran.core.data.TranslationInfo
+import app.awn.quran.core.data.downloads.CatalogueModel
+import app.awn.quran.core.data.downloads.CatalogueRow
 import app.awn.quran.core.ui.text.normalizeFallbackText
 import app.awn.quran.feature.read.ReadDependencies
 import app.awn.quran.feature.read.quran.layerTranslations
@@ -13,6 +15,7 @@ import app.awn.quran.feature.read.settings.ReadSettings
 import app.awn.quran.player.PlaybackState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -43,6 +46,8 @@ internal data class ListenModeState(
     /** The page of [shown] in the reader's print. */
     val page: Int = 1,
     val reciterName: String = "",
+    /** The download with the reciter's word timings; null when the reciter has none. */
+    val wordTimings: CatalogueRow? = null,
     val installedTranslations: List<TranslationInfo> = emptyList(),
     val settings: ReadSettings = ReadSettings(),
 ) {
@@ -60,16 +65,27 @@ internal class ListenModeViewModel(private val dependencies: ReadDependencies) :
     private var chapters: List<Chapter> = emptyList()
     private var reciterNames: Map<String, String> = emptyMap()
 
+    /** The id of each reciter's word timings; a reciter without them is not in the map. */
+    private var timingPacks: Map<String, String> = emptyMap()
+
     /** The reciter and ayah whose words were marked last: this recitation has word timings. */
     private var timedRecitation: Pair<String, AyahRef>? = null
 
     /** One ayah is loaded at a time, so an older load never replaces a newer one. */
     private val loading = Mutex()
 
+    private val catalogue =
+        CatalogueModel(dependencies.packs, dependencies.downloads, viewModelScope)
+
     /** Loads the surah and reciter names, needed before the first ayah is shown. */
     private val names = viewModelScope.launch {
         chapters = dependencies.quranText.chapters()
-        reciterNames = dependencies.reciters?.reciters().orEmpty().associate { it.id to it.name }
+        val reciters = dependencies.reciters?.reciters().orEmpty()
+        reciterNames = reciters.associate { it.id to it.name }
+        for (reciter in reciters) {
+            val pack = reciter.timingPack
+            if (reciter.wordByWord && pack != null) timingPacks += reciter.id to pack
+        }
     }
 
     init {
@@ -79,6 +95,12 @@ internal class ListenModeViewModel(private val dependencies: ReadDependencies) :
                 dependencies.settingsStore.settings.collect { settings ->
                     changeTranslation { it.copy(settings = settings) }
                 }
+            }
+            launch {
+                combine(dependencies.selectedReciterId, catalogue.state) { reciterId, rows ->
+                        timingPacks[reciterId]?.let(rows::rowFor)
+                    }
+                    .collect { row -> mutableState.update { it.copy(wordTimings = row) } }
             }
             dependencies.audioPlayer.state.collect(::onPlayback)
         }
@@ -119,6 +141,13 @@ internal class ListenModeViewModel(private val dependencies: ReadDependencies) :
         viewModelScope.launch { dependencies.settingsStore.update(transform) }
     }
 
+    /** Turns the colour of the recited word on or off; it needs the word timings on the phone. */
+    fun colourRecitedWord(isOn: Boolean) {
+        updateSettings { it.copy(colourRecitedWord = isOn) }
+        val timings = state.value.wordTimings ?: return
+        if (isOn && !timings.item.isInstalled) catalogue.install(timings.item.id)
+    }
+
     /** Makes [change], and loads the ayah again when another translation shows because of it. */
     private suspend fun changeTranslation(change: (ListenModeState) -> ListenModeState) {
         val before = state.value.translation
@@ -131,7 +160,19 @@ internal class ListenModeViewModel(private val dependencies: ReadDependencies) :
         when (playback) {
             is PlaybackState.Playing -> {
                 if (playback.ayah != state.value.shown?.ayah) show(playback.ayah)
-                follow(playback)
+                if (playback.wordPosition != null) {
+                    timedRecitation = playback.reciterId to playback.ayah
+                }
+                val hasWordTimings = timedRecitation == playback.reciterId to playback.ayah
+                mutableState.update {
+                    it.copy(
+                        part = partOf(playback, it, hasWordTimings),
+                        recitedWord = playback.wordPosition,
+                        isPlaying = true,
+                        hasAudio = true,
+                        reciterName = reciterNames[playback.reciterId].orEmpty(),
+                    )
+                }
             }
             is PlaybackState.Paused -> {
                 if (playback.ayah != state.value.shown?.ayah) show(playback.ayah)
@@ -149,22 +190,6 @@ internal class ListenModeViewModel(private val dependencies: ReadDependencies) :
                 mutableState.update {
                     it.copy(isPlaying = false, hasAudio = false, recitedWord = null)
                 }
-        }
-    }
-
-    private fun follow(playback: PlaybackState.Playing) {
-        if (playback.wordPosition != null) {
-            timedRecitation = playback.reciterId to playback.ayah
-        }
-        val hasWordTimings = timedRecitation == playback.reciterId to playback.ayah
-        mutableState.update { state ->
-            state.copy(
-                part = partOf(playback, state, hasWordTimings),
-                recitedWord = playback.wordPosition,
-                isPlaying = true,
-                hasAudio = true,
-                reciterName = reciterNames[playback.reciterId].orEmpty(),
-            )
         }
     }
 

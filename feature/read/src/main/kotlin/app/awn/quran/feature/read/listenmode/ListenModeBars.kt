@@ -105,7 +105,8 @@ internal fun ListenModePlayBar(state: ListenModeState, actions: ListenModePlayAc
     Column(
         Modifier.fillMaxWidth()
             .background(Awn.field.background)
-            .padding(horizontal = AwnSpacing.medium),
+            .padding(horizontal = AwnSpacing.medium)
+            .padding(bottom = AwnSpacing.medium),
     ) {
         if (ayahCount > 1) AyahSlider(ayah, ayahCount, actions.onGoToAyah)
         Row(verticalAlignment = Alignment.CenterVertically) {

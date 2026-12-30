@@ -1,10 +1,15 @@
 package app.awn.quran.feature.read.listenmode
 
 import app.awn.quran.core.data.AyahRef
+import app.awn.quran.core.data.CatalogueGroup
+import app.awn.quran.core.data.Reciter
 import app.awn.quran.core.data.TranslationId
+import app.awn.quran.core.data.fakes.FakeReciterRepository
+import app.awn.quran.core.data.fakes.fakeCatalogueItem
 import app.awn.quran.feature.read.MainDispatcherRule
 import app.awn.quran.feature.read.ReadFixture
 import app.awn.quran.player.PlaybackState
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -90,6 +95,27 @@ class ListenModeViewModelTest {
         viewModel.updateSettings { it.copy(showListenTranslation = false) }
         assertNull(state.translation)
         assertEquals(emptyList<String>(), state.shown?.translations)
+    }
+
+    @Test
+    fun colouringTheRecitedWordDownloadsTheWordTimings() {
+        val reciters = FakeReciterRepository()
+        reciters.reciterList +=
+            Reciter("alafasy", "Alafasy", "", null, wordByWord = true, timingPack = "timings")
+        fixture.packs.catalogueItems +=
+            fakeCatalogueItem("timings", group = CatalogueGroup.WordAudio, language = null)
+        val model =
+            ListenModeViewModel(
+                fixture.dependencies.copy(
+                    reciters = reciters,
+                    selectedReciterId = flowOf("alafasy"),
+                ),
+            )
+        assertEquals(false, model.state.value.wordTimings?.item?.isInstalled)
+
+        model.colourRecitedWord(true)
+
+        assertEquals(true, model.state.value.wordTimings?.item?.isInstalled)
     }
 
     @Test

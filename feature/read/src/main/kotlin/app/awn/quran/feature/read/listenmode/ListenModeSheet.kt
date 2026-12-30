@@ -28,6 +28,7 @@ import app.awn.quran.feature.read.quran.TextSizeRow
 import app.awn.quran.feature.read.quran.layerLabel
 import app.awn.quran.feature.read.settings.TextLayer
 import app.awn.quran.feature.read.settings.TextScale
+import app.awn.quran.feature.read.settings.statusText
 
 /** The choices of listen mode: colours, sizes, translation, and the play options. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -65,13 +66,7 @@ internal fun ListenModeSheet(
             SheetDivider()
             Column(Modifier.padding(horizontal = AwnSpacing.screenMargin)) {
                 TranslationRows(state, viewModel)
-                SettingsSwitchRow(
-                    label = stringResource(R.string.listen_mode_colour_word),
-                    checked = state.settings.colourRecitedWord,
-                    onCheckedChange = { isOn ->
-                        viewModel.updateSettings { it.copy(colourRecitedWord = isOn) }
-                    },
-                )
+                ColourWordRow(state, viewModel::colourRecitedWord)
             }
             if (state.installedTranslations.isEmpty()) {
                 SheetLink(
@@ -102,6 +97,22 @@ private fun LayerSizeRow(
         onStepChange = { newStep ->
             viewModel.updateSettings { it.withStepMoved(layer, newStep - step) }
         },
+    )
+}
+
+/**
+ * Colours the word being recited. The row is missing for a reciter without word timings, and says
+ * how big their download is while they are not on the phone.
+ */
+@Composable
+private fun ColourWordRow(state: ListenModeState, onChange: (Boolean) -> Unit) {
+    val timings = state.wordTimings ?: return
+    val isReady = timings.item.isInstalled
+    SettingsSwitchRow(
+        label = stringResource(R.string.listen_mode_colour_word),
+        checked = state.settings.colourRecitedWord && (isReady || timings.isBusy),
+        onCheckedChange = onChange,
+        hint = if (isReady) null else statusText(timings),
     )
 }
 
