@@ -12,25 +12,24 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import app.awn.quran.core.ui.theme.Awn
 import app.awn.quran.feature.learn.R
 
-/** The unit's options button; its menu holds "Start again". */
+/** The options button of a lesson or a part; its menu holds the one action [label]. */
 @Composable
-internal fun UnitOverflowMenu(onStartAgain: () -> Unit) {
+internal fun StartAgainMenu(description: String, label: String, onStartAgain: () -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { expanded = true }) {
             Icon(
                 painter = painterResource(R.drawable.ic_learn_more),
-                contentDescription = stringResource(R.string.unit_options),
+                contentDescription = description,
                 tint = Awn.field.content,
             )
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.unit_start_again)) },
+                text = { Text(label) },
                 onClick = {
                     expanded = false
                     onStartAgain()

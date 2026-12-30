@@ -31,10 +31,6 @@ class UnitProgressStore(private val dao: UnitProgressDao, private val clock: () 
         write(lessonId, 0, furthestOf(lessonId))
     }
 
-    suspend fun restart(lessonId: String) {
-        write(lessonId, 0, 0)
-    }
-
     fun all(): Flow<List<UnitProgress>> =
         dao.observeAll().map { rows ->
             rows.map { UnitProgress(it.lessonId, it.page, it.furthestPage, it.updatedAt) }

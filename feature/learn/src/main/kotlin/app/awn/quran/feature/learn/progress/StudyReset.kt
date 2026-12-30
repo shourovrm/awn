@@ -77,6 +77,16 @@ class StudyReset(private val database: LearnDatabase, private val settings: Lear
         }
     }
 
+    /** Deletes the done marks and the saved places of [lessonIds]. */
+    suspend fun clearLessons(lessonIds: Set<String>): UndoStudyReset {
+        val deleted = database.withTransaction {
+            lessonRows { it in lessonIds }
+                .copy(grammarCards = studyRows.grammarCards().filter { it.lessonId in lessonIds })
+                .also { delete(it) }
+        }
+        return UndoStudyReset { database.withTransaction { restore(deleted) } }
+    }
+
     private suspend fun rowsOf(section: StudySection): StudyRows =
         when (section) {
             StudySection.ReadArabic -> lessonRows { it.startsWith(LETTERS_PREFIX) }

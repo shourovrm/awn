@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -96,11 +97,14 @@ internal fun UnitScreen(
             pageCount = { pages.size },
         )
     val scope = rememberCoroutineScope()
-    var answers by remember(lesson.id) { mutableStateOf(UnitAnswers()) }
+    // Starting again is a new attempt: its answers are empty and it can be finished once more.
+    var attempt by rememberSaveable(lesson.id) { mutableIntStateOf(0) }
+    var answers by remember(lesson.id, attempt) { mutableStateOf(UnitAnswers()) }
     // The seed is saved so that a turned screen keeps the same ten items.
-    var practiceSeed by rememberSaveable(lesson.id) { mutableStateOf(Random.nextLong()) }
+    var practiceSeed by rememberSaveable(lesson.id, attempt) { mutableStateOf(Random.nextLong()) }
     var practiceRun by rememberPracticeRun(lesson.id, text, practiceSeed)
     val startAgain: () -> Unit = {
+        attempt++
         scope.launch { pagerState.scrollToPage(0) }
         actions.onStartAgain()
     }
@@ -109,14 +113,20 @@ internal fun UnitScreen(
     val backToCheck: (Int) -> Unit = { checkIndex ->
         scope.launch { pagerState.animateScrollToPage(pageOfCheck(pages, checkIndex)) }
     }
-    ReportPage(pagerState, pages, lesson.id, answers, text.checks, actions)
+    ReportPage(pagerState, pages, attempt, answers, text.checks, actions)
     Column(modifier = modifier.fillMaxSize()) {
         PagerBar(
             title = text.title,
             currentPage = pagerState.currentPage,
             pageCount = pages.size,
             onBack = actions.onBack,
-            menu = { UnitOverflowMenu(onStartAgain = startAgain) },
+            menu = {
+                StartAgainMenu(
+                    description = stringResource(R.string.unit_options),
+                    label = stringResource(R.string.unit_start_again),
+                    onStartAgain = startAgain,
+                )
+            },
         )
         PageSteps(pages.size, pagerState)
         HorizontalPager(
@@ -162,19 +172,18 @@ private fun practiceAgainAction(
 
 /**
  * Tells the caller which page is on screen. The closing page ends the unit only when every check is
- * answered; it is reported on every such visit, so a unit started again ends finished too. The
- * finished step is recorded once.
+ * answered. The finished step is recorded once in each [attempt].
  */
 @Composable
 private fun ReportPage(
     pagerState: PagerState,
     pages: List<UnitPage>,
-    lessonId: String,
+    attempt: Int,
     answers: UnitAnswers,
     checks: List<CheckWithAnswer>,
     actions: UnitActions,
 ) {
-    var finishReported by rememberSaveable(lessonId) { mutableStateOf(false) }
+    var finishReported by rememberSaveable(attempt) { mutableStateOf(false) }
     LaunchedEffect(pagerState.currentPage) {
         if (pages[pagerState.currentPage] != UnitPage.Done) {
             actions.onPageChange(pagerState.currentPage)

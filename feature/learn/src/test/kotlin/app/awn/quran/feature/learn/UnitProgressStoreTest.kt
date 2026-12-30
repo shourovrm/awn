@@ -76,19 +76,6 @@ class UnitProgressStoreTest {
         }
 
     @Test
-    fun `starting again clears the page and the furthest page of that unit only`() = runBlocking {
-        store.save("letters-01-all-letters", 7)
-        store.save("letters-02-forms", 2)
-
-        store.restart("letters-01-all-letters")
-
-        val byId = store.all().first().associateBy { it.lessonId }
-        assertEquals(0, byId.getValue("letters-01-all-letters").page)
-        assertEquals(0, byId.getValue("letters-01-all-letters").furthestPage)
-        assertEquals(2, byId.getValue("letters-02-forms").page)
-    }
-
-    @Test
     fun `the database is at version five`() {
         assertEquals(5, LearnDatabase.CURRENT_VERSION)
     }

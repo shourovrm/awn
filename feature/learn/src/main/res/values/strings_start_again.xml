@@ -40,4 +40,7 @@
   <string name="start_again_keep">Keep my progress</string>
   <string name="start_again_done">Started again</string>
   <string name="start_again_undo">Undo</string>
+  <string name="part_options">Part options</string>
+  <string name="part_start_again">Start this part again</string>
+  <string name="part_start_again_message">Awn forgets the lessons you have done in this part and your place in them. Your other study stays.</string>
 </resources>

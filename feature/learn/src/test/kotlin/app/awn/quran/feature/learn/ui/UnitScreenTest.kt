@@ -81,6 +81,29 @@ class UnitScreenTest {
     }
 
     @Test
+    fun aUnitStartedAgainAsksItsChecksAgainAndCanBeFinishedOnceMore() {
+        val finished = mutableListOf<Int>()
+        showUnit(finished, mutableListOf())
+        composeRule.onNodeWithContentDescription("Page 2").performClick()
+        composeRule.onNodeWithText("Right").performClick()
+        composeRule.onNodeWithContentDescription("Page 3").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithContentDescription("Lesson options").performClick()
+        composeRule.onNodeWithText("Start again").performClick()
+        composeRule.onNodeWithText("The Arabic letters").assertIsDisplayed()
+
+        composeRule.onNodeWithContentDescription("Page 3").performClick()
+        composeRule.onNodeWithText("Not finished yet").assertIsDisplayed()
+        composeRule.onNodeWithTag(UNIT_CHECK_LEFT_TAG).performClick()
+        composeRule.onNodeWithText("Left").performClick()
+        composeRule.onNodeWithContentDescription("Page 3").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(listOf(1, 0), finished)
+    }
+
+    @Test
     fun aUnitShowsOnePageAtATimeAndCountsTheRightAnswers() {
         val finished = mutableListOf<Int>()
         val opened = mutableListOf<TrackUnit>()

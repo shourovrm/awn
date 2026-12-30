@@ -18,11 +18,14 @@ import app.awn.quran.feature.learn.course.firstCheckRecord
 import app.awn.quran.feature.learn.course.knownLetters
 import app.awn.quran.feature.learn.data.StepItemKind
 import app.awn.quran.feature.learn.data.StepOutcome
+import app.awn.quran.feature.learn.progress.UndoStudyReset
 import app.awn.quran.feature.learn.session.StepKind
 import app.awn.quran.feature.learn.words.FinishedStep
 import app.awn.quran.feature.learn.words.WordCourseRepository
 import java.time.Instant
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** The track pages and the units opened from them; Quran words reuses the hub's state. */
 @Composable
@@ -61,6 +64,14 @@ private fun TrackRoute(track: LearnTrack, context: CourseScreenContext, modifier
         onOpen = { unit -> context.onRouteChange(LearnRoute.CourseUnit(unit.id, track)) },
         onBack = context::goHub,
         modifier = modifier,
+        onStartLessonsAgain = { lessonIds ->
+            // Leaving the page must not stop a reset half way.
+            val handle =
+                withContext(NonCancellable) {
+                    context.services.studyReset.clearLessons(lessonIds)
+                }
+            UndoStudyReset { withContext(NonCancellable) { handle.undo() } }
+        },
         progressLines =
             unitProgressLines(
                 progress,
@@ -136,7 +147,9 @@ private fun unitActions(
         },
         onPageChange = { page -> context.scope.launch { progress.save(lesson.id, page) } },
         onDonePageShown = { context.scope.launch { progress.finish(lesson.id) } },
-        onStartAgain = { context.scope.launch { progress.restart(lesson.id) } },
+        onStartAgain = {
+            context.scope.launch { context.services.studyReset.clearLessons(setOf(lesson.id)) }
+        },
     )
 }
 

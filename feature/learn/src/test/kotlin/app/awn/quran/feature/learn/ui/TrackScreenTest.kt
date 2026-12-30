@@ -4,8 +4,11 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import app.awn.quran.core.ui.components.UNDO_ACTION_TAG
 import app.awn.quran.core.ui.theme.AwnTheme
 import app.awn.quran.feature.learn.LearnField
 import app.awn.quran.feature.learn.course.LearnTrack
@@ -13,6 +16,7 @@ import app.awn.quran.feature.learn.course.PathState
 import app.awn.quran.feature.learn.course.ReadingPart
 import app.awn.quran.feature.learn.course.TrackSummary
 import app.awn.quran.feature.learn.course.TrackUnit
+import app.awn.quran.feature.learn.progress.UndoStudyReset
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -50,6 +54,44 @@ class TrackScreenTest {
         composeRule.onNodeWithText("1 · Where letters come from").performClick()
 
         assertEquals(listOf("makharij"), opened)
+    }
+
+    @Test
+    fun aStartedPartCanBeStartedAgainAndUndone() {
+        val letters = ReadingPart(number = 1, title = "The letters", lessonCount = 2)
+        val units =
+            listOf(
+                TrackUnit("a", 1, "Alif to thā", PathState.Done, part = letters),
+                TrackUnit("b", 2, "Jīm to khā", PathState.Next, part = letters),
+            )
+        val summary = TrackSummary(LearnTrack.Reading, 1, 2, units[1], null, partCount = 1)
+        val cleared = mutableListOf<Set<String>>()
+        var undos = 0
+        composeRule.setContent {
+            AwnTheme(field = LearnField) {
+                TrackScreen(
+                    summary = summary,
+                    units = units,
+                    onOpen = {},
+                    onBack = {},
+                    onStartLessonsAgain = {
+                        cleared += it
+                        UndoStudyReset { undos++ }
+                    },
+                )
+            }
+        }
+
+        composeRule.onNodeWithContentDescription("Part options").performClick()
+        composeRule.onNodeWithText("Start this part again").performClick()
+        composeRule.onNodeWithText("Start The letters again?").assertIsDisplayed()
+        composeRule.onNodeWithText("Start again").performClick()
+        composeRule.waitForIdle()
+        assertEquals(listOf(setOf("a", "b")), cleared)
+
+        composeRule.onNodeWithTag(UNDO_ACTION_TAG).performClick()
+        composeRule.waitForIdle()
+        assertEquals(1, undos)
     }
 
     @Test

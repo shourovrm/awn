@@ -176,6 +176,20 @@ class StudyResetTest {
     }
 
     @Test
+    fun clearingLessonsDeletesOnlyThemAndUndoPutsThemBack() = runBlocking {
+        val before = rows()
+
+        val undo = reset.clearLessons(setOf("letters-01", "grammar-01"))
+
+        assertLessonsLeft(LESSON_IDS.toSet() - "letters-01" - "grammar-01")
+        assertEquals(before["wordCards"], rows()["wordCards"])
+
+        undo.undo()
+
+        assertEquals(before, rows())
+    }
+
+    @Test
     fun hifzDeletesTheAyahCardsAndRecitingButKeepsThePagesOpened() = runBlocking {
         val before = rows()
         val hifz = FakeHifzStudy()

@@ -2,6 +2,7 @@ package app.awn.quran.feature.learn.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -45,25 +46,7 @@ internal fun StartAgainScreen(
     val scope = rememberCoroutineScope()
     Box(modifier = modifier.fillMaxSize()) {
         StartAgainRows(figures, onAsk = { asked = it }, onBack = onBack)
-        undo?.let { handle ->
-            key(handle) {
-                UndoMessage(
-                    message = stringResource(R.string.start_again_done),
-                    actionLabel = stringResource(R.string.start_again_undo),
-                    onAction = {
-                        undo = null
-                        scope.launch { handle.undo() }
-                    },
-                    onTimeout = { undo = null },
-                    modifier =
-                        Modifier.align(Alignment.BottomCenter)
-                            .padding(
-                                horizontal = AwnSpacing.screenMargin,
-                                vertical = AwnSpacing.medium,
-                            ),
-                )
-            }
-        }
+        StartedAgainMessage(undo, onGone = { undo = null })
     }
     asked?.let { section ->
         StartAgainDialog(
@@ -74,6 +57,27 @@ internal fun StartAgainScreen(
                 scope.launch { undo = onStartAgain(section) }
             },
             onDismiss = { asked = null },
+        )
+    }
+}
+
+/** Says that a part was started again and offers [undo] while it stays; nothing when it is null. */
+@Composable
+internal fun BoxScope.StartedAgainMessage(undo: UndoStudyReset?, onGone: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    if (undo == null) return
+    key(undo) {
+        UndoMessage(
+            message = stringResource(R.string.start_again_done),
+            actionLabel = stringResource(R.string.start_again_undo),
+            onAction = {
+                onGone()
+                scope.launch { undo.undo() }
+            },
+            onTimeout = onGone,
+            modifier =
+                Modifier.align(Alignment.BottomCenter)
+                    .padding(horizontal = AwnSpacing.screenMargin, vertical = AwnSpacing.medium),
         )
     }
 }
