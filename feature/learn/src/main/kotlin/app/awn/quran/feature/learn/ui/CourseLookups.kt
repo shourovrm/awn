@@ -1,13 +1,11 @@
 package app.awn.quran.feature.learn.ui
 
-import app.awn.quran.core.data.WordKey
 import app.awn.quran.feature.learn.course.CourseChoices
 import app.awn.quran.feature.learn.course.CourseContent
 import app.awn.quran.feature.learn.course.CoursePath
 import app.awn.quran.feature.learn.course.LearnTrack
 import app.awn.quran.feature.learn.course.LearnTracks
 import app.awn.quran.feature.learn.course.PathInput
-import app.awn.quran.feature.learn.course.PathRow
 import app.awn.quran.feature.learn.course.TrackInput
 import app.awn.quran.feature.learn.course.TrackSummary
 import app.awn.quran.feature.learn.course.knownLetters
@@ -61,7 +59,6 @@ internal suspend fun buildHubState(
         newWordsPerDay = choices.newWordsPerDay,
         path = path,
         lessonTitles = lessonTitles(lookups),
-        triggerMeanings = triggerMeanings(lookups, path),
         wordsMet = snapshot.wordsMet,
         wordsKnown = snapshot.wordsKnown,
         coverage = WordProgress.coverage(snapshot.knownRanks, lookups.frequency),
@@ -102,26 +99,6 @@ internal fun trackInput(
 
 private fun lessonTitles(lookups: CourseLookups): Map<String, String> =
     lookups.content.lessons.associate { it.id to it.text(lookups.languageCode).title }
-
-// A grammar lesson sits after the set that brought it; the row names the word that did.
-private suspend fun triggerMeanings(
-    lookups: CourseLookups,
-    path: List<PathRow>,
-): Map<String, Pair<WordKey, String>> =
-    path
-        .filterIsInstance<PathRow.LessonStep>()
-        .mapNotNull { row -> triggerMeaning(lookups, row) }
-        .toMap()
-
-private suspend fun triggerMeaning(
-    lookups: CourseLookups,
-    row: PathRow.LessonStep,
-): Pair<String, Pair<WordKey, String>>? {
-    val rank = row.triggerRank ?: return null
-    return lookups.infoSource.info(rank)?.let { info ->
-        row.lessonId to (lookups.frequency.representative(rank) to info.meaning)
-    }
-}
 
 /** One row per form, most frequent first; the meaning is empty when the phone has none. */
 internal suspend fun buildWordListRows(

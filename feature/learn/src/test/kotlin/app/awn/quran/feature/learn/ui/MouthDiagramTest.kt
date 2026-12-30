@@ -29,7 +29,7 @@ class MouthDiagramTest {
     private fun blocksOf(blockJson: String): List<LessonBlock> =
         CourseContentReader.parse(
                 """{"formatVersion":1,"references":[],"lessons":[{"id":"tajweed-11",
-                "course":"tajweed","order":11,"introducedBy":[],"licence":"x","reviewed":false,
+                "course":"tajweed","order":11,"afterSet":null,"licence":"x","reviewed":false,
                 "languages":{"en":{"title":"Where letters are made","screens":[
                 {"kind":"screen","title":"Throat","blocks":[$blockJson]}]}}}]}""",
             )

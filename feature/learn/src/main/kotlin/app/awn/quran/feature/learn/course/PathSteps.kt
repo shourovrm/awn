@@ -15,33 +15,22 @@ internal object PathSteps {
         val grammar = placedGrammar(input)
         val steps = mutableListOf<PathRow>()
         startLessons(input, grammar).forEach {
-            steps += lessonStep(it, input, todayLessons, null, null)
+            steps += lessonStep(it, input, todayLessons, afterSet = null)
         }
         for (number in 1..lastSet) {
             steps += setStep(number, input, number in todaySets)
             for ((lesson, placedSet) in grammar) {
                 if (placedSet == number) {
-                    val trigger = triggerRankOf(lesson, input)
-                    steps += lessonStep(lesson, input, todayLessons, number, trigger)
+                    steps += lessonStep(lesson, input, todayLessons, number)
                 }
             }
         }
         return steps
     }
 
-    /**
-     * Each grammar lesson with the set it sits after: 0 for a lesson that needs no word, else the
-     * set of its trigger word. A lesson never sits before the lesson that precedes it.
-     */
-    private fun placedGrammar(input: PathInput): List<Pair<CourseLesson, Int>> {
-        val placed = mutableListOf<Pair<CourseLesson, Int>>()
-        var floor = 0
-        for (lesson in input.content.inCourse(LessonCourse.Grammar)) {
-            floor = maxOf(floor, triggerSetOf(lesson, input) ?: 0)
-            placed += lesson to floor
-        }
-        return placed
-    }
+    /** Each grammar rule with the set it sits after: 0 for one that needs no word. */
+    private fun placedGrammar(input: PathInput): List<Pair<CourseLesson, Int>> =
+        input.content.inCourse(LessonCourse.Grammar).map { it to (it.afterSet ?: 0) }
 
     /** The Reading units when the user chose the letters, then the grammar lessons with no word. */
     private fun startLessons(
@@ -66,20 +55,12 @@ internal object PathSteps {
         lesson: CourseLesson,
         input: PathInput,
         todayLessons: Set<String>,
-        triggerSet: Int?,
-        triggerRank: Int?,
+        afterSet: Int?,
     ): PathRow.LessonStep =
         PathRow.LessonStep(
             lessonId = lesson.id,
-            triggerRank = triggerRank,
-            triggerSet = triggerSet,
+            afterSet = afterSet,
             state = if (lesson.id in input.doneLessonIds) PathState.Done else PathState.Upcoming,
             isToday = lesson.id in todayLessons,
         )
-
-    private fun triggerRankOf(lesson: CourseLesson, input: PathInput): Int? =
-        lesson.introducedBy.minOfOrNull { input.frequency.rankOf(it) }
-
-    private fun triggerSetOf(lesson: CourseLesson, input: PathInput): Int? =
-        triggerRankOf(lesson, input)?.let(LearnSets::numberOf)
 }

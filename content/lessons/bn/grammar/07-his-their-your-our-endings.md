@@ -6,7 +6,7 @@ translated_from: en
 source_version: 2026-11-10
 translation_reviewed_by: ""
 appears_after: "grammar-06-he-she-they-you-i-we, আলাদা সর্বনাম শেখানোর পাঠের পরে"
-introduced_by: [2:127:8, 2:5:5, 1:7:4]
+after_set: 7
 reference: "Follows William Wright, A Grammar of the Arabic Language (1859), and Wikibooks, Arabic"
 licence: Lesson text is project text, CC BY-SA 4.0.
 examples: [1:7, 1:7:4, 2:2:5, 2:5, 2:5:2, 2:5:5, 2:127, 2:127:8, 2:255, 2:255:13, 2:255:42, 3:51, 3:51:3, 91:1, 91:1:2, 96:1:3, 109:6, 109:6:1, 109:6:2, 110:3, 110:3:3, 110:3:4]

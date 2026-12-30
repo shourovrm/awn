@@ -8,8 +8,8 @@ class LevelSectionsTest {
     private fun setRow(number: Int) =
         PathRow.SetStep(number, metCount = 0, knownCount = 0, PathState.Upcoming, isToday = false)
 
-    private fun grammarRow(lessonId: String, triggerSet: Int) =
-        PathRow.LessonStep(lessonId, triggerRank = null, triggerSet, PathState.Upcoming, false)
+    private fun grammarRow(lessonId: String, afterSet: Int) =
+        PathRow.LessonStep(lessonId, afterSet, PathState.Upcoming, false)
 
     private val rows: List<PathRow> =
         (1..25).flatMap { number ->

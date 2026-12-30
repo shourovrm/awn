@@ -469,10 +469,10 @@ class ValidationTest(unittest.TestCase):
     def test_a_heading_must_use_the_known_forms(self):
         self.assert_build_fails(ENGLISH_LESSON.replace("## Screen 1:", "## Example:"), "heading must be")
 
-    def test_introduced_by_is_for_grammar_lessons_only(self):
+    def test_after_set_is_for_grammar_lessons_only(self):
         self.assert_build_fails(
-            ENGLISH_LESSON.replace("order: 1", "order: 1\nintroduced_by: [1:1:1]"),
-            "grammar lessons only",
+            ENGLISH_LESSON.replace("order: 1", "order: 1\nafter_set: 3"),
+            "needs after_set",
         )
 
 

@@ -339,7 +339,7 @@ class SessionController(
 
     private fun grammarQuestion(lessonId: String): Question? =
         dependencies.content.lesson(lessonId)?.let {
-            dependencies.factory.forGrammar(it, dependencies.languageCode)
+            dependencies.factory.forGrammarReview(it, dependencies.languageCode)
         }
 
     private fun stepFor(question: Question, outcome: String): FinishedStep {

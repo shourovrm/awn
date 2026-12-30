@@ -3,7 +3,7 @@ id: grammar-18-questions
 title: Questions
 order: 18
 appears_after: "grammar-17-not-and-never, which teaches not and never"
-introduced_by: [88:1:1, 105:1:3]
+after_set: 18
 reference: "Follows William Wright, A Grammar of the Arabic Language (1859), and Wikibooks, Arabic"
 licence: Lesson text is project text, CC BY-SA 4.0.
 examples: [2:210:1, 2:210:2, 2:211, 2:211:4, 2:211:5, 2:214, 2:214:23, 2:214:24, 2:214:25, 2:255, 2:255:20, 2:255:21, 2:255:22, 7:172:13, 7:172:14, 66:1, 66:1:3, 66:1:4, 67:25, 67:25:2, 67:25:3, 67:25:4, 75:10, 75:10:4, 75:10:5, 88:1, 88:1:1, 88:1:2, 88:1:3, 88:1:4, 101:2, 101:2:1, 101:2:2, 105:1, 105:1:1, 105:1:2, 105:1:3, 105:1:4]

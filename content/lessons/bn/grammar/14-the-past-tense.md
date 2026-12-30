@@ -6,7 +6,7 @@ translated_from: en
 source_version: 2026-11-10
 translation_reviewed_by: ""
 appears_after: "grammar-13-three-letter-roots, যেখানে তিন-হরফের মূল শেখানো হয়েছে"
-introduced_by: [3:55:2, 2:21:6]
+after_set: 14
 reference: "Follows William Wright, A Grammar of the Arabic Language (1859), and Wikibooks, Arabic"
 licence: Lesson text is project text, CC BY-SA 4.0.
 examples: [1:7, 1:7:3, 2:3:7, 2:11, 2:11:8, 2:21, 2:21:6, 2:23, 2:23:2, 2:55, 2:55:2, 2:99, 2:99:2, 2:239:11, 3:36, 3:36:3, 3:55, 3:55:2, 3:55:3, 3:123:2, 5:116, 5:116:8, 5:117, 5:117:2]

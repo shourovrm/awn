@@ -15,7 +15,7 @@ class QuizContentTest {
     private val text =
         CourseContentReader.parse(
                 """{"formatVersion":1,"references":[],"lessons":[{"id":"letters-01",
-            "course":"letters","order":1,"introducedBy":[],"licence":"x","reviewed":false,
+            "course":"letters","order":1,"afterSet":null,"licence":"x","reviewed":false,
             "languages":{"en":{"title":"T","screens":[
             {"kind":"screen","title":"Letters","blocks":[
               {"type":"groups","items":[{"letters":["ب","ت","ث"],"caption":"Group 2"}]},

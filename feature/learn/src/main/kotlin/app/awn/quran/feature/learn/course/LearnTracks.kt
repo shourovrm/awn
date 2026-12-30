@@ -2,8 +2,8 @@ package app.awn.quran.feature.learn.course
 
 /**
  * The four parts of Learn. Reading takes a beginner from the letters to reading a whole ayah, as a
- * Qaida does; Tajweed teaches the recitation rules in seven units; Grammar teaches how words are
- * built; Words is the frequency course of ten-word sets.
+ * Qaida does; Tajweed teaches the recitation rules in seven units; Grammar holds the small rules
+ * that come with the words; Words is the frequency course of ten-word sets.
  */
 enum class LearnTrack {
     Reading,
@@ -94,9 +94,16 @@ object LearnTracks {
         )
     }
 
-    /** A part of one lesson shows the part's number, since the lesson is the whole part. */
+    /**
+     * A part of one lesson shows the part's number, since the lesson is the whole part. Grammar
+     * rules are counted through all parts, so they have no number of their own here.
+     */
     private fun shownNumber(lesson: CourseLesson, part: ReadingPart?): Int? =
-        if (part?.lessonCount == 1) part.number else part?.let { lesson.order }
+        when {
+            part == null || lesson.course == LessonCourse.Grammar -> null
+            part.lessonCount == 1 -> part.number
+            else -> lesson.order
+        }
 
     /** The track's unit that follows [lessonId], or null when it is the last one. */
     fun unitAfter(track: LearnTrack, lessonId: String, input: TrackInput): TrackUnit? {

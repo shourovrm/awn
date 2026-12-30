@@ -6,13 +6,24 @@ import app.awn.quran.feature.learn.session.ItemRef
 import app.awn.quran.feature.learn.session.QueueItem
 import app.awn.quran.feature.learn.session.TodayQueue
 import app.awn.quran.feature.learn.words.CourseSnapshot
+import app.awn.quran.feature.learn.words.LearnSets
 import app.awn.quran.feature.learn.words.WordFrequency
 import java.time.Instant
 import java.time.ZonedDateTime
 import kotlin.math.max
 
 /** The user's choices that shape a day. */
-data class CourseChoices(val newWordsPerDay: Int, val includeLetters: Boolean)
+data class CourseChoices(
+    val newWordsPerDay: Int,
+    val includeLetters: Boolean,
+    val goal: StudyGoal = StudyGoal.Meaning,
+)
+
+/** What a user who reads already wants first; it decides what the home page starts with. */
+enum class StudyGoal {
+    Meaning,
+    Tajweed,
+}
 
 /** What the database says about today, beside the cards themselves. */
 data class TodayCounts(val newWordsMet: Int, val reviewsDone: Int, val lessonsDone: Int)
@@ -51,11 +62,12 @@ class CoursePlanner(private val content: CourseContent, private val frequency: W
         }
         val allowance =
             newWordAllowance(snapshot, counts, choices, sitting.extraNewWords, dueReviews.size)
+        val newWords = availableNewWords(snapshot, allowance, sitting.unavailable)
         return TodayQueue(
-            lessonId = lessonId(snapshot, counts, choices),
+            lessonId = lessonId(snapshot, counts, choices, newWords.size),
             repeating = cards.filter { it.isRepeating },
             reviews = dueReviews.take(max(0, reviewCap(choices) - counts.reviewsDone)),
-            newWords = availableNewWords(snapshot, allowance, sitting.unavailable),
+            newWords = newWords,
         )
     }
 
@@ -70,17 +82,15 @@ class CoursePlanner(private val content: CourseContent, private val frequency: W
     }
 
     /**
-     * The first grammar lesson not done, when it is waiting: lesson 1 at once, any other lesson
-     * once the reader has met a word that brings it. Its predecessor is done, since it is the first
-     * not done.
+     * The first grammar rule not done, when the user will have met its sets of words by the end of
+     * today. Its predecessor is done, since it is the first not done.
      */
-    private fun waitingGrammarLesson(snapshot: CourseSnapshot): CourseLesson? {
-        val lessons = content.inCourse(LessonCourse.Grammar)
-        val next = lessons.firstOrNull { it.id !in snapshot.doneLessonIds } ?: return null
-        val metRanks = snapshot.wordCards.keys
-        val isFirst = next.id == lessons.first().id
-        val broughtByMetWord = next.introducedBy.any { frequency.rankOf(it) in metRanks }
-        return if (isFirst || broughtByMetWord) next else null
+    private fun waitingGrammarLesson(snapshot: CourseSnapshot, newWordCount: Int): CourseLesson? {
+        val next =
+            content.inCourse(LessonCourse.Grammar).firstOrNull { it.id !in snapshot.doneLessonIds }
+                ?: return null
+        val wordsNeeded = (next.afterSet ?: 0) * LearnSets.SET_SIZE
+        return if (snapshot.wordsMet + newWordCount >= wordsNeeded) next else null
     }
 
     /** Words the user added first, then the most frequent words not yet met. */
@@ -143,16 +153,19 @@ class CoursePlanner(private val content: CourseContent, private val frequency: W
             .take(allowance)
 
     /**
-     * The grammar lesson of today, or null when one was done today. Reading lessons are not part of
-     * the queue: the home page offers the next one by itself.
+     * The next grammar rule of today, or null when today's rules are done: one for every set of new
+     * words the user chose, and at least one. Reading lessons are not part of the queue: the home
+     * page offers the next one by itself.
      */
     private fun lessonId(
         snapshot: CourseSnapshot,
         counts: TodayCounts,
         choices: CourseChoices,
+        newWordCount: Int,
     ): String? {
-        if (counts.lessonsDone > 0 || wordsWaitForReading(snapshot, choices)) return null
-        return waitingGrammarLesson(snapshot)?.id
+        val rulesPerDay = max(1, choices.newWordsPerDay / LearnSets.SET_SIZE)
+        if (counts.lessonsDone >= rulesPerDay || wordsWaitForReading(snapshot, choices)) return null
+        return waitingGrammarLesson(snapshot, newWordCount)?.id
     }
 
     companion object {

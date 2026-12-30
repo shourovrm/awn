@@ -81,7 +81,6 @@ class DailySayingTest {
             newWordsPerDay = 10,
             path = emptyList(),
             lessonTitles = emptyMap(),
-            triggerMeanings = emptyMap(),
             wordsMet = 0,
             wordsKnown = 0,
             coverage = 0.0,

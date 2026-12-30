@@ -24,7 +24,8 @@ SOURCE_LANGUAGE = "en"
 COURSES = ("grammar", "letters", "tajweed")
 REQUIRED_KEYS = ("id", "title", "order", "appears_after", "reference", "licence", "examples")
 TRANSLATION_KEYS = ("translated_from", "source_version", "translation_reviewed_by")
-GRAMMAR_KEYS = ("introduced_by",)
+# A grammar rule comes once the user has met this many sets of ten words.
+GRAMMAR_KEYS = ("after_set",)
 # A course may group its lessons into numbered parts; `order` then counts inside the part.
 PART_KEYS = ("part", "part_title")
 OPTIONAL_KEYS = ("reviewed_by", "version") + GRAMMAR_KEYS + PART_KEYS + TRANSLATION_KEYS
@@ -124,7 +125,7 @@ def check_front_matter(front, name, is_translation):
         for key in TRANSLATION_KEYS:
             if key not in front:
                 raise LessonError(f"{name}: a translation needs {key}.")
-    for number_key in ("order", "part"):
+    for number_key in ("order", "part", "after_set"):
         if number_key not in front:
             continue
         try:
@@ -133,10 +134,9 @@ def check_front_matter(front, name, is_translation):
             raise LessonError(f"{name}: {number_key} must be a number.") from error
     if "part_title" in front and "part" not in front:
         raise LessonError(f"{name}: part_title needs a part number.")
-    for key_name in ("examples", "introduced_by"):
-        for key in front.get(key_name, []):
-            if not KEY_PATTERN.match(key):
-                raise LessonError(f"{name}: {key_name} holds {key!r}, not a word or ayah key.")
+    for key in front["examples"]:
+        if not KEY_PATTERN.match(key):
+            raise LessonError(f"{name}: examples holds {key!r}, not a word or ayah key.")
 
 
 def scan_text(text, where, used_keys):
@@ -804,11 +804,11 @@ def read_lesson_file(path, database):
     expected_id = f"{course}-{path.stem}"
     if front["id"] != expected_id:
         raise LessonError(f"{name}: id {front['id']!r} must be {expected_id!r}.")
-    if "introduced_by" in front and course != "grammar":
-        raise LessonError(f"{name}: introduced_by belongs to grammar lessons only.")
+    if ("after_set" in front) != (course == "grammar"):
+        raise LessonError(f"{name}: every grammar lesson, and no other, needs after_set.")
     used_keys = []
     screens = parse_body(body, name, offset + 1, used_keys)
-    check_keys_exist(database, used_keys + front["examples"] + front.get("introduced_by", []), name)
+    check_keys_exist(database, used_keys + front["examples"], name)
     check_marked_letters(database, screens, name)
     if set(used_keys) != set(front["examples"]):
         missing = sorted(set(used_keys) - set(front["examples"]))
@@ -934,11 +934,9 @@ def build(lesson_directory, quran_database, clips_folder=None):
                 raise LessonError(f"{lesson_id}: the {language} file is in another course.")
             if shape_of(translation["screens"]) != shape_of(source["screens"]):
                 raise LessonError(f"{lesson_id}: the {language} screens or keys differ from English.")
-            if translation["front"].get("introduced_by") != source["front"].get("introduced_by"):
-                raise LessonError(f"{lesson_id}: introduced_by differs between {language} and English.")
             if translation["front"]["examples"] != source["front"]["examples"]:
                 raise LessonError(f"{lesson_id}: examples differ between {language} and English.")
-            for key in ("part", "order"):
+            for key in ("part", "order", "after_set"):
                 if translation["front"].get(key) != source["front"].get(key):
                     raise LessonError(f"{lesson_id}: {key} differs between {language} and English.")
             if ("part_title" in translation["front"]) != ("part_title" in source["front"]):
@@ -952,7 +950,7 @@ def build(lesson_directory, quran_database, clips_folder=None):
                 "course": source["course"],
                 "part": source["front"].get("part"),
                 "order": source["front"]["order"],
-                "introducedBy": source["front"].get("introduced_by", []),
+                "afterSet": source["front"].get("after_set"),
                 "examples": source["front"]["examples"],
                 "reference": source["front"]["reference"],
                 "licence": source["front"]["licence"],

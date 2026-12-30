@@ -232,7 +232,7 @@ class QuestionFactoryTest {
         val json =
             """
             {"formatVersion":1,"references":[],"lessons":[{"id":"grammar-03-pronoun-endings",
-            "course":"grammar","order":3,"introducedBy":["2:21:4"],"examples":[],"reference":"",
+            "course":"grammar","order":3,"afterSet":3,"examples":[],"reference":"",
             "licence":"x","reviewed":false,"languages":{"en":{"title":"Pronoun endings","screens":[
             {"kind":"check","title":"Check","check":{"question":"Choose","ayah":"2:21",
             "highlight":"2:21:6","options":["them","you, more than one","us","him"],"answer":1}},

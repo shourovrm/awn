@@ -6,7 +6,7 @@ translated_from: en
 source_version: 2026-11-11
 translation_reviewed_by: ""
 appears_after: "grammar-09-in-on-from-to, যেখানে in, on, from ও to শেখানো হয়েছে"
-introduced_by: [1:2:3, 48:29:2]
+after_set: 10
 reference: "Follows William Wright, A Grammar of the Arabic Language (1859), and Wikibooks, Arabic"
 licence: Lesson text is project text, CC BY-SA 4.0.
 examples: [1:2, 1:2:3, 1:2:4, 1:4, 1:4:1, 1:4:2, 1:4:3, 2:21, 2:21:4, 2:30:3, 2:113, 2:113:26, 2:113:27, 2:214, 2:214:24, 2:214:25, 3:101:9, 48:29, 48:29:2, 48:29:3, 96:8, 96:8:2, 96:8:3, 114:1, 114:1:1, 114:1:2, 114:1:3, 114:1:4, 114:2:1, 114:2:2, 114:3, 114:3:1, 114:3:2]

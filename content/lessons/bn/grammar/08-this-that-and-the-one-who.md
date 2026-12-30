@@ -6,7 +6,7 @@ translated_from: en
 source_version: 2026-11-10
 translation_reviewed_by: ""
 appears_after: "grammar-০৭-তার, তাদের, আপনার ও আমাদের শেষের অংশ শেখায়"
-introduced_by: [2:3:1, 2:5:1, 2:2:1]
+after_set: 8
 reference: "Follows William Wright, A Grammar of the Arabic Language (1859), and Wikibooks, Arabic"
 licence: Lesson text is project text, CC BY-SA 4.0.
 examples: [2:2, 2:2:1, 2:2:2, 2:3, 2:3:1, 2:5, 2:5:1, 2:24, 2:24:8, 2:58, 2:58:4, 2:58:5, 2:134, 2:134:1, 96:1, 96:1:3, 96:1:4, 96:1:5, 106:3, 106:3:3, 106:3:4, 107:1, 107:1:2, 107:1:3]

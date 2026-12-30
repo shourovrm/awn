@@ -31,7 +31,7 @@ class UnitScreenTest {
     private val lesson: CourseLesson =
         CourseContentReader.parse(
                 """{"formatVersion":1,"references":[],"lessons":[{"id":"letters-01",
-            "course":"letters","order":1,"introducedBy":[],"licence":"x","reviewed":false,
+            "course":"letters","order":1,"afterSet":null,"licence":"x","reviewed":false,
             "languages":{"en":{"title":"All 29 letters","screens":[
             {"kind":"screen","title":"The Arabic letters","blocks":[
               {"type":"paragraph","text":"Arabic has 29 letters."}]},
@@ -105,7 +105,7 @@ class UnitScreenTest {
     private val lessonWithPractice: CourseLesson =
         CourseContentReader.parse(
                 """{"formatVersion":1,"references":[],"lessons":[{"id":"letters-01",
-            "course":"letters","order":1,"introducedBy":[],"licence":"x","reviewed":false,
+            "course":"letters","order":1,"afterSet":null,"licence":"x","reviewed":false,
             "languages":{"en":{"title":"All 29 letters","screens":[
             {"kind":"screen","title":"The Arabic letters","blocks":[
               {"type":"paragraph","text":"Arabic has 29 letters."}]},

@@ -345,7 +345,7 @@ private fun GrammarLine(row: PathRow.LessonStep, state: WordsTrackState, actions
         contentAlignment = Alignment.CenterStart,
     ) {
         Text(
-            text = stringResource(R.string.words_grammar_after, title, row.triggerSet ?: 0),
+            text = stringResource(R.string.words_grammar_after, title, row.afterSet ?: 0),
             style = AwnTypography.small,
             color = Awn.field.mutedContent,
         )

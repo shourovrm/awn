@@ -118,10 +118,10 @@ class WordsTrackTest {
         waitForText("word1")
         waitForText("word10")
         val content = CourseContentReader.read(context.assets)
-        // A grammar lesson with trigger words shows here as "after set N"; one without is a start
+        // A grammar rule with a set shows here as "after set N"; one without is a start
         // lesson and belongs on the Learn tab only.
         val startGrammarLessons =
-            content.inCourse(LessonCourse.Grammar).filter { it.introducedBy.isEmpty() }
+            content.inCourse(LessonCourse.Grammar).filter { it.afterSet == null }
         val startLessonTitles =
             (content.inCourse(LessonCourse.Letters) + startGrammarLessons).map {
                 it.text("en").title

@@ -3,7 +3,7 @@ id: grammar-11-noun-and-describing-word
 title: A naming word and its describing word
 order: 11
 appears_after: "grammar-10-two-nouns-together, which teaches two naming words together"
-introduced_by: [1:1:3, 1:1:4]
+after_set: 11
 reference: "Follows William Wright, A Grammar of the Arabic Language (1859), and Wikibooks, Arabic"
 licence: Lesson text is project text, CC BY-SA 4.0.
 examples: [1:1, 1:1:3, 1:1:4, 1:6, 1:6:1, 1:6:2, 1:6:3, 2:7:11, 2:7:12, 2:10:8, 2:10:9, 2:129, 2:129:15, 2:129:16, 2:142, 2:142:20, 2:142:21, 3:51, 3:51:7, 3:51:8, 6:147, 6:147:6, 6:147:7, 51:30:7, 51:30:8, 56:92, 56:92:5, 56:92:6]

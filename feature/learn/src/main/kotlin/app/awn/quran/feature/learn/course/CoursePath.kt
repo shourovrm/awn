@@ -32,14 +32,10 @@ sealed interface PathRow {
         val isToday: Boolean,
     ) : PathRow
 
-    /**
-     * A lesson. A grammar lesson sits after the set that brought it: [triggerRank] is the most
-     * frequent word that brings it and [triggerSet] the set that holds that word.
-     */
+    /** A lesson. A grammar rule sits after set [afterSet]; a Reading lesson has none. */
     data class LessonStep(
         val lessonId: String,
-        val triggerRank: Int?,
-        val triggerSet: Int?,
+        val afterSet: Int?,
         val state: PathState,
         val isToday: Boolean,
     ) : PathRow

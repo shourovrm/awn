@@ -1,6 +1,5 @@
 package app.awn.quran.feature.learn.course
 
-import app.awn.quran.core.data.WordKey
 import app.awn.quran.feature.learn.session.FakeFrequency
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -46,8 +45,7 @@ class CoursePathTest {
         val setThree = rows.indexOfFirst { it is PathRow.SetStep && it.number == 3 }
         val lesson = rows[setThree + 1] as PathRow.LessonStep
         assertEquals("grammar-02", lesson.lessonId)
-        assertEquals(25, lesson.triggerRank)
-        assertEquals(3, lesson.triggerSet)
+        assertEquals(3, lesson.afterSet)
     }
 
     @Test
@@ -138,34 +136,5 @@ class CoursePathTest {
 
         val setThree = rows.indexOfFirst { it is PathRow.SetStep && it.number == 3 }
         assertEquals("grammar-02", (rows[setThree + 1] as PathRow.LessonStep).lessonId)
-    }
-
-    @Test
-    fun aGrammarLessonNeverSitsBeforeTheLessonThatPrecedesIt() {
-        // Lesson 3 is brought by form 5 (set 1), but lesson 2 sits after set 3.
-        val base = fixtureContent()
-        val third =
-            checkNotNull(base.lesson("grammar-02"))
-                .copy(id = "grammar-03", order = 3, introducedBy = listOf(WordKey.parse("2:1:5")))
-        val content = base.copy(lessons = base.lessons + third)
-        val rows =
-            CoursePath.buildAllSets(
-                PathInput(
-                    content = content,
-                    frequency = FakeFrequency(formCount = 200),
-                    metRanks = (1..20).toSet(),
-                    knownRanks = emptySet(),
-                    doneLessonIds = emptySet(),
-                    includeLetters = false,
-                    queue = null,
-                    includeStartLessons = false,
-                ),
-            )
-
-        val setThree = rows.indexOfFirst { it is PathRow.SetStep && it.number == 3 }
-        val afterSetThree =
-            rows.subList(setThree + 1, setThree + 3).map { it as PathRow.LessonStep }
-        assertEquals(listOf("grammar-02", "grammar-03"), afterSetThree.map { it.lessonId })
-        assertEquals(3, afterSetThree.last().triggerSet)
     }
 }

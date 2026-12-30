@@ -16,7 +16,7 @@ class UnitPagesTest {
     private val text =
         CourseContentReader.parse(
                 """{"formatVersion":1,"references":[],"lessons":[{"id":"letters-01",
-            "course":"letters","order":1,"introducedBy":[],"licence":"x","reviewed":false,
+            "course":"letters","order":1,"afterSet":null,"licence":"x","reviewed":false,
             "languages":{"en":{"title":"T","screens":[
             {"kind":"screen","title":"One","blocks":[{"type":"letters","items":[
               {"letter":"ا","name":"alif"},{"letter":"ب","name":"baa"}]}]},
@@ -74,7 +74,7 @@ class UnitPagesTest {
     private val unitWithGridsAndPractice =
         CourseContentReader.parse(
                 """{"formatVersion":1,"references":[],"lessons":[{"id":"letters-04",
-            "course":"letters","order":4,"introducedBy":[],"licence":"x","reviewed":false,
+            "course":"letters","order":4,"afterSet":null,"licence":"x","reviewed":false,
             "languages":{"en":{"title":"T","screens":[
             {"kind":"screen","title":"Fatha","blocks":[]},
             {"kind":"grid","title":"Fatha","cells":[
@@ -105,7 +105,7 @@ class UnitPagesTest {
         val gridFirst =
             CourseContentReader.parse(
                     """{"formatVersion":1,"references":[],"lessons":[{"id":"letters-04",
-            "course":"letters","order":4,"introducedBy":[],"licence":"x","reviewed":false,
+            "course":"letters","order":4,"afterSet":null,"licence":"x","reviewed":false,
             "languages":{"en":{"title":"T","screens":[
             {"kind":"grid","title":"G","cells":[
               {"arabic":"بَ","transliteration":"ba","clip":"qaida-04/012"}]}]}}}]}""",
@@ -136,7 +136,7 @@ class UnitPagesTest {
         val text =
             CourseContentReader.parse(
                     """{"formatVersion":1,"references":[],"lessons":[{"id":"letters-04",
-            "course":"letters","order":4,"introducedBy":[],"licence":"x","reviewed":false,
+            "course":"letters","order":4,"afterSet":null,"licence":"x","reviewed":false,
             "languages":{"en":{"title":"T","screens":[
             {"kind":"practice","title":"R","read_aloud":{"read":"[[حَ]] [[خَ]]",
               "clip":"qaida-04/012+qaida-04/013"}}]}}}]}""",

@@ -3,7 +3,7 @@ id: grammar-08-this-that-and-the-one-who
 title: This, that and the one who
 order: 8
 appears_after: "grammar-07-his-their-your-our-endings, which teaches the endings for his, their, your and our"
-introduced_by: [2:3:1, 2:5:1, 2:2:1]
+after_set: 8
 reference: "Follows William Wright, A Grammar of the Arabic Language (1859), and Wikibooks, Arabic"
 licence: Lesson text is project text, CC BY-SA 4.0.
 examples: [2:2, 2:2:1, 2:2:2, 2:3, 2:3:1, 2:5, 2:5:1, 2:24, 2:24:8, 2:58, 2:58:4, 2:58:5, 2:134, 2:134:1, 96:1, 96:1:3, 96:1:4, 96:1:5, 106:3, 106:3:3, 106:3:4, 107:1, 107:1:2, 107:1:3]

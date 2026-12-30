@@ -62,8 +62,6 @@ internal data class HubState(
     val newWordsPerDay: Int,
     val path: List<PathRow>,
     val lessonTitles: Map<String, String>,
-    /** For each lesson that follows a set: the word that brought it and its meaning. */
-    val triggerMeanings: Map<String, Pair<WordKey, String>>,
     val wordsMet: Int,
     val wordsKnown: Int,
     val coverage: Double,
@@ -107,6 +105,7 @@ internal class HubActions(
     val onContinueUnit: (ContinueUnit) -> Unit = {},
     val onStartLesson: (String) -> Unit = {},
     val onMore: () -> Unit = {},
+    val onStartAgain: () -> Unit = {},
 )
 
 /**

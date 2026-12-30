@@ -6,7 +6,7 @@ translated_from: en
 source_version: 2026-11-10
 translation_reviewed_by: ""
 appears_after: "grammar-03-small-words-joined-to-the-front, যেখানে সামনে যুক্ত হওয়া ছোট শব্দ শেখানো হয়েছে"
-introduced_by: [2:3:5, 2:4:10, 2:19:4]
+after_set: 4
 reference: "Follows William Wright, A Grammar of the Arabic Language (1859), and Wikibooks, Arabic"
 licence: Lesson text is project text, CC BY-SA 4.0.
 examples: [1:4, 1:4:1, 2:3:5, 2:19, 2:19:4, 2:30, 2:30:9, 97:1, 97:1:4, 97:2, 97:2:4, 98:1, 98:1:12, 101:1, 101:1:1, 104:1:3, 106:2:2, 111:3, 111:3:2]

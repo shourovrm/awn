@@ -3,7 +3,7 @@ id: grammar-12-sentences-with-no-verb
 title: Sentences with no doing word
 order: 12
 appears_after: "grammar-11-noun-and-describing-word, which teaches a naming word and its describing word"
-introduced_by: [112:1:3, 2:173:22]
+after_set: 12
 reference: "Follows William Wright, A Grammar of the Arabic Language (1859), and Wikibooks, Arabic"
 licence: Lesson text is project text, CC BY-SA 4.0.
 examples: [2:4:8, 2:10:1, 2:20, 2:20:20, 2:20:21, 2:20:22, 2:20:23, 2:20:24, 2:20:25, 2:173, 2:173:22, 2:173:23, 2:173:24, 2:173:25, 2:218:14, 2:218:15, 2:218:16, 2:224:12, 2:224:13, 2:224:14, 2:225, 2:225:12, 2:225:13, 2:225:14, 2:228:38, 2:228:39, 2:228:40, 3:31:12, 3:31:13, 3:31:14, 3:119, 3:119:23, 3:119:24, 3:119:25, 4:26, 4:26:12, 4:26:13, 4:26:14, 8:71:11, 8:71:12, 8:71:13, 11:4:4, 11:4:5, 11:4:6, 11:4:7, 11:4:8, 112:1:3]

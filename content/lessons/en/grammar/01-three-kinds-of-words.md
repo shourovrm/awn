@@ -3,7 +3,7 @@ id: grammar-01-three-kinds-of-words
 title: Three kinds of words
 order: 1
 appears_after: "the start of the grammar course; no grammar lesson comes before it"
-introduced_by: [2:10:1, 2:30:2, 1:2:3]
+after_set: 1
 reference: "Follows William Wright, A Grammar of the Arabic Language (1859), and Wikibooks, Arabic"
 licence: Lesson text is project text, CC BY-SA 4.0.
 examples: [1:2, 1:2:3, 1:4:2, 2:5, 2:5:2, 2:10, 2:10:1, 2:30:2, 96:4, 96:4:2, 96:5, 96:5:4, 97:4, 97:4:1, 109:2, 109:2:1, 109:2:2, 110:1, 110:1:2, 110:1:3, 112:3, 112:3:1, 112:3:2, 112:3:3, 112:3:4]

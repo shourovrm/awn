@@ -6,7 +6,7 @@ translated_from: en
 source_version: 2026-11-10
 translation_reviewed_by: ""
 appears_after: "grammar-14-the-past-tense, যেখানে অতীত কাল শেখানো হয়"
-introduced_by: [2:8:4, 1:5:2]
+after_set: 15
 reference: "Follows William Wright, A Grammar of the Arabic Language (1859), and Wikibooks, Arabic"
 licence: Lesson text is project text, CC BY-SA 4.0.
 examples: [1:5, 1:5:2, 2:8, 2:8:4, 2:30, 2:30:25, 2:77, 2:77:5, 2:79, 2:79:7, 2:80, 2:80:18, 2:83, 2:83:7, 2:96:25, 2:184, 2:184:32, 6:135, 6:135:8, 6:135:9, 6:148, 6:148:1, 13:42:14, 67:29:8]

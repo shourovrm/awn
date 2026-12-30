@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import app.awn.quran.feature.learn.content.LessonLanguageChoice
+import app.awn.quran.feature.learn.course.StudyGoal
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -71,6 +72,16 @@ class LearnSettings(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[INCLUDE_LETTERS_KEY] = include }
     }
 
+    /** What a user who reads already wants first. */
+    val studyGoal: Flow<StudyGoal> =
+        dataStore.data.map { preferences ->
+            preferences[STUDY_GOAL_KEY]?.let(StudyGoal::valueOf) ?: StudyGoal.Meaning
+        }
+
+    suspend fun setStudyGoal(goal: StudyGoal) {
+        dataStore.edit { it[STUDY_GOAL_KEY] = goal.name }
+    }
+
     /** Whether the user has been through the first-open choices of the word course. */
     val courseStarted: Flow<Boolean> = dataStore.data.map { it[COURSE_STARTED_KEY] ?: false }
 
@@ -108,6 +119,7 @@ class LearnSettings(private val dataStore: DataStore<Preferences>) {
         /** Only read, to keep the choice of a user who set the session length before. */
         private val SESSION_MINUTES_KEY = intPreferencesKey("session_minutes")
         private val INCLUDE_LETTERS_KEY = booleanPreferencesKey("include_letters")
+        private val STUDY_GOAL_KEY = stringPreferencesKey("study_goal")
         private val COURSE_STARTED_KEY = booleanPreferencesKey("course_started")
         const val DEFAULT_REMINDER_HOUR = 20
         private const val MAX_HOUR = 23

@@ -284,16 +284,17 @@ data class CheckWithAnswer(
 )
 
 /**
- * One lesson of the path. [introducedBy] lists the words whose base form brings a grammar lesson
- * up; it is empty for the other courses. [reviewed] is false until a named reviewer has checked it.
- * [part] is the part of the Qaida a Reading lesson belongs to, and [order] then counts inside it.
+ * One lesson of the path. [afterSet] is the number of word sets the user meets before a grammar
+ * rule comes; it is null for the other courses. [reviewed] is false until a named reviewer has
+ * checked it. [part] is the part of the Qaida a Reading lesson belongs to, and [order] then counts
+ * inside it.
  */
 data class CourseLesson(
     val id: String,
     val course: LessonCourse,
     val part: Int?,
     val order: Int,
-    val introducedBy: List<WordKey>,
+    val afterSet: Int?,
     val licence: String,
     val reviewed: Boolean,
     private val languages: Map<String, LessonText>,
@@ -359,7 +360,7 @@ object CourseContentReader {
             course = LessonCourse.ofFolder(lesson.getString("course")),
             part = if (lesson.isNull("part")) null else lesson.getInt("part"),
             order = lesson.getInt("order"),
-            introducedBy = lesson.getJSONArray("introducedBy").strings().map(WordKey::parse),
+            afterSet = if (lesson.isNull("afterSet")) null else lesson.getInt("afterSet"),
             licence = lesson.getString("licence"),
             reviewed = lesson.getBoolean("reviewed"),
             languages =

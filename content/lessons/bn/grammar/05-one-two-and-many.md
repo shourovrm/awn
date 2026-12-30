@@ -6,7 +6,7 @@ translated_from: en
 source_version: 2026-11-10
 translation_reviewed_by: ""
 appears_after: "grammar-04-masculine-and-feminine, যেখানে গোল তা এবং নামবাচক শব্দের দুই দল শেখানো হয়েছে"
-introduced_by: [2:5:8, 2:2:7, 103:3:5]
+after_set: 5
 reference: "Follows William Wright, A Grammar of the Arabic Language (1859), and Wikibooks, Arabic"
 licence: Lesson text is project text, CC BY-SA 4.0.
 examples: [2:2, 2:2:7, 2:89:3, 2:194:22, 2:253, 2:253:2, 2:282:59, 5:23:1, 5:23:2, 18:32:7, 23:1, 23:1:2, 23:1:3, 55:62, 55:62:3, 90:8, 90:8:4, 98:2:1, 98:3, 98:3:2, 103:3, 103:3:5, 109:3:3]

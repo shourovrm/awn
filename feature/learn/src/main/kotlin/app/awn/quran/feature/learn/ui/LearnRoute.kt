@@ -16,6 +16,18 @@ internal sealed interface LearnRoute {
     /** The question of the first screen, opened again from [More]. */
     data object CourseChoices : LearnRoute
 
+    /** The short reading check of a user who reads slowly: it finds the part to start on. */
+    data object ReadingCheck : LearnRoute
+
+    /** What a user who reads already wants first: the meaning or the recitation. */
+    data object GoalQuestion : LearnRoute
+
+    /** Clears one part of the user's study, or all of it, opened from [More]. */
+    data object StartAgain : LearnRoute
+
+    /** A grammar rule to look up; [from] is the screen Back returns to, the rules when null. */
+    data class GrammarRule(val id: String, val from: LearnRoute? = null) : LearnRoute
+
     /** [isOwnQuiz] is true for a quiz the user started, which never changes the schedule. */
     data class Session(val isOwnQuiz: Boolean) : LearnRoute
 
@@ -93,6 +105,9 @@ private val SIMPLE_ROUTES: Map<String, LearnRoute> =
         "hub" to LearnRoute.Hub,
         "more" to LearnRoute.More,
         "course_choices" to LearnRoute.CourseChoices,
+        "reading_check" to LearnRoute.ReadingCheck,
+        "goal_question" to LearnRoute.GoalQuestion,
+        "start_again" to LearnRoute.StartAgain,
         "quiz_start" to LearnRoute.QuizStart,
         "word_list" to LearnRoute.WordList,
         "sources" to LearnRoute.Sources,
@@ -114,6 +129,7 @@ internal fun encodeLearnRoute(route: LearnRoute): String =
         is LearnRoute.PageWords -> listOf("page_words", route.page).joinToString(ROUTE_SEPARATOR)
         is LearnRoute.Track -> listOf("track", route.track.name).joinToString(ROUTE_SEPARATOR)
         is LearnRoute.CourseUnit -> encodeUnit(route)
+        is LearnRoute.GrammarRule -> encodeGrammarRule(route)
         else -> SIMPLE_ROUTES.entries.first { it.value == route }.key
     }
 
@@ -130,6 +146,7 @@ private fun decodeRouteWithValues(parts: List<String>): LearnRoute? =
         "set_page" -> parts.getOrNull(1)?.toIntOrNull()?.let { LearnRoute.SetPage(it) }
         "page_words" -> parts.getOrNull(1)?.toIntOrNull()?.let { LearnRoute.PageWords(it) }
         "track" -> parts.getOrNull(1)?.let { LearnRoute.Track(LearnTrack.valueOf(it)) }
+        "grammar_rule" -> decodeGrammarRule(parts)
         "unit" -> decodeUnit(parts, isOpenedFromWords = false)
         "unit_from_words" -> decodeUnit(parts, isOpenedFromWords = true)
         else -> null
@@ -147,6 +164,17 @@ private fun decodeUnit(parts: List<String>, isOpenedFromWords: Boolean): LearnRo
     return if (trackName == null || unitId == null) null
     else LearnRoute.CourseUnit(unitId, track, isOpenedFromWords)
 }
+
+private fun encodeGrammarRule(route: LearnRoute.GrammarRule): String {
+    val parts = mutableListOf("grammar_rule", route.id)
+    route.from?.let { parts += encodeLearnRoute(it) }
+    return parts.joinToString(ROUTE_SEPARATOR)
+}
+
+private fun decodeGrammarRule(parts: List<String>): LearnRoute? =
+    parts.getOrNull(1)?.let { id ->
+        LearnRoute.GrammarRule(id, parts.getOrNull(2)?.let(::decodeLearnRoute))
+    }
 
 // The screen Back returns to is saved as the rest of the text after the rank, which the split with
 // a limit of three keeps whole.

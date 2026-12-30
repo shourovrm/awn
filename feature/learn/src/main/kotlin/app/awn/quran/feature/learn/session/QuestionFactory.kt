@@ -3,6 +3,7 @@ package app.awn.quran.feature.learn.session
 import app.awn.quran.core.data.AyahRef
 import app.awn.quran.core.data.WordKey
 import app.awn.quran.feature.learn.course.CourseLesson
+import app.awn.quran.feature.learn.course.LessonBlock
 import app.awn.quran.feature.learn.course.LessonCheck
 import app.awn.quran.feature.learn.words.WordFrequency
 import kotlin.random.Random
@@ -46,7 +47,26 @@ class QuestionFactory(
     /** The check of grammar lesson [lesson] as a question, or null when the lesson has no check. */
     fun forGrammar(lesson: CourseLesson, languageCode: String): Question? {
         val text = lesson.text(languageCode)
-        val check: LessonCheck = text.check ?: return null
+        return text.check?.let { grammarQuestion(lesson, it, text.answerBlocks) }
+    }
+
+    /**
+     * A question on grammar rule [lesson] for a review: its check or one of its practice questions,
+     * so a rule comes back on different words.
+     */
+    fun forGrammarReview(lesson: CourseLesson, languageCode: String): Question? {
+        val practice = lesson.text(languageCode).practiceItems.mapNotNull { it.check }
+        val check = (listOf(null) + practice).random(random)
+        if (check == null) return forGrammar(lesson, languageCode)
+        val explanation = listOfNotNull(check.explanation?.let { LessonBlock.Paragraph(it) })
+        return grammarQuestion(lesson, check, explanation)
+    }
+
+    private fun grammarQuestion(
+        lesson: CourseLesson,
+        check: LessonCheck,
+        explanation: List<LessonBlock>,
+    ): Question {
         val order = check.options.indices.shuffled(random)
         return Question(
             type = QuestionType.Grammar,
@@ -55,7 +75,7 @@ class QuestionFactory(
             options = order.map { check.options[it] },
             correctIndex = order.indexOf(check.correctIndex),
             answerWord = null,
-            explanation = text.answerBlocks,
+            explanation = explanation,
         )
     }
 

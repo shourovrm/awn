@@ -20,8 +20,12 @@ internal fun learnBackFrom(route: LearnRoute): LearnRoute? =
         is LearnRoute.RootPage -> route.from ?: LearnRoute.Hub
         is LearnRoute.SetPage,
         is LearnRoute.PageWords -> LearnRoute.Track(LearnTrack.Words)
+        is LearnRoute.GrammarRule -> route.from ?: LearnRoute.Track(LearnTrack.Grammar)
         is LearnRoute.CourseUnit -> learnBackFromUnit(route)
         LearnRoute.Revision -> LearnRoute.ReviseAyahs
+        LearnRoute.ReadingCheck,
+        LearnRoute.GoalQuestion -> LearnRoute.CourseChoices
+        LearnRoute.StartAgain,
         LearnRoute.CourseChoices,
         LearnRoute.Progress,
         LearnRoute.ReadingProgress,

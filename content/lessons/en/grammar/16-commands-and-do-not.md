@@ -3,7 +3,7 @@ id: grammar-16-commands-and-do-not
 title: Commands and "do not"
 order: 16
 appears_after: "grammar-15-the-present-tense, which teaches the present tense"
-introduced_by: [112:1:1, 96:1:1]
+after_set: 16
 reference: "Follows William Wright, A Grammar of the Arabic Language (1859), and Wikibooks, Arabic"
 licence: Lesson text is project text, CC BY-SA 4.0.
 examples: [2:8:4, 2:11:4, 2:11:5, 2:21, 2:21:3, 2:34, 2:34:4, 2:57:8, 2:58, 2:58:3, 2:136:1, 2:168:9, 2:168:10, 2:278, 2:278:4, 9:40, 9:40:19, 9:40:20, 17:32, 17:32:1, 17:32:2, 20:24:1, 74:2:1, 96:1, 96:1:1, 112:1, 112:1:1]

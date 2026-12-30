@@ -27,7 +27,7 @@ sealed interface QueueItem {
 
 /** Everything left to do today, worked out from the database at one moment. */
 data class TodayQueue(
-    /** The one lesson of the day, shown first; null when none is waiting or one was done today. */
+    /** The next grammar rule of today, shown after the new words; null when none is waiting. */
     val lessonId: String?,
     /** Items repeating within minutes, earliest due first. */
     val repeating: List<QueueItem.Ask>,
@@ -72,11 +72,12 @@ object StudyQueue {
     const val REVIEWS_BETWEEN_NEW_WORDS = 3
 
     /**
-     * The next item of [queue], or null when today is finished. In order: the lesson; a repeating
-     * item whose time has come, earliest first, but not [justAnswered] while anything else is left;
-     * a new word when there are no reviews left or enough reviews have passed; the oldest review;
-     * and last the earliest repeating item even though its time has not come, so a sitting always
-     * ends with nothing left for the same day.
+     * The next item of [queue], or null when today is finished. In order: a repeating item whose
+     * time has come, earliest first, but not [justAnswered] while anything else is left; a new word
+     * when there are no reviews left or enough reviews have passed; the grammar rule once no new
+     * word is left, because it explains words just met; the oldest review; and last the earliest
+     * repeating item even though its time has not come, so a sitting always ends with nothing left
+     * for the same day.
      */
     fun next(
         queue: TodayQueue,
@@ -88,9 +89,9 @@ object StudyQueue {
         val otherRepeating = queue.repeating.filter { it.item != justAnswered }
         val repeatingDue = otherRepeating.firstOrNull { it.dueMillis <= nowMillis }
         return when {
-            lessonId != null -> QueueItem.Lesson(lessonId)
             repeatingDue != null -> repeatingDue
             isNewWordNext(queue, reviewsSinceNewWord) -> QueueItem.NewWord(queue.newWords.first())
+            lessonId != null && queue.newWords.isEmpty() -> QueueItem.Lesson(lessonId)
             queue.reviews.isNotEmpty() -> queue.reviews.first()
             else -> otherRepeating.firstOrNull() ?: queue.repeating.firstOrNull()
         }

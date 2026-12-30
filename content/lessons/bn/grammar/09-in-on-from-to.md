@@ -6,7 +6,7 @@ translated_from: en
 source_version: 2026-11-10
 translation_reviewed_by: ""
 appears_after: "grammar-০৮-this-that-and-the-one-who, যেখানে এই, ওই ও যে শেখানো হয়েছে"
-introduced_by: [2:5:2, 2:11:6, 2:29:11]
+after_set: 9
 reference: "Follows William Wright, A Grammar of the Arabic Language (1859), and Wikibooks, Arabic"
 licence: Lesson text is project text, CC BY-SA 4.0.
 examples: [1:7:4, 2:2, 2:2:5, 2:4, 2:4:5, 2:5, 2:5:2, 2:11, 2:11:6, 2:11:7, 2:14, 2:14:13, 2:29, 2:29:11, 2:29:12, 107:3, 107:3:3, 107:3:4, 107:5:3, 111:2, 111:2:3, 113:2, 113:2:1, 113:2:2, 114:4, 114:4:1, 114:6:1, 114:6:2]

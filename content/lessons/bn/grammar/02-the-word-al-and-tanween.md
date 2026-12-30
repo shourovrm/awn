@@ -6,7 +6,7 @@ translated_from: en
 source_version: 2026-11-10
 translation_reviewed_by: ""
 appears_after: "grammar-০১-তিন ধরনের শব্দ, যেখানে নামবাচক শব্দ, কাজের শব্দ এবং ছোট শব্দ শেখানো হয়েছে"
-introduced_by: [2:8:2, 2:255:19, 2:2:2]
+after_set: 2
 reference: "Follows William Wright, A Grammar of the Arabic Language (1859), and Wikibooks, Arabic"
 licence: Lesson text is project text, CC BY-SA 4.0.
 examples: [1:1, 1:1:3, 1:2, 1:2:1, 1:2:3, 1:2:4, 1:4, 1:4:2, 1:4:3, 2:2, 2:2:2, 2:8:2, 2:89, 2:89:3, 2:255, 2:255:19, 97:3, 97:3:6, 97:5, 97:5:1, 98:2, 98:2:1]

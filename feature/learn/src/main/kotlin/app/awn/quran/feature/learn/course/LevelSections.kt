@@ -37,7 +37,7 @@ object LevelSections {
     private fun setNumberOf(row: PathRow): Int? =
         when (row) {
             is PathRow.SetStep -> row.number
-            is PathRow.LessonStep -> row.triggerSet
+            is PathRow.LessonStep -> row.afterSet
             else -> null
         }
 }

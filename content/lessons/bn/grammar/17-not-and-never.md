@@ -6,7 +6,7 @@ translated_from: en
 source_version: 2026-11-10
 translation_reviewed_by: ""
 appears_after: "grammar-১৬-commands-and-do-not, যেখানে আদেশ ও নিষেধ শেখানো হয়"
-introduced_by: [112:3:1, 2:163:4]
+after_set: 17
 reference: "Follows William Wright, A Grammar of the Arabic Language (1859), and Wikibooks, Arabic"
 licence: Lesson text is project text, CC BY-SA 4.0.
 examples: [2:10:1, 2:24, 2:24:4, 2:24:5, 2:163, 2:163:4, 2:163:5, 2:163:6, 2:163:7, 2:173:22, 3:7:30, 3:7:31, 3:62:9, 3:62:10, 3:92, 3:92:1, 3:92:2, 3:92:3, 5:103, 5:103:1, 5:103:2, 5:103:3, 22:37:1, 22:37:2, 37:35, 37:35:6, 37:35:7, 37:35:8, 37:35:9, 42:11, 42:11:14, 42:11:15, 42:11:16, 112:3, 112:3:1, 112:3:2, 112:3:3, 112:3:4]

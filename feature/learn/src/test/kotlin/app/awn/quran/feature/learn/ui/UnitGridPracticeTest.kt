@@ -55,7 +55,7 @@ class UnitGridPracticeTest {
     private fun lessonWith(practiceScreens: String): CourseLesson =
         CourseContentReader.parse(
                 """{"formatVersion":1,"references":[],"lessons":[{"id":"letters-04",
-            "course":"letters","order":4,"introducedBy":[],"licence":"x","reviewed":false,
+            "course":"letters","order":4,"afterSet":null,"licence":"x","reviewed":false,
             "languages":{"en":{"title":"Short vowels","screens":[
             {"kind":"screen","title":"Fatha","blocks":[{"type":"paragraph","text":"A small stroke."}]},
             {"kind":"grid","title":"Fatha","cells":[

@@ -60,7 +60,7 @@ class WordsPathRenderTest {
         listOf(
             PathRow.SetStep(1, metCount = 10, knownCount = 10, PathState.Done, isToday = false),
             PathRow.SetStep(2, metCount = 10, knownCount = 9, PathState.Done, isToday = false),
-            PathRow.LessonStep("grammar-03", triggerRank = 12, 2, PathState.Done, isToday = false),
+            PathRow.LessonStep("grammar-03", afterSet = 2, PathState.Done, isToday = false),
             PathRow.SetStep(3, metCount = 0, knownCount = 0, PathState.Next, isToday = true),
             PathRow.SetStep(4, metCount = 0, knownCount = 0, PathState.Upcoming, isToday = false),
         )
@@ -74,7 +74,6 @@ class WordsPathRenderTest {
                     newWordsPerDay = 10,
                     path = emptyList(),
                     lessonTitles = mapOf("grammar-03" to "Nouns"),
-                    triggerMeanings = emptyMap(),
                     wordsMet = 20,
                     wordsKnown = 19,
                     coverage = 0.1,

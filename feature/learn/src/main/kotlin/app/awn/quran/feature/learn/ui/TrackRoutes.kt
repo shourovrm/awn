@@ -35,13 +35,15 @@ internal fun TrackRoutes(
 ) {
     when (route) {
         is LearnRoute.Track ->
-            if (route.track == LearnTrack.Words) {
-                HubRoute(context, dueAyahs) {
-                    WordsTrackRoute(it, context, hubActions, modifier)
-                }
-            } else {
-                TrackRoute(route.track, context, modifier)
+            when (route.track) {
+                LearnTrack.Words ->
+                    HubRoute(context, dueAyahs) {
+                        WordsTrackRoute(it, context, hubActions, modifier)
+                    }
+                LearnTrack.Grammar -> GrammarRulesRoute(context, modifier)
+                else -> TrackRoute(route.track, context, modifier)
             }
+        is LearnRoute.GrammarRule -> GrammarRuleRoute(route, context, modifier)
         is LearnRoute.SetPage -> SetPageRoute(route.number, context, modifier)
         is LearnRoute.PageWords -> PageWordsRoute(route.page, context, modifier)
         is LearnRoute.CourseUnit -> CourseUnitRoute(route, context, modifier)

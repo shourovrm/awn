@@ -29,6 +29,7 @@ import app.awn.quran.feature.learn.course.LearnTracks
 import app.awn.quran.feature.learn.course.LearningArabic
 import app.awn.quran.feature.learn.course.RepositoryWordInfoSource
 import app.awn.quran.feature.learn.course.RepositoryWordMeanings
+import app.awn.quran.feature.learn.course.StudyGoal
 import app.awn.quran.feature.learn.progress.LearnClock
 import app.awn.quran.feature.learn.progress.LearnSettings
 import app.awn.quran.feature.learn.session.FixedSource
@@ -151,13 +152,14 @@ internal fun CourseRoutes(
     val newWordsPerDay by
         services.settings.newWordsPerDay.collectAsState(LearnSettings.DEFAULT_NEW_WORDS_PER_DAY)
     val includeLetters by services.settings.includeLetters.collectAsState(false)
+    val goal by services.settings.studyGoal.collectAsState(StudyGoal.Meaning)
     var request by remember { mutableStateOf<SessionRequest?>(null) }
     val context =
         CourseScreenContext(
             dependencies = dependencies,
             runtime = runtime,
             snapshot = snapshot,
-            choices = CourseChoices(newWordsPerDay, includeLetters),
+            choices = CourseChoices(newWordsPerDay, includeLetters, goal),
             scope = rememberCoroutineScope(),
             onRouteChange = onRouteChange,
             startSession = { newRequest ->
@@ -168,8 +170,11 @@ internal fun CourseRoutes(
     val dueAyahs = content.snapshot.dueToday
     val actions = hubActions(context)
     when (route) {
-        LearnRoute.FirstOpen -> FirstOpenRoute(context, modifier)
-        LearnRoute.CourseChoices -> CourseChoicesRoute(context, modifier)
+        LearnRoute.FirstOpen,
+        LearnRoute.CourseChoices,
+        LearnRoute.ReadingCheck,
+        LearnRoute.GoalQuestion -> StartingRoutes(route, context, modifier)
+        LearnRoute.StartAgain -> StartAgainRoute(context, modifier)
         LearnRoute.Hub ->
             HubRoute(context, dueAyahs) {
                 CourseHub(it, actions, modifier, barActions)
@@ -181,6 +186,7 @@ internal fun CourseRoutes(
         is LearnRoute.Track,
         is LearnRoute.SetPage,
         is LearnRoute.PageWords,
+        is LearnRoute.GrammarRule,
         is LearnRoute.CourseUnit -> TrackRoutes(route, context, actions, dueAyahs, modifier)
         is LearnRoute.Session -> SessionRouteOrHub(request, context, modifier)
         LearnRoute.QuizStart -> QuizStartRoute(context, modifier)
@@ -236,36 +242,6 @@ private fun SourcesOrProgressRoute(
     }
 }
 
-@Composable
-private fun FirstOpenRoute(context: CourseScreenContext, modifier: Modifier) {
-    FirstOpenScreen(
-        onContinue = { includeLetters ->
-            context.scope.launch {
-                val settings = context.services.settings
-                settings.setIncludeLetters(includeLetters)
-                settings.setCourseStarted()
-                context.goHub()
-            }
-        },
-        modifier = modifier,
-    )
-}
-
-/** The first question again, with today's answer ticked; saving keeps the cards and progress. */
-@Composable
-private fun CourseChoicesRoute(context: CourseScreenContext, modifier: Modifier) {
-    FirstOpenScreen(
-        includeLetters = context.choices.includeLetters,
-        onContinue = { includeLetters ->
-            context.scope.launch {
-                context.services.settings.setIncludeLetters(includeLetters)
-                context.goHub()
-            }
-        },
-        modifier = modifier,
-    )
-}
-
 private fun hubActions(context: CourseScreenContext): HubActions =
     HubActions(
         onStart = { context.startSession(SessionRequest.Today(extraNewWords = 0)) },
@@ -296,6 +272,7 @@ private fun hubActions(context: CourseScreenContext): HubActions =
         // Opened from the home page, not from a track, so Back returns home.
         onStartLesson = { context.onRouteChange(LearnRoute.CourseUnit(it, track = null)) },
         onMore = { context.onRouteChange(LearnRoute.More) },
+        onStartAgain = { context.onRouteChange(LearnRoute.StartAgain) },
     )
 
 @Composable

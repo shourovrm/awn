@@ -3,7 +3,7 @@ id: grammar-03-small-words-joined-to-the-front
 title: Small words joined to the front
 order: 3
 appears_after: "grammar-02-the-word-al-and-tanween, which teaches the word ال and the double vowel"
-introduced_by: [1:1:1, 1:2:2, 2:2:7]
+after_set: 3
 reference: "Follows William Wright, A Grammar of the Arabic Language (1859), and Wikibooks, Arabic"
 licence: Lesson text is project text, CC BY-SA 4.0.
 examples: [1:1, 1:1:1, 1:2, 1:2:2, 2:2, 2:2:7, 2:19, 2:19:2, 96:4, 96:4:3, 97:4, 97:4:5, 100:2, 100:2:1, 110:1, 110:1:5]

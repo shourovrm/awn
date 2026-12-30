@@ -3,7 +3,7 @@ id: grammar-06-he-she-they-you-i-we
 title: He, she, they, you, I, we
 order: 6
 appears_after: "grammar-05-one-two-and-many, which teaches the endings for two and for many"
-introduced_by: [112:1:2, 2:4:11, 2:11:10]
+after_set: 6
 reference: "Follows William Wright, A Grammar of the Arabic Language (1859), and Wikibooks, Arabic"
 licence: Lesson text is project text, CC BY-SA 4.0.
 examples: [2:4, 2:4:11, 2:5, 2:5:7, 2:11, 2:11:9, 2:11:10, 2:11:11, 2:32, 2:32:10, 2:255, 2:255:5, 97:5, 97:5:2, 109:3, 109:3:2, 109:4, 109:4:2, 112:1, 112:1:2]

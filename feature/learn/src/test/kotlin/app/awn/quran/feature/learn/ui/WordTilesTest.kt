@@ -77,7 +77,7 @@ class WordTilesTest {
     private val block =
         CourseContentReader.parse(
                 """{"formatVersion":1,"references":[],"lessons":[{"id":"tajweed-15",
-            "course":"tajweed","order":15,"introducedBy":[],"licence":"x","reviewed":false,
+            "course":"tajweed","order":15,"afterSet":null,"licence":"x","reviewed":false,
             "languages":{"en":{"title":"Nasal sound","screens":[
             {"kind":"screen","title":"Held","blocks":[
               {"type":"words","mark":"ghunnah","items":[

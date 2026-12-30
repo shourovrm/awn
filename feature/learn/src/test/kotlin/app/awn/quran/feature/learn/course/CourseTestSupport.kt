@@ -4,15 +4,15 @@ import app.awn.quran.feature.learn.words.CourseSnapshot
 import app.awn.quran.feature.learn.words.WordCard
 
 /**
- * A course with grammar lesson 1 (no word needed), grammar lesson 2 brought by form 25 (set 3) and
- * letters 2, which is part 1 of Reading.
+ * A course with grammar lesson 1 (no word needed), grammar lesson 2 after set 3 and letters 2,
+ * which is part 1 of Reading.
  */
 fun fixtureContent(): CourseContent {
     fun lesson(
         id: String,
         course: String,
         order: Int,
-        introducedBy: String,
+        afterSet: Int?,
         check: Boolean,
     ): String {
         val reading = """{"kind":"screen","title":"T","blocks":[{"type":"paragraph","text":"x"}]}"""
@@ -21,14 +21,14 @@ fun fixtureContent(): CourseContent {
                 """{"kind":"answer","title":"A","blocks":[{"type":"paragraph","text":"y"}]}"""
         val screens = if (check) "$reading,$checkScreens" else reading
         val part = if (course == "letters") 1 else null
-        return """{"id":"$id","course":"$course","part":$part,"order":$order,"introducedBy":[$introducedBy],
+        return """{"id":"$id","course":"$course","part":$part,"order":$order,"afterSet":$afterSet,
             "licence":"x","reviewed":false,"languages":{"en":{"title":"$id","screens":[$screens]}}}"""
     }
     val json =
         """{"formatVersion":1,"references":[],"lessons":[
-        ${lesson("grammar-01", "grammar", 1, "", false)},
-        ${lesson("grammar-02", "grammar", 2, "\"2:1:25\"", true)},
-        ${lesson("letters-02", "letters", 2, "", false)}]}"""
+        ${lesson("grammar-01", "grammar", 1, null, false)},
+        ${lesson("grammar-02", "grammar", 2, 3, true)},
+        ${lesson("letters-02", "letters", 2, null, false)}]}"""
     return CourseContentReader.parse(json)
 }
 

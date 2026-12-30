@@ -6,7 +6,7 @@ translated_from: en
 source_version: 2026-11-10
 translation_reviewed_by: ""
 appears_after: "কাজের শব্দ নেই এমন বাক্য নিয়ে grammar-১২, যেখানে কাজের শব্দ ছাড়া বাক্য শেখানো হয়"
-introduced_by: [2:2:2, 1:2:4]
+after_set: 13
 reference: "Follows William Wright, A Grammar of the Arabic Language (1859), and Wikibooks, Arabic"
 licence: Lesson text is project text, CC BY-SA 4.0.
 examples: [1:1, 1:1:3, 1:2, 1:2:4, 2:2, 2:2:2, 2:29, 2:29:19, 2:30:2, 2:79:3, 2:185, 2:185:6, 2:187:28, 2:187:29, 2:216:1, 2:216:2, 2:216:3, 2:282:17, 2:285, 2:285:13, 3:28, 3:28:3, 7:157:8, 34:44:4, 82:11:2, 98:3:2]

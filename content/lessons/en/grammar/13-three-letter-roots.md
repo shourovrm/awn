@@ -3,7 +3,7 @@ id: grammar-13-three-letter-roots
 title: Three-letter roots
 order: 13
 appears_after: "grammar-12-sentences-with-no-verb, which teaches sentences with no doing word"
-introduced_by: [2:2:2, 1:2:4]
+after_set: 13
 reference: "Follows William Wright, A Grammar of the Arabic Language (1859), and Wikibooks, Arabic"
 licence: Lesson text is project text, CC BY-SA 4.0.
 examples: [1:1, 1:1:3, 1:2, 1:2:4, 2:2, 2:2:2, 2:29, 2:29:19, 2:30:2, 2:79:3, 2:185, 2:185:6, 2:187:28, 2:187:29, 2:216:1, 2:216:2, 2:216:3, 2:282:17, 2:285, 2:285:13, 3:28, 3:28:3, 7:157:8, 34:44:4, 82:11:2, 98:3:2]

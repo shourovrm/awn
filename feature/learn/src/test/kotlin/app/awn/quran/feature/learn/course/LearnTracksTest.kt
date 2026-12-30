@@ -124,7 +124,7 @@ class LearnTracksTest {
                     .orEmpty()
             val reading = """{"kind":"screen","title":"T","blocks":[$block]}"""
             val partTitle = if (letter == null) "null" else "\"The letters\""
-            return """{"id":"$id","course":"$course","part":$part,"order":$order,"introducedBy":[],
+            return """{"id":"$id","course":"$course","part":$part,"order":$order,"afterSet":null,
                 "licence":"x","reviewed":false,"languages":{"en":
                 {"title":"$id","partTitle":$partTitle,"screens":[$reading]}}}"""
         }
