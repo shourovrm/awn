@@ -1,7 +1,8 @@
 ---
 id: letters-06-vowels-letter-by-letter
 title: হরফ ধরে হ্রস্ব স্বর
-order: 6
+part: 6
+order: 1
 translated_from: en
 source_version: 2026-11-08
 translation_reviewed_by: ""

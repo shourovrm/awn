@@ -35,9 +35,9 @@ import app.awn.quran.core.ui.theme.softFill
 import app.awn.quran.feature.learn.R
 import app.awn.quran.feature.learn.course.CheckWithAnswer
 import app.awn.quran.feature.learn.course.CourseLesson
+import app.awn.quran.feature.learn.course.KnownLetters
 import app.awn.quran.feature.learn.course.LearnTrack
 import app.awn.quran.feature.learn.course.PracticeRun
-import app.awn.quran.feature.learn.course.ScreenKind
 import app.awn.quran.feature.learn.course.TrackUnit
 import app.awn.quran.feature.learn.course.UnitAnswers
 import app.awn.quran.feature.learn.course.UnitPage
@@ -47,8 +47,16 @@ import kotlin.random.Random
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** Where a unit sits in its track, for the bar and the closing page. */
-internal class UnitPlace(val track: LearnTrack, val number: Int, val next: TrackUnit?)
+/**
+ * Where a unit sits in its track, for the closing page. [letters] are the letters known once the
+ * unit is finished; null when the unit teaches none.
+ */
+internal class UnitPlace(
+    val track: LearnTrack,
+    val number: Int,
+    val next: TrackUnit?,
+    val letters: KnownLetters? = null,
+)
 
 /** What the unit screen does when the user leaves it, finishes it or moves between its pages. */
 internal class UnitActions(
@@ -66,8 +74,8 @@ internal class UnitActions(
 
 /**
  * A unit opened from a track: its reading screens, then its checks, then a closing page, one page
- * at a time. The user swipes between pages or taps the dots; a check shows the explanation as soon
- * as an answer is picked.
+ * at a time. The user taps Next, swipes, or taps the bar; a check shows the explanation as soon as
+ * an answer is picked.
  */
 @Composable
 internal fun UnitScreen(
@@ -110,10 +118,7 @@ internal fun UnitScreen(
             onBack = actions.onBack,
             menu = { UnitOverflowMenu(onStartAgain = startAgain) },
         )
-        PageDots(pages.size, pagerState) { index ->
-            val page = pages[index]
-            page is UnitPage.Check || page == UnitPage.Practice
-        }
+        PageSteps(pages.size, pagerState)
         HorizontalPager(
             state = pagerState,
             modifier = Modifier.weight(1f).testTag(UNIT_PAGER_TAG),
@@ -203,7 +208,15 @@ private fun UnitPageContent(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = AwnSpacing.screenMargin, vertical = AwnSpacing.medium)
     when (page) {
-        is UnitPage.Teaching -> TeachingPage(page, offer, pageModifier)
+        is UnitPage.Teaching ->
+            Column(Modifier.fillMaxSize()) {
+                TeachingPage(page, offer, Modifier.weight(1f).then(pageModifier))
+                AwnButton(
+                    label = stringResource(R.string.practice_next),
+                    onClick = onContinue,
+                    modifier = Modifier.fillMaxWidth().padding(AwnSpacing.screenMargin),
+                )
+            }
         is UnitPage.Quiz -> QuizPage(page.screen.questions, onContinue, pageModifier)
         UnitPage.Practice -> PracticePage(practice.run, practice.onChange, pageModifier)
         is UnitPage.Check ->
@@ -211,6 +224,7 @@ private fun UnitPageContent(
                 check = page.check,
                 chosen = answers.chosen[page.index],
                 onChoose = { onAnswersChange(answers.choose(page.index, it)) },
+                onContinue = onContinue,
                 modifier = pageModifier,
             )
         UnitPage.Done -> {
@@ -261,32 +275,12 @@ private fun ChecksLeftPage(checksLeft: List<Int>, onCheckLeft: () -> Unit, modif
 /** The practice run of the unit and how to change it. */
 private class PracticeState(val run: PracticeRun, val onChange: (PracticeRun) -> Unit)
 
-/**
- * A reading screen with the grids after it. The first screen titles the page; a grid keeps its own
- * heading unless it repeats that title.
- */
-@Composable
-private fun TeachingPage(page: UnitPage.Teaching, offer: SoundsOfferState, modifier: Modifier) {
-    val pageTitle = page.screens.first().title
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(AwnSpacing.medium)) {
-        RichText(pageTitle, style = AwnTypography.title)
-        SoundsOfferRow(offer)
-        page.screens.forEach { screen ->
-            if (screen.kind == ScreenKind.Grid) {
-                if (screen.title != pageTitle) RichText(screen.title, style = AwnTypography.lead)
-                QaidaGrid(screen.cells)
-            } else {
-                LessonBlocks(screen.blocks)
-            }
-        }
-    }
-}
-
 @Composable
 private fun CheckPage(
     check: CheckWithAnswer,
     chosen: Int?,
     onChoose: (Int) -> Unit,
+    onContinue: () -> Unit,
     modifier: Modifier,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(AwnSpacing.medium)) {
@@ -309,6 +303,11 @@ private fun CheckPage(
         if (chosen != null) {
             check.answerTitle?.let { RichText(it, style = AwnTypography.bodyStrong) }
             LessonBlocks(check.answerBlocks)
+            AwnButton(
+                label = stringResource(R.string.practice_next),
+                onClick = onContinue,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }
@@ -327,13 +326,18 @@ private fun DonePage(
         verticalArrangement = Arrangement.spacedBy(AwnSpacing.medium, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        val letters = place?.letters
         Text(
             text =
-                if (place != null) stringResource(R.string.unit_done_numbered, place.number)
-                else stringResource(R.string.unit_done),
+                when {
+                    letters != null -> knownLettersTitle(letters)
+                    place != null -> stringResource(R.string.unit_done_numbered, place.number)
+                    else -> stringResource(R.string.unit_done)
+                },
             style = AwnTypography.title,
             color = Awn.field.content,
         )
+        if (letters != null) KnownLettersGrid(letters)
         if (checkCount > 0) {
             MutedLine(stringResource(R.string.unit_checks_right, rightCount, checkCount))
         }
@@ -367,10 +371,7 @@ private fun DonePage(
             )
         }
         QuietButton(
-            label =
-                if (place != null)
-                    stringResource(R.string.unit_back_to_track, trackName(place.track))
-                else stringResource(R.string.back),
+            label = stringResource(R.string.unit_done_for_today),
             onClick = actions.onBack,
         )
     }

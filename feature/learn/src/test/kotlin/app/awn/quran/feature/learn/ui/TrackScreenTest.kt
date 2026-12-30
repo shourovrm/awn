@@ -1,12 +1,16 @@
 package app.awn.quran.feature.learn.ui
 
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import app.awn.quran.core.ui.theme.AwnTheme
 import app.awn.quran.feature.learn.LearnField
 import app.awn.quran.feature.learn.course.LearnTrack
 import app.awn.quran.feature.learn.course.PathState
+import app.awn.quran.feature.learn.course.ReadingPart
 import app.awn.quran.feature.learn.course.TrackSummary
 import app.awn.quran.feature.learn.course.TrackUnit
 import org.junit.Assert.assertEquals
@@ -28,9 +32,9 @@ class TrackScreenTest {
     @get:Rule val composeRule = createComposeRule()
 
     @Test
-    fun aTajweedUnitOpensBeforeReadingUnitSevenIsDone() {
+    fun aTajweedUnitOpensBeforeReadingIsDone() {
         val unit = TrackUnit("makharij", 1, "Where letters come from", PathState.Next)
-        val summary = TrackSummary(LearnTrack.Tajweed, 0, 1, next = unit, opensAfterReadingUnit = 7)
+        val summary = TrackSummary(LearnTrack.Tajweed, 0, 1, next = unit, opensAfterReadingPart = 7)
         val opened = mutableListOf<String>()
 
         composeRule.setContent {
@@ -46,5 +50,35 @@ class TrackScreenTest {
         composeRule.onNodeWithText("1 · Where letters come from").performClick()
 
         assertEquals(listOf("makharij"), opened)
+    }
+
+    @Test
+    fun aPartOfSeveralLessonsHasAHeadingAndSingleLessonPartsShareOne() {
+        val letters = ReadingPart(number = 1, title = "The letters", lessonCount = 2)
+        fun single(number: Int, title: String) =
+            TrackUnit(
+                "part-$number",
+                number,
+                title,
+                PathState.Upcoming,
+                part = ReadingPart(number, title, lessonCount = 1),
+            )
+        val units =
+            listOf(
+                TrackUnit("a", 1, "Alif to thā", PathState.Next, listOf("ا", "ب"), letters),
+                TrackUnit("b", 2, "Jīm to khā", PathState.Upcoming, listOf("ج", "ح"), letters),
+                single(2, "Where letters are made"),
+                single(3, "Letter forms"),
+            )
+        val summary = TrackSummary(LearnTrack.Reading, 0, 4, units[0], null, partCount = 3)
+
+        composeRule.setContent {
+            AwnTheme(field = LearnField) { TrackScreen(summary, units, onOpen = {}, onBack = {}) }
+        }
+
+        composeRule.onNodeWithText("Part 1 of 3, The letters").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Part 1, The letters").assertCountEquals(1)
+        composeRule.onNodeWithText("ا ب").assertIsDisplayed()
+        composeRule.onAllNodesWithText("The other parts").assertCountEquals(1)
     }
 }

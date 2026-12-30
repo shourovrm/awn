@@ -149,22 +149,22 @@ class DailySayingTest {
     }
 
     @Test
-    fun theSayingShowsAboveTheTodayCard() {
+    fun theSayingShowsBelowTodaysWork() {
         showHub(saying)
 
         composeRule.onNodeWithText(saying.arabic).assertIsDisplayed()
         composeRule.onNodeWithText(saying.translation).assertIsDisplayed()
         composeRule.onNodeWithText(saying.source).assertIsDisplayed()
         val sayingTop = composeRule.onNodeWithText(saying.arabic).getBoundsInRoot().top
-        val todayTop = composeRule.onNodeWithText("to review").getBoundsInRoot().top
-        assertTrue("saying $sayingTop above today $todayTop", sayingTop < todayTop)
+        val todayTop = composeRule.onNodeWithText("Today").getBoundsInRoot().top
+        assertTrue("saying $sayingTop below today $todayTop", sayingTop > todayTop)
     }
 
     @Test
     fun withoutASayingTheHubShowsNoCardAndNoShareButton() {
         showHub(null)
 
-        composeRule.onNodeWithText("to review").assertIsDisplayed()
+        composeRule.onNodeWithText("Today").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Share").assertDoesNotExist()
     }
 

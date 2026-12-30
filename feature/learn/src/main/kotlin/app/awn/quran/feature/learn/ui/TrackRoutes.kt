@@ -15,6 +15,7 @@ import app.awn.quran.feature.learn.course.LearnTracks
 import app.awn.quran.feature.learn.course.LessonCourse
 import app.awn.quran.feature.learn.course.UnitAnswers
 import app.awn.quran.feature.learn.course.firstCheckRecord
+import app.awn.quran.feature.learn.course.knownLetters
 import app.awn.quran.feature.learn.data.StepItemKind
 import app.awn.quran.feature.learn.data.StepOutcome
 import app.awn.quran.feature.learn.session.StepKind
@@ -79,12 +80,7 @@ private fun CourseUnitRoute(
             value = context.services.unitProgress.pageOf(lesson.id)
         }
     val savedPage = savedPageState ?: return
-    val track = route.track
-    val input = trackInput(context.runtime.lookups, context.snapshot, context.choices)
-    val place = track?.let {
-        val number = LearnTracks.units(it, input).firstOrNull { unit -> unit.id == lesson.id }
-        UnitPlace(it, number?.number ?: 0, LearnTracks.unitAfter(it, lesson.id, input))
-    }
+    val place = unitPlace(lesson, context)
     val openedAtMillis = remember(lesson.id) { Instant.now().toEpochMilli() }
     val soundsOffer = rememberSoundsOffer(context.dependencies)
     // The unit is drawn again for the next one, so its pages and answers start fresh.
@@ -99,6 +95,22 @@ private fun CourseUnitRoute(
             savedPage = savedPage,
         )
     }
+}
+
+/** Where [lesson] is in its track, and the letters known once it is finished. */
+private fun unitPlace(lesson: CourseLesson, context: CourseScreenContext): UnitPlace? {
+    val content = context.runtime.assets.content
+    val track = LearnTracks.trackOf(lesson.id, content) ?: return null
+    val input = trackInput(context.runtime.lookups, context.snapshot, context.choices)
+    val unit = LearnTracks.units(track, input).first { it.id == lesson.id }
+    return UnitPlace(
+        track = track,
+        number = unit.number,
+        next = LearnTracks.unitAfter(track, lesson.id, input),
+        letters =
+            if (lesson.taughtLetters.isEmpty()) null
+            else knownLetters(content, input.doneLessonIds + lesson.id),
+    )
 }
 
 /** What the unit screen does: navigate, record the page on screen, and record a finished unit. */
@@ -117,11 +129,7 @@ private fun unitActions(
         },
         onNextUnit = { next ->
             context.onRouteChange(
-                LearnRoute.CourseUnit(
-                    next.id,
-                    route.track ?: LearnTrack.Reading,
-                    route.isOpenedFromWords,
-                ),
+                LearnRoute.CourseUnit(next.id, route.track, route.isOpenedFromWords),
             )
         },
         onPageChange = { page -> context.scope.launch { progress.save(lesson.id, page) } },

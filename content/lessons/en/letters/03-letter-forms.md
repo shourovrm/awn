@@ -1,8 +1,9 @@
 ---
 id: letters-03-letter-forms
 title: Letter forms
-order: 3
-appears_after: "Reading unit 2, where letters are made"
+part: 3
+order: 1
+appears_after: "Reading part 2, where letters are made"
 reference: "Follows the Noorani Qaida, https://archive.org/details/noorani-qaida_202011"
 licence: Lesson text is project text, CC BY-SA 4.0.
 examples: []

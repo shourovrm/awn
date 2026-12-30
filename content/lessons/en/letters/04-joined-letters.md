@@ -1,8 +1,9 @@
 ---
 id: letters-04-joined-letters
 title: Joined letters
-order: 4
-appears_after: "Reading unit 3, the shapes of the letters; Averroes Qaida book pages 10 to 14"
+part: 4
+order: 1
+appears_after: "Reading part 3, the shapes of the letters; Averroes Qaida book pages 10 to 14"
 reference: "Follows Averroes Qaida (book pages 10 to 14) and Wikibooks, Arabic/The Alphabet, https://en.wikibooks.org/wiki/Arabic/The_Alphabet"
 licence: CC BY-SA 4.0 (source). Lesson text is project text.
 examples: [112:1, 112:2, 112:3, 112:4]

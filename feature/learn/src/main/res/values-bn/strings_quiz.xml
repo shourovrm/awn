@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="quiz_dont_know">জানি না</string>
+  <string name="quiz_show_me">উত্তর দেখুন</string>
+  <string name="quiz_try_again">আরেকবার চেষ্টা করুন</string>
   <string name="quiz_next_question">পরের প্রশ্ন · %1$d / %2$d</string>
   <string name="quiz_continue">চালিয়ে যান</string>
   <string name="quiz_right">সঠিক</string>

@@ -33,33 +33,21 @@ import app.awn.quran.core.ui.theme.mutedContent
 import app.awn.quran.feature.learn.LearnBar
 import app.awn.quran.feature.learn.R
 import app.awn.quran.feature.learn.course.LessonReference
-import app.awn.quran.feature.learn.progress.LearnSettings
-
-/** The choices the first screen of the course collects. */
-internal data class FirstChoices(val includeLetters: Boolean, val newWordsPerDay: Int)
-
-/** What the course starts with before the user has chosen anything. */
-internal val DEFAULT_FIRST_CHOICES =
-    FirstChoices(
-        includeLetters = false,
-        newWordsPerDay = LearnSettings.DEFAULT_NEW_WORDS_PER_DAY,
-    )
 
 private const val SHORT_QUIZ_QUESTIONS = 10
 private const val LONG_QUIZ_QUESTIONS = 20
 
 /**
- * The first screen of the word course: whether the user reads Arabic yet, and how many new words a
- * day.
+ * The one question before the course starts: whether the user reads the Quran in Arabic.
+ * [includeLetters] is the answer ticked when the screen opens.
  */
 @Composable
 internal fun FirstOpenScreen(
-    onContinue: (FirstChoices) -> Unit,
+    onContinue: (includeLetters: Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    initial: FirstChoices = DEFAULT_FIRST_CHOICES,
+    includeLetters: Boolean = true,
 ) {
-    var includeLetters by remember { mutableStateOf(initial.includeLetters) }
-    var newWordsPerDay by remember { mutableStateOf(initial.newWordsPerDay) }
+    var startsWithLetters by remember { mutableStateOf(includeLetters) }
     Column(modifier = modifier.fillMaxSize()) {
         Column(
             modifier =
@@ -73,37 +61,23 @@ internal fun FirstOpenScreen(
                 style = AwnTypography.title,
                 color = Awn.field.content,
             )
-            Text(
-                text = stringResource(R.string.first_intro),
-                style = AwnTypography.body,
-                color = Awn.field.content,
-            )
-            GroupHeading(stringResource(R.string.first_letters_heading))
-            RadioChoiceRow(
-                title = stringResource(R.string.first_letters_yes),
-                detail = stringResource(R.string.first_letters_yes_detail),
-                isSelected = !includeLetters,
-                onClick = { includeLetters = false },
-            )
             RadioChoiceRow(
                 title = stringResource(R.string.first_letters_no),
                 detail = stringResource(R.string.first_letters_no_detail),
-                isSelected = includeLetters,
-                onClick = { includeLetters = true },
+                isSelected = startsWithLetters,
+                onClick = { startsWithLetters = true },
             )
-            GroupHeading(stringResource(R.string.first_time_heading))
-            LearnSettings.NEW_WORD_CHOICES.forEach { choice ->
-                RadioChoiceRow(
-                    title = pluralStringResource(R.plurals.first_new_words, choice, choice),
-                    detail = null,
-                    isSelected = newWordsPerDay == choice,
-                    onClick = { newWordsPerDay = choice },
-                )
-            }
+            RadioChoiceRow(
+                title = stringResource(R.string.first_letters_yes),
+                detail = stringResource(R.string.first_letters_yes_detail),
+                isSelected = !startsWithLetters,
+                onClick = { startsWithLetters = false },
+            )
+            MutedLine(stringResource(R.string.first_change_later))
         }
         AwnButton(
-            label = stringResource(R.string.first_continue),
-            onClick = { onContinue(FirstChoices(includeLetters, newWordsPerDay)) },
+            label = stringResource(R.string.course_start),
+            onClick = { onContinue(startsWithLetters) },
             modifier = Modifier.fillMaxWidth().padding(AwnSpacing.screenMargin),
         )
     }

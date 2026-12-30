@@ -1,7 +1,8 @@
 ---
 id: letters-07-heavy-and-light-sounds
 title: মোটা ও চিকন ধ্বনি
-order: 7
+part: 7
+order: 1
 translated_from: en
 source_version: 2026-11-08
 translation_reviewed_by: ""

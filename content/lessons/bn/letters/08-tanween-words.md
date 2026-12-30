@@ -1,7 +1,8 @@
 ---
 id: letters-08-tanween-words
 title: তানবীন
-order: 8
+part: 8
+order: 1
 translated_from: en
 source_version: 2026-11-08
 translation_reviewed_by: ""

@@ -63,6 +63,17 @@ class LegacyLessonProgressTest {
     }
 
     @Test
+    fun `the one long letters lesson finishes the ten short ones`() {
+        val result = LegacyLessonProgress.withCarriedOver(setOf("letters-01-all-letters"))
+
+        assertEquals(
+            10,
+            result.count { it.startsWith("letters-01-") && it != "letters-01-all-letters" },
+        )
+        assertTrue("letters-01-10-all-letters-mixed" in result)
+    }
+
+    @Test
     fun `a unit that covers two older lessons needs both`() {
         val onlyOne = LegacyLessonProgress.withCarriedOver(setOf("makharij"))
         val both = LegacyLessonProgress.withCarriedOver(setOf("makharij", "sifat"))

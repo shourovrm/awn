@@ -1,9 +1,7 @@
 package app.awn.quran.feature.learn.course
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -25,7 +23,7 @@ class LearnTracksTest {
         val units = LearnTracks.units(LearnTrack.Reading, input(done = setOf("letters-01")))
 
         assertEquals(listOf("letters-01", "letters-02", "letters-03"), units.map { it.id })
-        assertEquals(listOf(1, 2, 3), units.map { it.number })
+        assertEquals(listOf(1, 2, 2), units.map { it.number })
         assertEquals(
             listOf(PathState.Done, PathState.Next, PathState.Upcoming),
             units.map { it.state },
@@ -53,15 +51,32 @@ class LearnTracksTest {
         val allReadingDone = setOf("letters-01", "letters-02", "letters-03")
         val open = LearnTracks.summary(LearnTrack.Tajweed, input(done = allReadingDone))
 
-        // The fixture has three reading units, fewer than the rule's unit, so all three open it.
-        assertEquals(3, closed.opensAfterReadingUnit)
-        assertNull(open.opensAfterReadingUnit)
+        assertEquals(11, closed.opensAfterReadingPart)
+        assertNull(open.opensAfterReadingPart)
     }
 
     @Test
     fun `tajweed is open at once for a user who already reads`() {
-        assertTrue(LearnTracks.isOpen(LearnTrack.Tajweed, input(includeLetters = false)))
-        assertFalse(LearnTracks.isOpen(LearnTrack.Tajweed, input(includeLetters = true)))
+        val summary = LearnTracks.summary(LearnTrack.Tajweed, input(includeLetters = false))
+
+        assertNull(summary.opensAfterReadingPart)
+    }
+
+    @Test
+    fun `a lesson of a split part is numbered inside the part`() {
+        val units = LearnTracks.units(LearnTrack.Reading, input())
+
+        assertEquals(ReadingPart(1, "The letters", lessonCount = 2), units[1].part)
+        assertEquals(2, units[1].number)
+        assertEquals(ReadingPart(2, "letters-03", lessonCount = 1), units[2].part)
+        assertEquals(2, units[2].number)
+    }
+
+    @Test
+    fun `the letters of the finished lessons are known`() {
+        val letters = knownLetters(readingContent(), doneLessonIds = setOf("letters-01"))
+
+        assertEquals(KnownLetters(all = listOf("ا", "ب"), known = setOf("ا")), letters)
     }
 
     @Test
@@ -96,16 +111,28 @@ class LearnTracksTest {
     }
 
     private fun readingContent(): CourseContent {
-        fun lesson(id: String, course: String, order: Int): String {
-            val reading = """{"kind":"screen","title":"T","blocks":[]}"""
-            return """{"id":"$id","course":"$course","order":$order,"introducedBy":[],
-                "licence":"x","reviewed":false,"languages":{"en":{"title":"$id","screens":[$reading]}}}"""
+        fun lesson(
+            id: String,
+            course: String,
+            order: Int,
+            part: Int? = null,
+            letter: String? = null,
+        ): String {
+            val block =
+                letter
+                    ?.let { """{"type":"letter","letter":"$it","clip":"qaida-01/001"}""" }
+                    .orEmpty()
+            val reading = """{"kind":"screen","title":"T","blocks":[$block]}"""
+            val partTitle = if (letter == null) "null" else "\"The letters\""
+            return """{"id":"$id","course":"$course","part":$part,"order":$order,"introducedBy":[],
+                "licence":"x","reviewed":false,"languages":{"en":
+                {"title":"$id","partTitle":$partTitle,"screens":[$reading]}}}"""
         }
         val json =
             """{"formatVersion":1,"references":[],"lessons":[
-            ${lesson("letters-03", "letters", 3)},
-            ${lesson("letters-01", "letters", 1)},
-            ${lesson("letters-02", "letters", 2)},
+            ${lesson("letters-03", "letters", 1, part = 2)},
+            ${lesson("letters-01", "letters", 1, part = 1, letter = "ا")},
+            ${lesson("letters-02", "letters", 2, part = 1, letter = "ب")},
             ${lesson("grammar-02", "grammar", 2)},
             ${lesson("grammar-01", "grammar", 1)},
             ${lesson("tajweed-12-second", "tajweed", 12)},

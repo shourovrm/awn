@@ -8,8 +8,10 @@ import app.awn.quran.core.data.WordKey
 import app.awn.quran.core.data.fsrs.FsrsRating
 import app.awn.quran.core.ui.theme.AwnTheme
 import app.awn.quran.feature.learn.LearnField
+import app.awn.quran.feature.learn.course.KnownLetters
 import app.awn.quran.feature.learn.course.LearnTrack
 import app.awn.quran.feature.learn.course.PathState
+import app.awn.quran.feature.learn.course.ReadingPart
 import app.awn.quran.feature.learn.course.TrackSummary
 import app.awn.quran.feature.learn.course.TrackUnit
 import app.awn.quran.feature.learn.session.FrameLabel
@@ -94,8 +96,7 @@ class CourseRenderTest {
                 CourseHub(hubState(queue), noHubActions.withStart { starts += 1 })
             }
         }
-        composeRule.onNodeWithText("to review").assertIsDisplayed()
-        composeRule.onNodeWithText("min").assertIsDisplayed()
+        composeRule.onNodeWithText("About 10 minutes").assertIsDisplayed()
         composeRule.onNodeWithText("Start").performClick()
 
         assertEquals(1, starts)
@@ -110,9 +111,9 @@ class CourseRenderTest {
                 doneCount = 1,
                 unitCount = 8,
                 next = TrackUnit("letters-02", 2, "Letter shapes", PathState.Next),
-                opensAfterReadingUnit = null,
+                opensAfterReadingPart = null,
             )
-        val tajweed = TrackSummary(LearnTrack.Tajweed, 0, 12, null, opensAfterReadingUnit = 7)
+        val tajweed = TrackSummary(LearnTrack.Tajweed, 0, 12, null, opensAfterReadingPart = 7)
 
         composeRule.setContent {
             AwnTheme(field = LearnField) {
@@ -122,11 +123,59 @@ class CourseRenderTest {
                 )
             }
         }
-        composeRule.onNodeWithText("Unit 2 of 8 · Letter shapes").assertIsDisplayed()
-        composeRule.onNodeWithText("Best after Reading unit 7").assertIsDisplayed()
-        composeRule.onNodeWithText("Reading").performClick()
+        composeRule.onNodeWithText("Lesson 2 of 8, Letter shapes").assertIsDisplayed()
+        composeRule.onNodeWithText("Good to start after part 7 of Read Arabic").assertIsDisplayed()
+        composeRule.onNodeWithText("Read Arabic").performClick()
 
         assertEquals(listOf(LearnTrack.Reading), opened)
+    }
+
+    @Test
+    fun theHubOffersTheNextLetterLessonFirst() {
+        val unit =
+            TrackUnit(
+                id = "letters-01-03",
+                number = 3,
+                title = "Dāl to zāy",
+                state = PathState.Next,
+                letters = listOf("د", "ذ"),
+                part = ReadingPart(number = 1, title = "The letters", lessonCount = 10),
+            )
+        val state =
+            hubState(TodayQueue.Empty)
+                .copy(
+                    nextLesson = NextLesson(unit, minutes = 4),
+                    letters = KnownLetters(listOf("ا", "ب", "د", "ذ"), setOf("ا", "ب")),
+                )
+        val started = mutableListOf<String>()
+
+        composeRule.setContent {
+            AwnTheme(field = LearnField) {
+                CourseHub(
+                    state,
+                    HubActions(
+                        onStart = {},
+                        onProgress = {},
+                        onWordList = {},
+                        onQuiz = {},
+                        onTrack = {},
+                        onReadingProgress = {},
+                        onReviseAyahs = {},
+                        onNewWordsPerDay = {},
+                        onSources = {},
+                        onDownloadMeanings = {},
+                        onLesson = {},
+                        onChangeChoices = {},
+                        onStartLesson = { started += it },
+                    ),
+                )
+            }
+        }
+        composeRule.onNodeWithText("The letters, lesson 3 of 10").assertIsDisplayed()
+        composeRule.onNodeWithText("Letters you know: 2 of 4").assertIsDisplayed()
+        composeRule.onNodeWithText("Start").performClick()
+
+        assertEquals(listOf("letters-01-03"), started)
     }
 
     @Test

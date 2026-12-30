@@ -14,14 +14,14 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** The hub has a row that opens the course choices, as the Hifz tab has one for its method. */
+/** The More page has a row that opens the first question again. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class HubChoicesEntryTest {
 
     @get:Rule val composeRule = createComposeRule()
 
-    private fun showHub(onChangeChoices: () -> Unit = {}) {
+    private fun showMorePage(onChangeChoices: () -> Unit = {}) {
         val actions =
             HubActions(
                 onStart = {},
@@ -52,23 +52,23 @@ class HubChoicesEntryTest {
                 meanings = MeaningsState.Ready,
                 tracks = emptyList(),
             )
-        composeRule.setContent { AwnTheme { CourseHub(state, actions) } }
+        composeRule.setContent { AwnTheme { LearnMoreScreen(state, actions, onBack = {}) } }
         composeRule.waitForIdle()
     }
 
     @Test
-    fun theHubOffersTheLessonLanguage() {
-        showHub()
+    fun theMorePageOffersTheLessonLanguage() {
+        showMorePage()
 
         composeRule.onNodeWithText("Lesson language").performScrollTo().assertIsDisplayed()
     }
 
     @Test
-    fun theHubOpensTheCourseChoices() {
+    fun theMorePageOpensTheFirstQuestion() {
         var opened = 0
-        showHub(onChangeChoices = { opened += 1 })
+        showMorePage(onChangeChoices = { opened += 1 })
 
-        composeRule.onNodeWithText("Letters and daily time").performScrollTo().performClick()
+        composeRule.onNodeWithText("Where to start").performScrollTo().performClick()
 
         assertEquals(1, opened)
     }

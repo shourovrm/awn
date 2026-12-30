@@ -211,11 +211,19 @@ class CoursePlannerTest {
     }
 
     @Test
-    fun newWordsWaitForAReadingUnitWhenTheLettersAreChosen() {
+    fun wordsAndGrammarWaitForReadingWhenTheLettersAreChosen() {
         val withLetters = choices.copy(includeLetters = true)
 
-        assertTrue(queue(snapshotOf(), choices = withLetters).newWords.isEmpty())
-        val afterUnitOne = snapshotOf(doneLessons = setOf("letters-02"))
-        assertEquals((1..10).toList(), queue(afterUnitOne, choices = withLetters).newWords)
+        assertTrue(queue(snapshotOf(), choices = withLetters).isEmpty)
+        val afterReading = snapshotOf(doneLessons = setOf("letters-02"))
+        assertEquals((1..10).toList(), queue(afterReading, choices = withLetters).newWords)
+        assertEquals("grammar-01", queue(afterReading, choices = withLetters).lessonId)
+    }
+
+    @Test
+    fun someoneWhoHasMetAWordGoesOnWithWordsBeforeReadingIsDone() {
+        val withLetters = choices.copy(includeLetters = true)
+
+        assertTrue(queue(snapshotOf(metWords(1)), choices = withLetters).newWords.isNotEmpty())
     }
 }

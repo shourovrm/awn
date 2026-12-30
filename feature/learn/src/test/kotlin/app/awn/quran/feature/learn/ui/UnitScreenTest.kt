@@ -12,6 +12,7 @@ import app.awn.quran.feature.learn.course.CourseContentReader
 import app.awn.quran.feature.learn.course.CourseLesson
 import app.awn.quran.feature.learn.course.LearnTrack
 import app.awn.quran.feature.learn.course.PathState
+import app.awn.quran.feature.learn.course.QuizQuestion
 import app.awn.quran.feature.learn.course.TrackUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -74,7 +75,7 @@ class UnitScreenTest {
         composeRule.onNodeWithTag(UNIT_CHECK_LEFT_TAG).performClick()
         composeRule.onNodeWithText("Right").performClick()
         composeRule.onNodeWithContentDescription("Page 3").performClick()
-        composeRule.onNodeWithText("Finished unit 1").assertIsDisplayed()
+        composeRule.onNodeWithText("Finished lesson 1").assertIsDisplayed()
 
         assertEquals(listOf(1), finished)
     }
@@ -93,7 +94,7 @@ class UnitScreenTest {
         composeRule.onNodeWithText("The right edge").assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription("Page 3").performClick()
-        composeRule.onNodeWithText("Finished unit 1").assertIsDisplayed()
+        composeRule.onNodeWithText("Finished lesson 1").assertIsDisplayed()
         composeRule.onNodeWithText("Right: 1 of 1").assertIsDisplayed()
         composeRule.onNodeWithTag(UNIT_NEXT_TAG).performClick()
 
@@ -143,5 +144,28 @@ class UnitScreenTest {
         showDonePageOf(lesson)
 
         composeRule.onNodeWithTag(UNIT_PRACTICE_AGAIN_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun aWrongQuizAnswerExplainsAndCanBeTriedOnceMore() {
+        val question =
+            QuizQuestion.Pick(
+                question = "Which letter is bā?",
+                options = listOf("tā", "bā"),
+                correctIndex = 1,
+                explanation = "bā has one dot under it.",
+            )
+        composeRule.setContent {
+            AwnTheme(field = LearnField) { QuizPage(listOf(question), onContinue = {}) }
+        }
+
+        composeRule.onNodeWithText("tā").performClick()
+        composeRule.onNodeWithText("bā has one dot under it.").assertIsDisplayed()
+        composeRule.onNodeWithText("Try once more").performClick()
+        composeRule.onNodeWithText("bā has one dot under it.").assertDoesNotExist()
+        composeRule.onNodeWithText("tā").performClick()
+
+        composeRule.onNodeWithText("Try once more").assertDoesNotExist()
+        composeRule.onNodeWithText("Continue").assertIsDisplayed()
     }
 }

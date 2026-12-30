@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -20,9 +21,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.LayoutDirection
 import app.awn.quran.core.ui.theme.Awn
 import app.awn.quran.core.ui.theme.AwnSpacing
 import app.awn.quran.core.ui.theme.AwnTypography
@@ -44,13 +47,29 @@ internal fun ChoiceQuestion(
         chosen = index
         onAnswer(index == correctIndex)
     }
+    // Quran words keep their reading order, from the right.
+    val direction =
+        if (options.all(::isWordKey)) LayoutDirection.Rtl else LocalLayoutDirection.current
+    CompositionLocalProvider(LocalLayoutDirection provides direction) {
+        ChoiceTiles(options, correctIndex, chosen, result, ::choose)
+    }
+}
+
+@Composable
+private fun ChoiceTiles(
+    options: List<String>,
+    correctIndex: Int,
+    chosen: Int?,
+    result: Boolean?,
+    onChoose: (Int) -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(AwnSpacing.small)) {
         options.indices.chunked(CHOICE_COLUMNS).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(AwnSpacing.small)) {
                 row.forEach { index ->
                     QuizTile(
                         state = choiceState(index, correctIndex, chosen, result),
-                        onClick = tapIfOpen(result == null) { choose(index) },
+                        onClick = tapIfOpen(result == null) { onChoose(index) },
                         modifier = Modifier.weight(1f).height(AwnSpacing.quizChoiceTileHeight),
                     ) { color ->
                         TileLabel(options[index], color, AwnTypography.quizChoiceSize)
@@ -84,7 +103,7 @@ internal fun ListenQuestion(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(AwnSpacing.medium),
     ) {
-        PlayButton { scope.launch { cannotPlay = !sounds.playClips(question.clipIds) } }
+        PlaySoundButton { scope.launch { cannotPlay = !sounds.playClips(question.clipIds) } }
         if (cannotPlay) CannotPlayLine()
         ChoiceQuestion(question.options, question.correctIndex, result, onAnswer)
     }
@@ -108,8 +127,9 @@ internal fun NameQuestion(
     }
 }
 
+/** The round button that plays the sound of a question or a letter. */
 @Composable
-private fun PlayButton(onClick: () -> Unit) {
+internal fun PlaySoundButton(onClick: () -> Unit) {
     Box(
         modifier =
             Modifier.size(AwnSpacing.quizPlayButtonSize)

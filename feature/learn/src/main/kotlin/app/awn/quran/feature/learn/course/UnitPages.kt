@@ -2,6 +2,7 @@ package app.awn.quran.feature.learn.course
 
 import app.awn.quran.core.data.fsrs.FsrsRating
 import app.awn.quran.feature.learn.data.StepOutcome
+import kotlin.math.max
 
 /** One page of a unit opened from a track: teaching, a check, the practice or the closing page. */
 sealed interface UnitPage {
@@ -32,6 +33,9 @@ fun unitPages(text: LessonText): List<UnitPage> =
         text.checks.mapIndexed { index, check -> UnitPage.Check(index, check) } +
         listOfNotNull(UnitPage.Practice.takeIf { text.practiceItems.isNotEmpty() }) +
         UnitPage.Done
+
+/** A rough length for the home page: half a minute for each page before the closing one. */
+fun minutesOf(text: LessonText): Int = max(1, (unitPages(text).size - 1) / 2)
 
 /** Each quiz is its own page, right after the teaching pages written before it. */
 private fun teachingAndQuizPages(text: LessonText): List<UnitPage> {

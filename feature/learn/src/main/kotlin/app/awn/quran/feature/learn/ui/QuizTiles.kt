@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import app.awn.quran.core.quranfont.QuranWordText
 import app.awn.quran.core.ui.R as UiR
 import app.awn.quran.core.ui.theme.Awn
 import app.awn.quran.core.ui.theme.AwnShapes
@@ -28,6 +29,7 @@ import app.awn.quran.core.ui.theme.AwnSpacing
 import app.awn.quran.core.ui.theme.AwnTypography
 import app.awn.quran.core.ui.theme.softFill
 import app.awn.quran.feature.learn.R
+import app.awn.quran.feature.learn.course.LessonMarkup
 
 /** Tiles for answers hold a word or a letter; [LETTER_COLUMNS] letter tiles fit a row. */
 internal const val CHOICE_COLUMNS = 2
@@ -83,11 +85,20 @@ internal fun QuizTile(
     }
 }
 
-/** The text of a tile: a letter in the lesson font, or any other text in the body style. */
+/** True when [markup] is one Quran word, written as its key. */
+internal fun isWordKey(markup: String): Boolean = markup.startsWith("{{") && markup.endsWith("}}")
+
+/** The text of a tile: a letter in the lesson font, a Quran word, or text in the body style. */
 @Composable
 internal fun TileLabel(markup: String, color: Color, arabicSize: TextUnit) {
     if (isFragment(markup)) {
         ArabicText(fragmentLetters(markup), arabicSize, color)
+    } else if (isWordKey(markup)) {
+        QuranWordText(
+            key = LessonMarkup.wordKeys(markup).single(),
+            style = AwnTypography.quran.copy(fontSize = AwnTypography.title.fontSize),
+            color = color,
+        )
     } else {
         Text(
             text = markup,

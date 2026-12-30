@@ -1,8 +1,9 @@
 ---
 id: letters-02-where-letters-are-made
 title: Where letters are made
-order: 2
-appears_after: "Reading unit 1, the letters"
+part: 2
+order: 1
+appears_after: "Reading part 1, the letters"
 reference: "Follows the Noorani Qaida, https://archive.org/details/noorani-qaida_202011"
 licence: Lesson text is project text, CC BY-SA 4.0. Mouth drawing traced from Neutral Sagittal Section.svg by Richard Wright and Dan McCloy, CC0, https://commons.wikimedia.org/wiki/File:Neutral_Sagittal_Section.svg
 examples: [2:6:1, 2:28:7]

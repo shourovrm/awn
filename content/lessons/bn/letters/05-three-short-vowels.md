@@ -1,11 +1,12 @@
 ---
 id: letters-05-three-short-vowels
 title: তিনটি হ্রস্ব স্বর
-order: 5
+part: 5
+order: 1
 translated_from: en
 source_version: 2026-11-08
 translation_reviewed_by: ""
-appears_after: "পড়ার ইউনিট ৪, যুক্ত হরফ; আভেরোস কায়দা বইয়ের ১৫ ও ১৬ পৃষ্ঠা"
+appears_after: "পড়ার অংশ ৪, যুক্ত হরফ; আভেরোস কায়দা বইয়ের ১৫ ও ১৬ পৃষ্ঠা"
 reference: "Follows Averroes Qaida (book pages 15 and 16) and Wikibooks, Arabic/The Alphabet, https://en.wikibooks.org/wiki/Arabic/The_Alphabet"
 licence: CC BY-SA 4.0 (source). Lesson text is project text.
 examples: []

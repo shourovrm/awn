@@ -126,6 +126,8 @@ internal class CourseScreenContext(
         get() = dependencies.services
 
     fun goHub() = onRouteChange(LearnRoute.Hub)
+
+    fun goMore() = onRouteChange(LearnRoute.More)
 }
 
 /**
@@ -172,6 +174,10 @@ internal fun CourseRoutes(
             HubRoute(context, dueAyahs) {
                 CourseHub(it, actions, modifier, barActions)
             }
+        LearnRoute.More ->
+            HubRoute(context, dueAyahs) {
+                LearnMoreScreen(it, actions, onBack = context::goHub, modifier = modifier)
+            }
         is LearnRoute.Track,
         is LearnRoute.SetPage,
         is LearnRoute.PageWords,
@@ -215,7 +221,7 @@ private fun SourcesOrProgressRoute(
 ) {
     val content = context.runtime.assets
     if (route == LearnRoute.Sources) {
-        SourcesScreen(content.content.references, onBack = context::goHub, modifier = modifier)
+        SourcesScreen(content.content.references, onBack = context::goMore, modifier = modifier)
     } else {
         CourseProgressScreen(
             progress =
@@ -224,7 +230,7 @@ private fun SourcesOrProgressRoute(
                     context.snapshot.knownRanks,
                     content.forms,
                 ),
-            onBack = context::goHub,
+            onBack = context::goMore,
             modifier = modifier,
         )
     }
@@ -233,11 +239,10 @@ private fun SourcesOrProgressRoute(
 @Composable
 private fun FirstOpenRoute(context: CourseScreenContext, modifier: Modifier) {
     FirstOpenScreen(
-        onContinue = { picked ->
+        onContinue = { includeLetters ->
             context.scope.launch {
                 val settings = context.services.settings
-                settings.setIncludeLetters(picked.includeLetters)
-                settings.setNewWordsPerDay(picked.newWordsPerDay)
+                settings.setIncludeLetters(includeLetters)
                 settings.setCourseStarted()
                 context.goHub()
             }
@@ -246,16 +251,14 @@ private fun FirstOpenRoute(context: CourseScreenContext, modifier: Modifier) {
     )
 }
 
-/** The first screen again, with today's choices ticked; saving keeps the cards and progress. */
+/** The first question again, with today's answer ticked; saving keeps the cards and progress. */
 @Composable
 private fun CourseChoicesRoute(context: CourseScreenContext, modifier: Modifier) {
     FirstOpenScreen(
-        initial = FirstChoices(context.choices.includeLetters, context.choices.newWordsPerDay),
-        onContinue = { picked ->
+        includeLetters = context.choices.includeLetters,
+        onContinue = { includeLetters ->
             context.scope.launch {
-                val settings = context.services.settings
-                settings.setIncludeLetters(picked.includeLetters)
-                settings.setNewWordsPerDay(picked.newWordsPerDay)
+                context.services.settings.setIncludeLetters(includeLetters)
                 context.goHub()
             }
         },
@@ -290,6 +293,9 @@ private fun hubActions(context: CourseScreenContext): HubActions =
         onContinueUnit = { unit ->
             context.onRouteChange(LearnRoute.CourseUnit(unit.lessonId, unit.track))
         },
+        // Opened from the home page, not from a track, so Back returns home.
+        onStartLesson = { context.onRouteChange(LearnRoute.CourseUnit(it, track = null)) },
+        onMore = { context.onRouteChange(LearnRoute.More) },
     )
 
 @Composable

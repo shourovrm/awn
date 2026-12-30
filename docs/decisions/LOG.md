@@ -259,3 +259,6 @@
 2026-12-29 | A number typed in search shows the page and ayah, not text matches | it replaces Go to page on the Quran tab
 2026-12-29 | Duas: filters are tabs, one dua fills the page, Listen and Recite open on tap | user approved (duas.md)
 2026-12-29 | Settings: names and values only; text sizes are set only in the reader | the result shows there (design-system.md)
+2026-12-30 | Reading keeps the Qaida order; its parts are split into short lessons, part 1 into ten | user: time-tested order, short for a phone (learn.md)
+2026-12-30 | Learn home shows one next step; figures, quiz and settings moved to More | user approved the mocks (learn.md)
+2026-12-30 | Words and grammar wait for Reading part 7 when the user chose the letters | whole words are first read there (learn.md)

@@ -2,7 +2,7 @@
 id: tajweed-12-makharij-review
 title: Makharij review
 order: 12
-appears_after: "Reading unit 11, shaddah and ghunnah; the places of Reading unit 2 (Averroes Qaida book pages 5, 57 and 58), now on Quran words"
+appears_after: "Reading part 11, shaddah and ghunnah; the places of Reading part 2 (Averroes Qaida book pages 5, 57 and 58), now on Quran words"
 reference: "Follows Averroes Qaida (book pages 5, 57 and 58); the words are chosen by the project from the Quran"
 licence: Lesson text is project text, CC BY-SA 4.0.
 examples: [1:4:3, 1:5:2, 1:6:1, 1:6:2, 1:7:5, 1:7:9, 2:2:1, 2:2:6, 2:4:12, 2:6:1, 2:10:9, 2:11:2, 2:20:23, 2:26:17, 2:28:7, 2:29:19, 2:30:2, 2:37:6, 2:45:2, 2:54:17, 2:59:3, 2:108:16, 2:173:24, 2:196:49, 2:265:12, 4:3:9, 4:84:11, 5:4:23, 6:2:5, 6:70:40, 7:22:1, 7:176:13, 17:20:12, 17:57:18, 20:121:12, 22:1:6, 25:61:9, 40:35:21, 71:23:13, 95:1:1, 96:1:5, 99:1:2, 99:7:4, 101:6:3, 110:1:3, 110:3:6, 112:1, 112:1:1, 112:1:4, 112:2, 112:2:2, 112:3, 112:4, 113:1, 113:1:4, 113:2, 113:3, 113:3:5, 113:4, 113:4:5, 113:5, 114:1:2, 114:4, 114:4:4, 114:5:2]
@@ -12,7 +12,7 @@ version: 2026-11-10
 
 ## Screen 1: Letters of the throat
 
-Reading unit 2 placed every letter in the mouth. Now that every mark is known, the same places are practised on words of the Quran. The throat makes six letters in three pairs: [[ء]] and [[ه]] deepest, [[ع]] and [[ح]] in the middle, [[غ]] and [[خ]] nearest the mouth.
+Reading part 2 placed every letter in the mouth. Now that every mark is known, the same places are practised on words of the Quran. The throat makes six letters in three pairs: [[ء]] and [[ه]] deepest, [[ع]] and [[ح]] in the middle, [[غ]] and [[خ]] nearest the mouth.
 
 mouth: throat
 

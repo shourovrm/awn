@@ -48,7 +48,7 @@ internal fun ReviseAyahsRoute(
                 onReviseEarlyClick = { startRevising(snapshot.nextDueAyahs, onReviseAt, context) },
                 memorise = memorise,
             ),
-        onBackClick = context::goHub,
+        onBackClick = context::goMore,
         modifier = modifier,
     )
 }
@@ -88,7 +88,7 @@ internal fun ReadingProgressRoute(
                 read = openPage?.let { open -> OpenPageAction(readPage) { open(readPage) } },
                 hasReadBefore = pageLinks.lastReadPage != null,
             ),
-        onBackClick = context::goHub,
+        onBackClick = context::goMore,
         modifier = modifier,
     )
 }

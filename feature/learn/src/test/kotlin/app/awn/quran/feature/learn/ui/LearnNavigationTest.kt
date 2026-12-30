@@ -55,16 +55,29 @@ class LearnNavigationTest {
                 LearnRoute.Session(isOwnQuiz = true),
                 LearnRoute.QuizStart,
                 LearnRoute.WordList,
-                LearnRoute.Sources,
-                LearnRoute.Progress,
-                LearnRoute.ReviseAyahs,
-                LearnRoute.ReadingProgress,
+                LearnRoute.More,
                 LearnRoute.Track(LearnTrack.Reading),
                 LearnRoute.CourseUnit("letters-01", track = null),
             )
 
         others.forEach { route ->
             assertEquals(route.toString(), LearnRoute.Hub, learnBackFrom(route))
+        }
+    }
+
+    @Test
+    fun backFromAPageOfTheMorePageReturnsToIt() {
+        val pages =
+            listOf(
+                LearnRoute.CourseChoices,
+                LearnRoute.Progress,
+                LearnRoute.ReadingProgress,
+                LearnRoute.ReviseAyahs,
+                LearnRoute.Sources,
+            )
+
+        pages.forEach { route ->
+            assertEquals(route.toString(), LearnRoute.More, learnBackFrom(route))
         }
     }
 
@@ -107,6 +120,7 @@ class LearnNavigationTest {
             listOf(
                 LearnRoute.FirstOpen,
                 LearnRoute.Hub,
+                LearnRoute.More,
                 LearnRoute.ReviseAyahs,
                 LearnRoute.Revision,
                 LearnRoute.WordPage(rank = 12),

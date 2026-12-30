@@ -43,7 +43,8 @@ internal fun TrackScreen(
             verticalArrangement = Arrangement.spacedBy(AwnSpacing.small),
         ) {
             MutedLine(trackDetail(summary))
-            units.forEach { unit ->
+            units.forEachIndexed { index, unit ->
+                partHeading(unit, units.getOrNull(index - 1))?.let { GroupHeading(it) }
                 val line = progressLines[unit.id]
                 StepRow(
                     state = unit.state,
@@ -51,7 +52,7 @@ internal fun TrackScreen(
                     detail =
                         line?.let {
                             stringResource(R.string.unit_saved_page, it.pageNumber, it.pageCount)
-                        },
+                        } ?: lettersMarkup(unit),
                     isToday = false,
                     onClick = { onOpen(unit) },
                     progress = line?.reachedFraction,
@@ -60,3 +61,23 @@ internal fun TrackScreen(
         }
     }
 }
+
+/**
+ * The heading above [unit]: the name of a part of several lessons, or one heading for the run of
+ * parts that are a single lesson each. Null when [unit] goes on under the heading before it.
+ */
+@Composable
+private fun partHeading(unit: TrackUnit, previous: TrackUnit?): String? {
+    val part = unit.part ?: return null
+    val previousPart = previous?.part
+    return when {
+        part.number == previousPart?.number -> null
+        part.lessonCount > 1 -> stringResource(R.string.track_part_heading, part.number, part.title)
+        previousPart != null && previousPart.lessonCount > 1 ->
+            stringResource(R.string.track_other_parts)
+        else -> null
+    }
+}
+
+private fun lettersMarkup(unit: TrackUnit): String? =
+    if (unit.letters.isEmpty()) null else unit.letters.joinToString(" ", "[[", "]]")

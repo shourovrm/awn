@@ -355,6 +355,67 @@ class MouthBlockTest(unittest.TestCase):
             fixture.build()
 
 
+LETTER_LESSON = ENGLISH_LESSON.replace(
+    "{{1:1}}\n\n## Check",
+    "{{1:1}}\n\nletter: [[ب]] | qaida-01/002\n\n"
+    "compare:\n- [[ب]] | bā | One dot below | qaida-01/002\n- [[ت]] | tā | Two dots above | qaida-01/003\n\n## Check",
+)
+
+
+class LetterBlocksTest(unittest.TestCase):
+    def build(self, text):
+        fixture = LessonFixture(self)
+        fixture.write("en", "letters", "01-first.md", text)
+        return fixture.build()["lessons"][0]
+
+    def test_a_letter_line_holds_the_letter_and_its_sound(self):
+        blocks = self.build(LETTER_LESSON)["languages"]["en"]["screens"][0]["blocks"]
+
+        self.assertEqual({"type": "letter", "letter": "ب", "clip": "qaida-01/002"}, blocks[4])
+
+    def test_a_compare_block_holds_a_name_and_a_detail_for_each_letter(self):
+        blocks = self.build(LETTER_LESSON)["languages"]["en"]["screens"][0]["blocks"]
+
+        self.assertEqual("compare", blocks[5]["type"])
+        self.assertEqual(
+            {"letter": "ت", "name": "tā", "detail": "Two dots above", "clip": "qaida-01/003"},
+            blocks[5]["items"][1],
+        )
+
+    def test_the_sounds_of_both_blocks_are_listed(self):
+        screen = self.build(LETTER_LESSON)["languages"]["en"]["screens"][0]
+
+        self.assertEqual(
+            ["qaida-01/002", "qaida-01/002", "qaida-01/003"],
+            sorted(build_learn_content.clips_of_screen(screen)),
+        )
+
+    def test_a_letter_line_without_a_sound_is_refused(self):
+        with self.assertRaises(build_learn_content.LessonError):
+            self.build(LETTER_LESSON.replace("letter: [[ب]] | qaida-01/002", "letter: [[ب]]"))
+
+
+class PartTest(unittest.TestCase):
+    IN_PART_TWO = ENGLISH_LESSON.replace("order: 1", "part: 2\npart_title: The letters\norder: 1")
+
+    def test_lessons_are_sorted_by_part_and_then_by_order(self):
+        fixture = LessonFixture(self)
+        fixture.write("en", "letters", "01-first.md", self.IN_PART_TWO)
+        in_part_one = ENGLISH_LESSON.replace("order: 1", "part: 1\norder: 5")
+        fixture.write("en", "letters", "02-second.md", in_part_one.replace("letters-01-first", "letters-02-second"))
+
+        lessons = fixture.build()["lessons"]
+
+        self.assertEqual(["letters-02-second", "letters-01-first"], [lesson["id"] for lesson in lessons])
+        self.assertEqual("The letters", lessons[1]["languages"]["en"]["partTitle"])
+
+    def test_a_part_title_without_a_part_is_refused(self):
+        fixture = LessonFixture(self)
+        fixture.write("en", "letters", "01-first.md", self.IN_PART_TWO.replace("part: 2\n", ""))
+        with self.assertRaises(build_learn_content.LessonError):
+            fixture.build()
+
+
 class ValidationTest(unittest.TestCase):
     def assert_build_fails(self, text, message_part, language="en", course="letters"):
         fixture = LessonFixture(self)

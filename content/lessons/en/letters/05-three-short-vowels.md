@@ -1,8 +1,9 @@
 ---
 id: letters-05-three-short-vowels
 title: The three short vowels
-order: 5
-appears_after: "Reading unit 4, joined letters; Averroes Qaida book pages 15 and 16"
+part: 5
+order: 1
+appears_after: "Reading part 4, joined letters; Averroes Qaida book pages 15 and 16"
 reference: "Follows Averroes Qaida (book pages 15 and 16) and Wikibooks, Arabic/The Alphabet, https://en.wikibooks.org/wiki/Arabic/The_Alphabet"
 licence: CC BY-SA 4.0 (source). Lesson text is project text.
 examples: []

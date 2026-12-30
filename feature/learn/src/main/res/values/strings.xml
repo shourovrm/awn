@@ -116,8 +116,6 @@
     <item quantity="other">%d new</item>
   </plurals>
   <string name="course_today_lesson">one short lesson</string>
-  <string name="course_progress_heading">Progress</string>
-  <string name="course_more_heading">More</string>
   <string name="course_today_tag">Today</string>
   <string name="course_folded_sets">Sets %1$d to %2$d</string>
   <string name="course_folded_set">Set %d</string>
@@ -159,26 +157,19 @@
     <item quantity="other">%d ayahs due</item>
   </plurals>
   <string name="course_session_length">New words a day</string>
-  <string name="course_change_choices">Letters and daily time</string>
+  <string name="course_change_choices">Where to start</string>
   <string name="course_sources">Sources</string>
   <string name="course_meanings_title">Word meanings</string>
   <string name="course_meanings_download">Download</string>
   <string name="course_meanings_waiting">Downloading</string>
 
   <!-- Word course: first open -->
-  <string name="first_title">Quran words</string>
-  <string name="first_intro">Short sets of the words you meet most in the Quran, each one shown in its ayah.</string>
-  <string name="first_letters_heading">Arabic letters</string>
-  <string name="first_letters_yes">I can read them</string>
-  <string name="first_letters_yes_detail">Start with the words</string>
+  <string name="first_title">Can you read the Quran in Arabic?</string>
+  <string name="first_letters_yes">Yes</string>
+  <string name="first_letters_yes_detail">Start with the words of the Quran and their meaning.</string>
   <string name="first_letters_no">Not yet</string>
-  <string name="first_letters_no_detail">Start with letter lessons</string>
-  <string name="first_time_heading">New words a day</string>
-  <plurals name="first_new_words">
-    <item quantity="one">%d new word</item>
-    <item quantity="other">%d new words</item>
-  </plurals>
-  <string name="first_continue">Continue</string>
+  <string name="first_letters_no_detail">Start with the letters. The first lesson takes about 4 minutes.</string>
+  <string name="first_change_later">You can change this later under Learn.</string>
 
   <!-- Daily steps -->
   <string name="session_close">Close</string>
@@ -326,13 +317,26 @@
   <string name="sources_wright_note">Public domain.</string>
   <string name="sources_wikibooks_note">Creative Commons Attribution-ShareAlike 4.0.</string>
   <string name="sources_open_link">Open %s</string>
-  <string name="track_heading">Tracks</string>
-  <string name="track_reading">Reading</string>
+  <string name="track_heading">Your course</string>
+  <string name="home_lesson_place">%1$s, lesson %2$d of %3$d</string>
+  <string name="home_part_place">Part %1$d</string>
+  <plurals name="home_minutes">
+    <item quantity="one">About %d minute</item>
+    <item quantity="other">About %d minutes</item>
+  </plurals>
+  <string name="home_new_today">New today</string>
+  <string name="home_words_today">Words for today</string>
+  <string name="home_more">Progress, quiz and settings</string>
+  <string name="letters_known">Letters you know: %1$d of %2$d</string>
+  <string name="track_reading">Read Arabic</string>
   <string name="track_tajweed">Tajweed</string>
   <string name="track_grammar">Grammar</string>
   <string name="track_words">Quran words</string>
-  <string name="track_opens_after">Best after Reading unit %d</string>
-  <string name="track_next_unit">Unit %1$d of %2$d · %3$s</string>
+  <string name="track_opens_after">Good to start after part %d of Read Arabic</string>
+  <string name="track_next_unit">Lesson %1$d of %2$d, %3$s</string>
+  <string name="track_next_part">Part %1$d of %2$d, %3$s</string>
+  <string name="track_part_heading">Part %1$d, %2$s</string>
+  <string name="track_other_parts">The other parts</string>
   <plurals name="track_all_done">
     <item quantity="one">%d unit done</item>
     <item quantity="other">All %d units done</item>
@@ -340,21 +344,21 @@
   <string name="unit_page_count">%1$d of %2$d</string>
   <string name="unit_go_to_page">Page %d</string>
   <string name="unit_done">Done</string>
-  <string name="unit_done_numbered">Finished unit %d</string>
+  <string name="unit_done_numbered">Finished lesson %d</string>
+  <string name="unit_done_for_today">Done for today</string>
   <string name="unit_checks_right">Right: %1$d of %2$d</string>
   <string name="unit_checks_left_title">Not finished yet</string>
   <string name="unit_checks_left">Checks not answered: %1$s</string>
   <string name="unit_back_to_check">Back to check %1$d</string>
   <string name="unit_next_in">Next in %s</string>
   <string name="unit_numbered_title">%1$d · %2$s</string>
-  <string name="unit_next">Next unit</string>
+  <string name="unit_next">Next lesson</string>
   <string name="unit_practice_again">Practice again</string>
   <string name="unit_start_again">Start again</string>
-  <string name="unit_options">Unit options</string>
+  <string name="unit_options">Lesson options</string>
   <string name="unit_saved_page">Page %1$d of %2$d</string>
   <string name="continue_label">Continue</string>
-  <string name="continue_unit_line">Unit %1$d · %2$s, page %3$d of %4$d</string>
-  <string name="unit_back_to_track">Back to %s</string>
+  <string name="continue_unit_line">Lesson %1$d, %2$s, page %3$d of %4$d</string>
   <string name="unit_sounds_download">Download sounds · %1$s</string>
   <string name="unit_sounds_downloading">Downloading sounds</string>
   <string name="unit_grid_play_all">Play all</string>

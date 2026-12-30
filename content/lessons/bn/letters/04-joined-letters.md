@@ -1,11 +1,12 @@
 ---
 id: letters-04-joined-letters
 title: যুক্ত হরফ
-order: 4
+part: 4
+order: 1
 translated_from: en
 source_version: 2026-11-08
 translation_reviewed_by: ""
-appears_after: "পড়ার ইউনিট ৩, হরফের আকৃতি; আভেরোস কায়দা বইয়ের ১০ থেকে ১৪ পৃষ্ঠা"
+appears_after: "পড়ার অংশ ৩, হরফের আকৃতি; আভেরোস কায়দা বইয়ের ১০ থেকে ১৪ পৃষ্ঠা"
 reference: "Follows Averroes Qaida (book pages 10 to 14) and Wikibooks, Arabic/The Alphabet, https://en.wikibooks.org/wiki/Arabic/The_Alphabet"
 licence: CC BY-SA 4.0 (source). Lesson text is project text.
 examples: [112:1, 112:2, 112:3, 112:4]

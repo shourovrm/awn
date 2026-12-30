@@ -59,22 +59,14 @@ class CoursePlanner(private val content: CourseContent, private val frequency: W
         )
     }
 
-    /** The Reading units not done, in order; none unless the user chose the letters. */
-    private fun readingUnitsLeft(
-        snapshot: CourseSnapshot,
-        choices: CourseChoices,
-    ): List<CourseLesson> =
-        if (choices.includeLetters) {
-            content.inCourse(LessonCourse.Letters).filter { it.id !in snapshot.doneLessonIds }
-        } else {
-            emptyList()
-        }
-
-    /** New words wait until one Reading unit is done, when the user chose the letters. */
+    /**
+     * Words and grammar wait until the user can sound out a word, when the user chose the letters.
+     * Someone who has already met a word goes on with them.
+     */
     private fun wordsWaitForReading(snapshot: CourseSnapshot, choices: CourseChoices): Boolean {
-        if (!choices.includeLetters) return false
-        val units = content.inCourse(LessonCourse.Letters)
-        return units.isNotEmpty() && units.none { it.id in snapshot.doneLessonIds }
+        if (!choices.includeLetters || snapshot.wordCards.isNotEmpty()) return false
+        val part = LearnTracks.WORDS_OPEN_AFTER_READING_PART
+        return !LearnTracks.isReadDownTo(part, content, snapshot.doneLessonIds)
     }
 
     /**
@@ -126,7 +118,7 @@ class CoursePlanner(private val content: CourseContent, private val frequency: W
 
     /**
      * How many new words today may still add. None when today's reviews already pass the cap, and
-     * none before a Reading unit is done when the user chose the letters.
+     * none while words wait for Reading.
      */
     private fun newWordAllowance(
         snapshot: CourseSnapshot,
@@ -151,17 +143,16 @@ class CoursePlanner(private val content: CourseContent, private val frequency: W
             .take(allowance)
 
     /**
-     * The one lesson of today, or null when one was done today. A Reading unit comes first when the
-     * user chose the letters; then the next grammar lesson, when it is waiting.
+     * The grammar lesson of today, or null when one was done today. Reading lessons are not part of
+     * the queue: the home page offers the next one by itself.
      */
     private fun lessonId(
         snapshot: CourseSnapshot,
         counts: TodayCounts,
         choices: CourseChoices,
     ): String? {
-        if (counts.lessonsDone > 0) return null
-        val readingUnit = readingUnitsLeft(snapshot, choices).firstOrNull()
-        return readingUnit?.id ?: waitingGrammarLesson(snapshot)?.id
+        if (counts.lessonsDone > 0 || wordsWaitForReading(snapshot, choices)) return null
+        return waitingGrammarLesson(snapshot)?.id
     }
 
     companion object {

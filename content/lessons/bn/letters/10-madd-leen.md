@@ -1,11 +1,12 @@
 ---
 id: letters-10-madd-leen
 title: মাদ্দ ও লীন
-order: 10
+part: 10
+order: 1
 translated_from: en
 source_version: 2026-11-08
 translation_reviewed_by: ""
-appears_after: "পড়ার ইউনিট ৯, সুকুন ও কলকলা; আভেরোস কায়দা বইয়ের ৩০ থেকে ৩৩ পৃষ্ঠা"
+appears_after: "পড়ার অংশ ৯, সুকুন ও কলকলা; আভেরোস কায়দা বইয়ের ৩০ থেকে ৩৩ পৃষ্ঠা"
 reference: "Follows Averroes Qaida (book pages 30 to 33) and Wikibooks, Arabic/The Alphabet, https://en.wikibooks.org/wiki/Arabic/The_Alphabet"
 licence: CC BY-SA 4.0 (source). Lesson text is project text.
 examples: [4:14:8, 5:39:2, 2:30:2, 2:75:6, 20:61:13, 8:1:11, 7:65:2, 83:14:3, 2:182:2, 2:23:16, 4:97:8, 12:94:8, 2:114:15, 2:114:16, 4:128:14, 11:40:12, 2:73:4]

@@ -26,7 +26,7 @@ LESSONS = Path(__file__).resolve().parent.parent / "content/lessons"
 TRANSLATION_KEYS = ("translated_from", "source_version", "translation_reviewed_by")
 # Keys whose whole value must be the same in both languages.
 FIXED_KEYS = {
-    "id", "order", "reference", "licence", "examples", "reviewed_by", "version",
+    "id", "part", "order", "reference", "licence", "examples", "reviewed_by", "version",
     "answer", "clip", "mouth", "highlight", "ayah",
 }
 TOKEN = re.compile(r"\[\[[^\]]*\]\]|\{\{[^}]*\}\}|qaida-\d+/\d+|[؀-ۿ]+")
@@ -38,7 +38,7 @@ FIXED_TERMS = """
 সুকুন, তানবীন, তাশদীদ (shaddah), মাদ্দ (madd), লীন (leen), গুন্নাহ, কলকলা, মাখরাজ, হামযা,
 মোটা (heavy letter or sound), চিকন (light letter or sound), হ্রস্ব স্বর (short vowel),
 দীর্ঘ স্বর (long vowel), শব্দ (word), আয়াত (ayah), সূরা (surah), আভেরোস কায়দা (Averroes Qaida),
-ট্যাপ করুন (tap, as the app's buttons say), পড়ার ইউনিট (Reading unit).
+ট্যাপ করুন (tap, as the app's buttons say), পড়ার অংশ (Reading part).
 """.strip()
 
 STYLE = """
@@ -63,9 +63,9 @@ files match line for line. On every line keep these unchanged: the `---` rules; 
 markers with their kind and number (`## Screen 3:`, `## Grid:`, `## Check:`, `## Answer:`,
 `## Practice:`, `## Quiz:`, `### Pick` and the other quiz kinds); every key name and its colon;
 every `[[...]]` and `{{...}}` token; every clip id such as `qaida-04/079`; every `answer:` value;
-the count and order of the `- ` option lines; and the values of id, order, reference, licence,
+the count and order of the `- ` option lines; and the values of id, part, order, reference, licence,
 examples, reviewed_by, version, mouth, highlight, ayah, clip. Translate the heading titles, the
-`title:` and `appears_after:` values and all prose, question, option, explain, tip and label text.
+`title:`, `part_title:` and `appears_after:` values and all prose, question, option, explain, tip and label text.
 In the front matter, add these three lines right after `order:`: `translated_from: en`,
 `source_version: <the version value>`, `translation_reviewed_by: ""`.
 Grid cells are `- <Arabic> | <transliteration> | <clip id>`: keep the Arabic and the clip id, and
@@ -85,9 +85,9 @@ def api_key():
 
 
 def letter_names():
-    """`Arabic = Bangla name` for every single letter of the Bangla unit 1 grids."""
+    """`Arabic = Bangla name` for every single letter of the grids of Bangla Reading part 1."""
     names = {}
-    for line in (LESSONS / "bn/letters/01-all-letters.md").read_text().splitlines():
+    for line in (LESSONS / "bn/letters/01-10-all-letters-mixed.md").read_text().splitlines():
         cells = [cell.strip() for cell in line.removeprefix("- ").split("|")]
         if line.startswith("- ") and len(cells) == 3 and len(cells[0]) == 1:
             names.setdefault(cells[0], cells[1])

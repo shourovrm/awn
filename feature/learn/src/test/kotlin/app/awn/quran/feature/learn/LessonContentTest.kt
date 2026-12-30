@@ -107,9 +107,11 @@ class LessonContentTest {
             is LessonBlock.Tip -> block.text
             is LessonBlock.Groups -> block.items.joinToString(" ") { it.caption }
             is LessonBlock.Pairs -> block.items.joinToString(" ") { it.caption }
+            is LessonBlock.Compare -> block.items.joinToString(" ") { it.name + " " + it.detail }
             is LessonBlock.Ayah,
             is LessonBlock.Mouth,
             is LessonBlock.Letters,
+            is LessonBlock.BigLetter,
             is LessonBlock.Reveal -> ""
         }
 

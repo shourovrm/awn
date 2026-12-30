@@ -9,6 +9,9 @@ import app.awn.quran.feature.learn.course.LearnTracks
 import app.awn.quran.feature.learn.course.PathInput
 import app.awn.quran.feature.learn.course.PathRow
 import app.awn.quran.feature.learn.course.TrackInput
+import app.awn.quran.feature.learn.course.TrackSummary
+import app.awn.quran.feature.learn.course.knownLetters
+import app.awn.quran.feature.learn.course.minutesOf
 import app.awn.quran.feature.learn.session.IntervalLabel
 import app.awn.quran.feature.learn.session.TodayQueue
 import app.awn.quran.feature.learn.session.WordInfoSource
@@ -50,6 +53,8 @@ internal suspend fun buildHubState(
                 queue = queue,
             ),
         )
+    val input = trackInput(lookups, snapshot, choices)
+    val tracks = tracksInOrder(choices.includeLetters).map { LearnTracks.summary(it, input) }
     return HubState(
         queue = queue,
         minutes = minutes,
@@ -62,11 +67,25 @@ internal suspend fun buildHubState(
         coverage = WordProgress.coverage(snapshot.knownRanks, lookups.frequency),
         dueAyahs = dueAyahs,
         meanings = meanings,
-        tracks =
-            listOf(LearnTrack.Reading, LearnTrack.Tajweed, LearnTrack.Grammar).map {
-                LearnTracks.summary(it, trackInput(lookups, snapshot, choices))
-            },
+        tracks = tracks,
+        nextLesson = if (choices.includeLetters) nextReadingLesson(tracks, lookups) else null,
+        letters = knownLetters(lookups.content, snapshot.doneLessonIds),
+        newWordKeys = queue.newWords.take(SHOWN_NEW_WORDS).map(lookups.frequency::representative),
     )
+}
+
+/** Someone learning to read sees Reading first; someone who reads sees the words first. */
+private fun tracksInOrder(includeLetters: Boolean): List<LearnTrack> =
+    if (includeLetters) {
+        listOf(LearnTrack.Reading, LearnTrack.Words, LearnTrack.Grammar, LearnTrack.Tajweed)
+    } else {
+        listOf(LearnTrack.Words, LearnTrack.Grammar, LearnTrack.Tajweed, LearnTrack.Reading)
+    }
+
+private fun nextReadingLesson(tracks: List<TrackSummary>, lookups: CourseLookups): NextLesson? {
+    val unit = tracks.first { it.track == LearnTrack.Reading }.next ?: return null
+    val lesson = checkNotNull(lookups.content.lesson(unit.id))
+    return NextLesson(unit, minutesOf(lesson.text(lookups.languageCode)))
 }
 
 internal fun trackInput(
@@ -120,6 +139,7 @@ internal suspend fun buildWordListRows(
         )
     }
 
+private const val SHOWN_NEW_WORDS = 5
 private const val SHOWN_AYAH_COUNT = 3
 
 internal suspend fun buildWordDetails(

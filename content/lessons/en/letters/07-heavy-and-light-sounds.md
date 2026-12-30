@@ -1,7 +1,8 @@
 ---
 id: letters-07-heavy-and-light-sounds
 title: Heavy and light sounds
-order: 7
+part: 7
+order: 1
 appears_after: "After short vowels letter by letter; Averroes Qaida book pages 22 to 24"
 reference: "Follows Averroes Qaida (book pages 22 to 24) and Wikibooks, Arabic/The Alphabet, https://en.wikibooks.org/wiki/Arabic/The_Alphabet"
 licence: CC BY-SA 4.0 (source). Lesson text is project text.

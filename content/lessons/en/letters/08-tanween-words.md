@@ -1,7 +1,8 @@
 ---
 id: letters-08-tanween-words
 title: Tanween
-order: 8
+part: 8
+order: 1
 appears_after: "After heavy and light sounds; Averroes Qaida book pages 25 and 26"
 reference: "Follows Averroes Qaida (book pages 25 and 26) and Wikibooks, Arabic/The Alphabet, https://en.wikibooks.org/wiki/Arabic/The_Alphabet"
 licence: CC BY-SA 4.0 (source). Lesson text is project text.

@@ -37,13 +37,10 @@ internal fun LessonBlocks(blocks: List<LessonBlock>, modifier: Modifier = Modifi
                 is LessonBlock.Table -> LessonTable(block)
                 is LessonBlock.Ayah -> AyahCard(block.ayah)
                 is LessonBlock.Equation -> EquationView(block)
-                is LessonBlock.Letters -> LetterGrid(block.items)
                 is LessonBlock.Words -> WordTiles(block)
                 is LessonBlock.Tip -> TipView(block)
                 is LessonBlock.Mouth -> MouthDiagram(block.areas)
-                is LessonBlock.Groups -> LetterGroups(block)
-                is LessonBlock.Pairs -> LetterPairs(block)
-                is LessonBlock.Reveal -> RevealGrid(block)
+                is LessonBlock.LetterBlock -> LetterBlockView(block)
             }
         }
     }
@@ -137,7 +134,7 @@ private fun TermView(term: LessonBlock.Term) {
  * the letter's name under it.
  */
 @Composable
-private fun LetterGrid(items: List<LessonBlock.LetterName>) {
+internal fun LetterGrid(items: List<LessonBlock.LetterName>) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Column(verticalArrangement = Arrangement.spacedBy(AwnSpacing.small)) {
             items.chunked(LETTERS_PER_ROW).forEach { row ->

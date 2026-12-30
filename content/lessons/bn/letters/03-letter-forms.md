@@ -1,11 +1,12 @@
 ---
 id: letters-03-letter-forms
 title: হরফের রূপ
-order: 3
+part: 3
+order: 1
 translated_from: en
 source_version: 2026-11-08
 translation_reviewed_by: ""
-appears_after: "পড়ার ইউনিট ২, যেখানে হরফ তৈরি করা হয়"
+appears_after: "পড়ার অংশ ২, যেখানে হরফ তৈরি করা হয়"
 reference: "Follows the Noorani Qaida, https://archive.org/details/noorani-qaida_202011"
 licence: Lesson text is project text, CC BY-SA 4.0.
 examples: []

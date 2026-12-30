@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.PagerState
@@ -56,16 +57,42 @@ internal fun PagerBar(
     )
 }
 
-/**
- * One dot per page; the current page is a wide bar and the pages [isQuestionPage] picks are rings,
- * so the user sees how far the reading goes and where the questions start.
- */
+/** One bar per page across the screen, filled up to the page on screen. A tap opens the page. */
 @Composable
-internal fun PageDots(
-    pageCount: Int,
-    pagerState: PagerState,
-    isQuestionPage: (index: Int) -> Boolean = { false },
-) {
+internal fun PageSteps(pageCount: Int, pagerState: PagerState) {
+    val scope = rememberCoroutineScope()
+    val field = Awn.field
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = AwnSpacing.screenMargin),
+        horizontalArrangement = Arrangement.spacedBy(STEP_GAP),
+    ) {
+        repeat(pageCount) { index ->
+            val description = stringResource(R.string.unit_go_to_page, index + 1)
+            Box(
+                modifier =
+                    Modifier.weight(1f)
+                        .height(STEP_TOUCH_HEIGHT)
+                        .semantics { contentDescription = description }
+                        .clickable { scope.launch { pagerState.animateScrollToPage(index) } },
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    Modifier.fillMaxWidth()
+                        .height(AwnSpacing.tabIndicatorHeight)
+                        .clip(CircleShape)
+                        .background(
+                            if (index <= pagerState.currentPage) field.buttonFill
+                            else field.softFill,
+                        ),
+                )
+            }
+        }
+    }
+}
+
+/** One dot per page; the current page is a wide bar. */
+@Composable
+internal fun PageDots(pageCount: Int, pagerState: PagerState) {
     val scope = rememberCoroutineScope()
     val field = Awn.field
     Row(
@@ -87,11 +114,7 @@ internal fun PageDots(
                     Modifier.size(width = dotWidth, height = DOT_SIZE)
                         .clip(CircleShape)
                         .background(
-                            when {
-                                isCurrent -> field.buttonFill
-                                isQuestionPage(index) -> field.mutedContent
-                                else -> field.softFill
-                            },
+                            if (isCurrent) field.buttonFill else field.softFill,
                         ),
                 )
             }
@@ -99,6 +122,8 @@ internal fun PageDots(
     }
 }
 
+private val STEP_GAP = AwnSpacing.small / 2
+private val STEP_TOUCH_HEIGHT = AwnSpacing.large
 private val DOT_SIZE = AwnSpacing.small
 private val CURRENT_DOT_WIDTH = AwnSpacing.medium
 

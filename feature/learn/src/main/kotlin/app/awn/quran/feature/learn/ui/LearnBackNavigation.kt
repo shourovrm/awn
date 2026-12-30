@@ -22,6 +22,11 @@ internal fun learnBackFrom(route: LearnRoute): LearnRoute? =
         is LearnRoute.PageWords -> LearnRoute.Track(LearnTrack.Words)
         is LearnRoute.CourseUnit -> learnBackFromUnit(route)
         LearnRoute.Revision -> LearnRoute.ReviseAyahs
+        LearnRoute.CourseChoices,
+        LearnRoute.Progress,
+        LearnRoute.ReadingProgress,
+        LearnRoute.ReviseAyahs,
+        LearnRoute.Sources -> LearnRoute.More
         else -> LearnRoute.Hub
     }
 

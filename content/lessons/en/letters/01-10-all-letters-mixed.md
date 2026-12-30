@@ -1,20 +1,20 @@
 ---
-id: letters-01-all-letters
-title: The Arabic letters
-order: 1
-appears_after: "Start of the Reading track; Averroes Qaida lesson 1 and the Noorani Qaida lesson 1"
+id: letters-01-10-all-letters-mixed
+title: All 29 letters mixed
+part: 1
+part_title: The letters
+order: 10
+appears_after: "Part 1, lesson 9"
 reference: "Follows Wikibooks, Arabic/The Alphabet, https://en.wikibooks.org/wiki/Arabic/The_Alphabet"
 licence: CC BY-SA 4.0 (source). Lesson text is project text.
-examples: [2:10:1, 1:1:1]
+examples: []
 reviewed_by: ""
-version: 2026-11-08
+version: 2026-12-30
 ---
 
 ## Screen 1: The 29 letters
 
-Arabic has 29 letters, counting hamza. Arabic is read from right to left, so the alphabet starts at the top right with alif, and a line of the Quran starts at the right edge of the page.
-
-Tap a letter to hear its name. Most names begin with the sound of their letter: bā starts with b, mīm with m. {{1:1:1}}, the first word of the Quran, starts on the right with [[ب]].
+Tap a letter to hear its name. Most names begin with the sound of their letter: bā starts with b, mīm with m.
 
 ## Grid: The letters
 - ا | alif | qaida-01/001
@@ -47,34 +47,9 @@ Tap a letter to hear its name. Most names begin with the sound of their letter: 
 - ء | hamzah | qaida-01/028
 - ي | yā | qaida-01/029
 
-## Quiz: The 29 letters
-
-### Pick
-question: Which letter is bā?
-- [[ت]]
-- [[ب]]
-- [[ث]]
-- [[ن]]
-answer: 2
-explain: bā has one dot under it.
-
-### Listen
-clip: qaida-01/005
-- [[ج]]
-- [[ح]]
-- [[خ]]
-- [[ع]]
-answer: 1
-explain: That was jīm, the letter with a dot inside its curve.
-
-### Order
-question: Tap these letters in alphabet order
-items: [[ا]] [[ب]] [[ج]] [[د]]
-explain: The alphabet runs alif, bā, then on to jīm and dāl.
-
 ## Screen 2: Letters that share a shape
 
-[[ب]], [[ت]] and [[ث]] are one stroke with different dots: one dot below, two above, three above. Letters written with the same stroke form a group, and the 29 letters fall into 8 groups.
+Letters written with the same stroke form a group, and the 29 letters fall into 8 groups. [[ب]], [[ت]] and [[ث]] are one stroke with different dots: one dot below, two above, three above.
 
 groups:
 - [[ا]] [[م]] [[ط]] [[ظ]] | Group 1
@@ -86,79 +61,9 @@ groups:
 - [[ء]] [[ع]] [[غ]] | Group 7
 - [[ه]] [[ى]] [[ي]] | Group 8
 
-## Quiz: Letters that share a shape
+## Screen 3: Dots on letters
 
-### Sort
-question: Sort the letters by shape
-group: Like [[ب]] | [[ب]] [[ت]] [[ث]]
-group: Like [[ح]] | [[ح]] [[ج]] [[خ]]
-explain: [[ب]] [[ت]] [[ث]] share one stroke; [[ح]] [[ج]] [[خ]] share another.
-
-### Pick
-question: Which letter is not written like the others?
-- [[ب]]
-- [[ت]]
-- [[ج]]
-- [[ث]]
-answer: 3
-explain: [[ج]] belongs with [[ح]] and [[خ]].
-
-## Screen 3: Heavy letters
-
-These seven letters are always said with a full, heavy sound, with the back of the tongue raised. Every other letter is light.
-
-tip: Teachers join the seven into one phrase to remember them: [[خُصَّ ضَغْطٍ قِظْ]], khuṣṣa ḍaghṭin qiẓ.
-
-## Grid: The seven heavy letters
-- خ | khā | qaida-01/007
-- ص | ṣād | qaida-01/014
-- ض | ḍād | qaida-01/015
-- غ | ghayn | qaida-01/019
-- ط | ṭā | qaida-01/016
-- ق | qāf | qaida-01/021
-- ظ | ẓā | qaida-01/017
-
-## Screen 4: Pairs that sound close
-
-Some letters sound close to another letter. Tap a pair to hear both.
-
-pairs:
-- [[ت]] [[ط]] | tā · ṭā | qaida-01/003+qaida-01/016
-- [[ه]] [[ح]] | hā · ḥā | qaida-01/027+qaida-01/006
-- [[ك]] [[ق]] | kāf · qāf | qaida-01/022+qaida-01/021
-- [[س]] [[ش]] | sīn · shīn | qaida-01/012+qaida-01/013
-
-## Quiz: Heavy letters
-
-### Find
-question: Tap the three heavy letters
-items: [[ت]] [[ط]] [[د]] [[ص]] [[س]] [[ق]] [[ك]] [[ه]] [[ح]] [[ب]]
-answer: [[ط]] [[ص]] [[ق]]
-explain: [[ط]] [[ص]] [[ق]] are heavy; [[ت]] [[س]] [[ك]] are their light partners.
-
-### Listen
-clip: qaida-01/016
-- [[ت]]
-- [[ط]]
-answer: 2
-explain: That was ṭā, the heavy one.
-
-## Screen 5: Sounds English does not have
-
-Nine letters have no English sound. A beginner learns them by ear from a teacher or a recording.
-
-- [[ح]] ḥā: a breathy h from the middle of the throat
-- [[خ]] khā: like ch in the Scottish word loch
-- [[ع]] ʿayn: a tight sound from the middle of the throat
-- [[غ]] ghayn: like a French r
-- [[ق]] qāf: a k said further back in the mouth
-- [[ص]] [[ض]] [[ط]] [[ظ]]: heavy forms of s, d, t and dh, said with the back of the tongue raised
-
-## Screen 6: Dots on letters
-
-[[ح]] has no dot, [[ج]] has one dot below and [[خ]] has one dot above. The dots tell you which letter you are reading.
-
-Yā has two dots below. At the end of a word the Quran's script leaves them out: {{2:10:1}}, fī, in, ends in a yā with no dots.
+The dots tell you which letter you are reading. Here are all 29, sorted by their dots.
 
 ## Grid: No dots, 14 letters
 - ا | alif | qaida-01/001
@@ -199,15 +104,6 @@ Yā has two dots below. At the end of a word the Quran's script leaves them out:
 
 ## Quiz: Dots on letters
 
-### Pick
-question: Add one dot above [[ح]]. Which letter is it?
-- [[ج]]
-- [[خ]]
-- [[غ]]
-- [[ح]]
-answer: 2
-explain: One dot above [[ح]] makes [[خ]]; one dot below makes [[ج]].
-
 ### Match
 question: Match each letter to its dots
 pair: [[ب]] | One below
@@ -216,7 +112,7 @@ pair: [[ث]] | Three above
 pair: [[ح]] | None
 explain: [[ب]] has one dot below, [[ت]] two above, [[ث]] three above, [[ح]] none.
 
-## Screen 7: Letters out of order
+## Screen 4: Letters out of order
 
 The letters are mixed up. Say each one aloud, then tap it to see its name.
 
@@ -241,42 +137,6 @@ clip: qaida-01/011
 - [[د]]
 answer: 2
 explain: That was zāy.
-
-## Check: Two dots above
-
-question: Which letter has two dots above?
-- [[ب]]
-- [[ت]]
-- [[ث]]
-- [[ن]]
-answer: 2
-
-## Answer: The letter [[ت]]
-
-[[ت]] tā has two dots above. [[ب]] has one dot below, [[ث]] has three dots above and [[ن]] is a bowl with one dot.
-
-## Check: Reading direction
-
-question: Where does a line of the Quran start?
-- At the left edge of the page
-- At the right edge of the page
-answer: 2
-
-## Answer: The right edge
-
-Arabic is read from right to left, so every line starts at the right edge.
-
-## Check: The letter khā
-
-question: Which letter is khā?
-- [[ج]]
-- [[ح]]
-- [[خ]]
-answer: 3
-
-## Answer: The letter [[خ]]
-
-[[خ]] khā has a dot above. [[ج]] jīm has a dot inside and [[ح]] ḥā has no dot.
 
 ## Practice: Heard sound
 question: Which one did you hear?
@@ -460,92 +320,110 @@ explain: [[ث]] is read thā.
 
 ## Practice: Heard sound
 question: Which one did you hear?
-clip: qaida-01/023
-- [[ي]]
-- [[ز]]
+clip: qaida-01/001
 - [[ل]]
+- [[ا]]
+- [[ء]]
+- [[د]]
+answer: 2
+explain: [[ا]] is read alif.
+
+## Practice: Heard sound
+question: Which one did you hear?
+clip: qaida-01/006
+- [[خ]]
+- [[ه]]
+- [[ح]]
+- [[ج]]
+answer: 3
+explain: [[ح]] is read ḥā.
+
+## Practice: Heard sound
+question: Which one did you hear?
+clip: qaida-01/010
 - [[ر]]
+- [[ز]]
+- [[د]]
+- [[و]]
+answer: 1
+explain: [[ر]] is read rā.
+
+## Practice: Heard sound
+question: Which one did you hear?
+clip: qaida-01/014
+- [[س]]
+- [[ض]]
+- [[ط]]
+- [[ص]]
+answer: 4
+explain: [[ص]] is read ṣād.
+
+## Practice: Heard sound
+question: Which one did you hear?
+clip: qaida-01/015
+- [[د]]
+- [[ض]]
+- [[ص]]
+- [[ظ]]
+answer: 2
+explain: [[ض]] is read ḍād.
+
+## Practice: Heard sound
+question: Which one did you hear?
+clip: qaida-01/017
+- [[ط]]
+- [[ذ]]
+- [[ظ]]
+- [[ز]]
+answer: 3
+explain: [[ظ]] is read ẓā.
+
+## Practice: Heard sound
+question: Which one did you hear?
+clip: qaida-01/018
+- [[ع]]
+- [[ء]]
+- [[غ]]
+- [[ح]]
+answer: 1
+explain: [[ع]] is read ʿayn.
+
+## Practice: Heard sound
+question: Which one did you hear?
+clip: qaida-01/019
+- [[ع]]
+- [[خ]]
+- [[ق]]
+- [[غ]]
+answer: 4
+explain: [[غ]] is read ghayn.
+
+## Practice: Heard sound
+question: Which one did you hear?
+clip: qaida-01/021
+- [[ك]]
+- [[ق]]
+- [[ف]]
+- [[غ]]
+answer: 2
+explain: [[ق]] is read qāf.
+
+## Practice: Heard sound
+question: Which one did you hear?
+clip: qaida-01/023
+- [[ا]]
+- [[ك]]
+- [[ل]]
+- [[ن]]
 answer: 3
 explain: [[ل]] is read lām.
 
 ## Practice: Heard sound
 question: Which one did you hear?
-clip: qaida-01/014
+clip: qaida-01/024
 - [[م]]
-- [[خ]]
-- [[ق]]
-- [[ص]]
-answer: 4
-explain: [[ص]] is read ṣād.
-
-## Practice: Reading
-question: How is [[ت]] read?
-clip: qaida-01/003
-- yā
-- tā
-- khā
-answer: 2
-explain: [[ت]] is read tā.
-
-## Practice: Reading
-question: How is [[ي]] read?
-clip: qaida-01/029
-- ḥā
-- bā
-- yā
-answer: 3
-explain: [[ي]] is read yā.
-
-## Practice: Reading
-question: How is [[ء]] read?
-clip: qaida-01/028
-- qāf
-- alif
-- hamzah
-answer: 3
-explain: [[ء]] is read hamzah.
-
-## Practice: Reading
-question: How is [[ل]] read?
-clip: qaida-01/023
-- lām
-- rā
-- nūn
+- [[ن]]
+- [[و]]
+- [[ب]]
 answer: 1
-explain: [[ل]] is read lām.
-
-## Practice: Reading
-question: How is [[ج]] read?
-clip: qaida-01/005
-- jīm
-- qāf
-- ʿayn
-answer: 1
-explain: [[ج]] is read jīm.
-
-## Practice: Reading
-question: How is [[ض]] read?
-clip: qaida-01/015
-- hā
-- khā
-- ḍād
-answer: 3
-explain: [[ض]] is read ḍād.
-
-## Practice: Reading
-question: How is [[ر]] read?
-clip: qaida-01/010
-- ḥā
-- rā
-- khā
-answer: 2
-explain: [[ر]] is read rā.
-
-## Practice: Reading
-question: How is [[ذ]] read?
-clip: qaida-01/009
-- dhāl
-- khā
-- yā
-answer: 1
-explain: [[ذ]] is read dhāl.
+explain: [[م]] is read mīm.

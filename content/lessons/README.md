@@ -13,8 +13,8 @@ content/lessons/<language>/<course>/NN-slug.md
 ```
 
 - `<language>`: `en`, `bn`. A lesson has the same file name and the same `id` in every language.
-- `<course>`: `grammar` (18 lessons in a fixed order: lesson N is due when lesson N-1 is done and a word of its `introduced_by` is met), `letters` (the Reading track: units 1 to 11 in the order of the Averroes Qaida, from the letters to shaddah and ghunnah), `tajweed` (the Tajweed track: the rules of reciting, units 12 to 18).
-- `NN`: the order in the course. A gap is allowed; the course runs in `order`.
+- `<course>`: `grammar` (18 lessons in a fixed order: lesson N is due when lesson N-1 is done and a word of its `introduced_by` is met), `letters` (the Reading track: parts 1 to 11 in the order of the Averroes Qaida, each split into short lessons; part 1 is split so far, from the letters to shaddah and ghunnah), `tajweed` (the Tajweed track: the rules of reciting, units 12 to 18).
+- `NN`: the order in the course; in Reading the part, and `NN-NN` the part and the lesson once a part is split. A gap is allowed; the course runs in `order`.
 - `archive/<language>/<course>/`: lessons taken out of the app, kept for their text and clip ids. The build does not read them. `archive/README.md` says what each set was and why it left; do not move a file back without reading it.
 
 ## File format
@@ -25,7 +25,9 @@ A file starts with YAML front matter between `---` lines, then the body.
 |---|---|
 | `id` | the course, a hyphen and the file name without `.md` (`grammar-03-pronoun-endings`), the same in every language |
 | `title` | the title on the path and above the first screen |
-| `order` | the position in the course |
+| `part` | Reading only: the number of the part of the Qaida the lesson belongs to |
+| `part_title` | the name of a part that has several lessons, the same in each of them; a part of one lesson takes the lesson's title |
+| `order` | the position in the course, or in the part when the lesson has one |
 | `appears_after` | when the lesson comes, in words, for a reviewer |
 | `introduced_by` | grammar lessons only: word keys; the lesson is due once the user has met the base form of any of them |
 | `reference` | the source the lesson follows, with a link |
@@ -58,6 +60,8 @@ The body is a list of screens. Each screen starts with a heading and holds parag
 - `reveal: [[ث]] thā; [[و]] wāw` is the same grid as `letters:`, but each name shows only when its letter is tapped.
 - `groups:` then lines `- [[ا]] [[م]] | caption` is a set of cards, each with the letters drawn with the same stroke and a caption.
 - `pairs:` then lines `- [[ت]] [[ط]] | caption | clip id` shows two letters to compare, with a caption. The clip id is optional; a tap plays it.
+- `letter: [[ب]] | clip id` draws the one letter a page is about, large; a tap plays it. The letters of these lines are the ones the app counts as known once the lesson is done, so each letter has one such line in the course.
+- `compare:` then lines `- [[ب]] | bā | One dot below | clip id` lists letters under each other with their name and what to look for; a tap plays the letter.
 - Captions hold no Arabic; letters in these blocks are written as `[[ ]]` fragments.
 - `words: ghunnah` followed by lines `- {{2:6:1}} | inna | 2` is a set of word tiles, two to a row. Each line names one to six neighbouring words of one ayah, in reading order, as Quran word keys: `- {{2:8:3}} {{2:8:4}} | may-yaqūlu | 3-4` names two, for a rule that joins them. Three or more words are a phrase, drawn as one wide tile on its own row. Each line then holds a caption in the file's language (a transliteration or a meaning, no Arabic) and, optionally, the letters to colour, counted from the right from 1 (`2`, `2-3` or `1, 4`); vowel marks belong to their letter; the count runs across all the words of the line. The word after `words:` names the colour: a tajweed rule (`ghunnah`, `qalqalah`, `madd`, `ikhfa`, `idgham`, `iqlab`, `heavy`, `silent`) or `ending` for grammar; without it the letters take the accent colour. A tap plays the word with the user's reciter; the surah name under it opens the ayah in the Quran. A translation colours the same letters.
 - `mouth: throat` is the side view of the head with the named areas filled in: any of `throat`, `tongue`, `lips`, `nose`, `open_mouth` separated by spaces, or `none` for the labels only. The labels come from the app's strings, so a translation repeats the same line. The drawing is traced from Neutral Sagittal Section.svg (Richard Wright and Dan McCloy, CC0).
@@ -85,7 +89,7 @@ The build fails when a key does not exist in the Quran text, when `examples` and
 | Grammar | William Wright, *A Grammar of the Arabic Language*, 1859 (translated from Caspari). Scan: https://commons.wikimedia.org/wiki/File:A_Grammar_of_the_Arabic_Language_(IA_agrammararabicl00wriggoog).pdf | Public domain. The Commons file page carries the tag `PD-old-100-expired`. | Order, facts and examples |
 | Grammar, letters, basics | Wikibooks, *Arabic*. https://en.wikibooks.org/wiki/Arabic | CC BY-SA 4.0 | Order, facts and examples |
 | Letters | Qari Noor Muhammad, *Al-Qaida An-Nooraniyya* (Noorani Qaida). Copy: https://archive.org/details/noorani-qaida_202011 | Used for non-commercial purposes (maintainer's decision, 2026-10-23) | Order of the units and practice items |
-| Letters, tajweed | Averroes Qaida, printed booklet, no publisher or date stated | Followed for order and examples; all wording is the project's own | Reading units 1 to 11, Tajweed units 12 to 16 |
+| Letters, tajweed | Averroes Qaida, printed booklet, no publisher or date stated | Followed for order and examples; all wording is the project's own | Reading parts 1 to 11, Tajweed units 12 to 16 |
 | Letters (audio) | Islamic Home Schooling Academy of New Zealand, Noorani Qaida lessons 1 to 17. https://www.youtube.com/channel/UCX766Oi2anGGIkIgMJXu9ng | CC BY (YouTube licence field, checked 2026-10-23) | Letter and practice recordings |
 
 The references are credited in each file's front matter, here and on the app's Sources page, and nowhere on a lesson screen. A file whose wording stays close to a Wikibooks page stays under CC BY-SA 4.0, as this whole folder does.

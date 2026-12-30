@@ -32,7 +32,6 @@ import androidx.compose.ui.semantics.Role
 import app.awn.quran.core.data.WordKey
 import app.awn.quran.core.ui.R as UiR
 import app.awn.quran.core.ui.components.AwnButton
-import app.awn.quran.core.ui.components.AwnChoiceRow
 import app.awn.quran.core.ui.components.SettingsLinkRow
 import app.awn.quran.core.ui.components.shareText
 import app.awn.quran.core.ui.theme.Awn
@@ -47,15 +46,13 @@ import app.awn.quran.core.ui.theme.mutedContent
 import app.awn.quran.core.ui.theme.softFill
 import app.awn.quran.feature.learn.LearnBar
 import app.awn.quran.feature.learn.R
+import app.awn.quran.feature.learn.course.KnownLetters
 import app.awn.quran.feature.learn.course.LearnTrack
 import app.awn.quran.feature.learn.course.PathRow
 import app.awn.quran.feature.learn.course.PathState
 import app.awn.quran.feature.learn.course.TrackSummary
 import app.awn.quran.feature.learn.formatCount
-import app.awn.quran.feature.learn.progress.LearnSettings
 import app.awn.quran.feature.learn.session.TodayQueue
-import app.awn.quran.feature.learn.settings.LessonLanguageSettingsRow
-import kotlin.math.roundToInt
 
 /** Everything the hub shows, already worked out. */
 internal data class HubState(
@@ -72,12 +69,17 @@ internal data class HubState(
     val coverage: Double,
     val dueAyahs: Int,
     val meanings: MeaningsState,
-    /** Reading, Tajweed and Grammar, in that order; Words is drawn from the word figures. */
+    /** The tracks in the order the home page lists them. */
     val tracks: List<TrackSummary>,
     /** The sayings for the card, starting on today's; null when there are no snippets. */
     val sayings: SayingDeck? = null,
     /** The unit the user left in the middle most recently; null when there is none. */
     val continueUnit: ContinueUnit? = null,
+    /** The next Reading lesson; null when the user reads already or has finished Reading. */
+    val nextLesson: NextLesson? = null,
+    val letters: KnownLetters = KnownLetters(emptyList(), emptySet()),
+    /** The first new words of today, shown under the plan. */
+    val newWordKeys: List<WordKey> = emptyList(),
 )
 
 /** Whether the word meanings the course needs are on the phone. */
@@ -103,13 +105,13 @@ internal class HubActions(
     val onLesson: (String) -> Unit,
     val onChangeChoices: () -> Unit,
     val onContinueUnit: (ContinueUnit) -> Unit = {},
+    val onStartLesson: (String) -> Unit = {},
+    val onMore: () -> Unit = {},
 )
 
-private const val PERCENT = 100
-
 /**
- * The Learn tab: the day's saying when there is one, today's work, the course path, the progress
- * and the other things to do.
+ * The Learn tab. It opens with the one thing to do next: the next lesson for someone learning to
+ * read, today's words for everyone else. The course, the day's saying and the rest come below it.
  */
 @Composable
 internal fun CourseHub(
@@ -128,158 +130,97 @@ internal fun CourseHub(
                     .padding(horizontal = AwnSpacing.screenMargin),
             verticalArrangement = Arrangement.spacedBy(AwnSpacing.small),
         ) {
-            state.continueUnit?.let { card ->
-                ContinueCard(card, onOpen = { actions.onContinueUnit(card) })
+            if (state.nextLesson != null) {
+                ReaderInTraining(state, state.nextLesson, actions)
+            } else {
+                TodayBlock(state, actions)
             }
+            state.continueUnit
+                ?.takeIf { it.lessonId != state.nextLesson?.unit?.id }
+                ?.let { card -> ContinueCard(card, onOpen = { actions.onContinueUnit(card) }) }
+            GroupHeading(stringResource(R.string.track_heading))
+            state.tracks.forEach { TrackRow(it, state, actions) }
             state.sayings?.let { deck ->
                 DailySayingCard(
                     deck = deck,
                     onShare = { saying -> shareText(context, saying.shareText, shareTitle) },
                 )
             }
-            TodayCard(state, actions)
-            Heading(stringResource(R.string.track_heading))
-            state.tracks.forEach { TrackRow(it, actions) }
             SettingsLinkRow(
-                label = trackName(LearnTrack.Words),
-                value =
-                    pluralStringResource(
-                        R.plurals.course_word_list_detail,
-                        state.wordsMet,
-                        state.wordsMet,
-                        state.wordsKnown,
-                    ),
-                icon = R.drawable.ic_learn_list,
-                onClick = { actions.onTrack(LearnTrack.Words) },
-            )
-            Heading(stringResource(R.string.course_progress_heading))
-            ProgressCard(state)
-            SettingsLinkRow(
-                label =
-                    stringResource(
-                        R.string.course_coverage_title,
-                        (state.coverage * PERCENT).roundToInt(),
-                    ),
-                value = stringResource(R.string.course_coverage_detail),
+                label = stringResource(R.string.home_more),
                 icon = R.drawable.ic_learn_trend,
-                onClick = actions.onProgress,
+                onClick = actions.onMore,
             )
-            Heading(stringResource(R.string.course_more_heading))
-            MoreRows(state, actions)
         }
     }
 }
 
-/** A track on the hub: its name, and the next unit or what opens it. */
+/** The next Reading lesson, the letters known so far, and today's words once there are any. */
 @Composable
-private fun TrackRow(summary: TrackSummary, actions: HubActions) {
+private fun ReaderInTraining(state: HubState, lesson: NextLesson, actions: HubActions) {
+    NextLessonBlock(
+        lesson = lesson,
+        isStarted = state.continueUnit?.lessonId == lesson.unit.id,
+        onStart = { actions.onStartLesson(lesson.unit.id) },
+    )
+    if (state.letters.known.size < state.letters.all.size) {
+        GroupHeading(knownLettersTitle(state.letters))
+        KnownLettersGrid(state.letters)
+    }
+    if (!state.queue.isEmpty) {
+        SettingsLinkRow(
+            label = stringResource(R.string.home_words_today),
+            value = planSummary(state.queue),
+            icon = R.drawable.ic_learn_list,
+            onClick = actions.onStart,
+        )
+    }
+}
+
+/** A track on the hub: its name, and the next lesson or what to finish before it. */
+@Composable
+private fun TrackRow(summary: TrackSummary, state: HubState, actions: HubActions) {
+    val isWords = summary.track == LearnTrack.Words
     SettingsLinkRow(
         label = trackName(summary.track),
-        value = trackDetail(summary),
-        icon = R.drawable.ic_learn_lessons,
+        value = if (isWords) wordsDetail(summary, state) else trackDetail(summary),
+        icon = if (isWords) R.drawable.ic_learn_list else R.drawable.ic_learn_lessons,
         onClick = { actions.onTrack(summary.track) },
     )
 }
 
 @Composable
+private fun wordsDetail(summary: TrackSummary, state: HubState): String =
+    if (summary.opensAfterReadingPart != null && state.wordsMet == 0) {
+        stringResource(R.string.track_opens_after, summary.opensAfterReadingPart)
+    } else {
+        pluralStringResource(
+            R.plurals.course_word_list_detail,
+            state.wordsMet,
+            state.wordsMet,
+            state.wordsKnown,
+        )
+    }
+
+@Composable
 internal fun trackDetail(summary: TrackSummary): String {
-    val opensAfter = summary.opensAfterReadingUnit
+    val opensAfter = summary.opensAfterReadingPart
     val next = summary.next
+    val part = next?.part
     return when {
         opensAfter != null -> stringResource(R.string.track_opens_after, opensAfter)
+        part != null ->
+            stringResource(R.string.track_next_part, part.number, summary.partCount, part.title)
         next != null ->
             stringResource(R.string.track_next_unit, next.number, summary.unitCount, next.title)
         else -> pluralStringResource(R.plurals.track_all_done, summary.unitCount, summary.unitCount)
     }
 }
 
-@Composable
-private fun Heading(text: String) {
-    Text(
-        text = text,
-        style = AwnTypography.bodyStrong,
-        color = Awn.field.content,
-        modifier = Modifier.padding(top = AwnSpacing.large),
-    )
-}
-
 /** The card of today's work: the green field, a raised surface in every colour mode. */
 @Composable
 internal fun todayCardColours(): AwnFieldColors =
     awnFieldColors(AwnField.Green, LocalColourMode.current)
-
-@Composable
-private fun TodayCard(state: HubState, actions: HubActions) {
-    val card = todayCardColours()
-    Column(
-        modifier =
-            Modifier.fillMaxWidth()
-                .clip(AwnShapes.control)
-                .background(card.background)
-                .padding(AwnSpacing.medium),
-        verticalArrangement = Arrangement.spacedBy(AwnSpacing.small),
-    ) {
-        when (state.meanings) {
-            MeaningsState.Ready -> TodayReady(state, actions)
-            else -> MeaningsNeeded(state.meanings, actions.onDownloadMeanings)
-        }
-    }
-}
-
-@Composable
-private fun TodayReady(state: HubState, actions: HubActions) {
-    val card = todayCardColours()
-    val queue = state.queue
-    if (queue.isEmpty) {
-        Text(
-            text = stringResource(R.string.course_today_done_heading),
-            style = AwnTypography.lead,
-            color = card.content,
-        )
-        Text(
-            text = stringResource(R.string.course_today_done),
-            style = AwnTypography.body,
-            color = card.content,
-        )
-        return
-    }
-    Text(
-        text = stringResource(R.string.course_today_done_heading),
-        style = AwnTypography.lead,
-        color = card.content,
-    )
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        CountFigure(
-            count = queue.reviewCount,
-            label = stringResource(R.string.figure_to_review),
-            color = card.content,
-        )
-        CountFigure(
-            count = queue.newWordCount,
-            label = stringResource(R.string.figure_new),
-            color = card.content,
-        )
-        CountFigure(
-            count = state.minutes,
-            label = stringResource(R.string.figure_minutes),
-            color = card.content,
-        )
-    }
-    if (queue.lessonIds.isNotEmpty()) {
-        Text(
-            text = stringResource(R.string.course_today_lesson),
-            style = AwnTypography.body,
-            color = card.content,
-        )
-    }
-    AwnButton(
-        label = stringResource(R.string.course_start),
-        onClick = actions.onStart,
-        modifier = Modifier.fillMaxWidth().padding(top = AwnSpacing.small),
-        containerColor = card.content,
-        contentColor = card.background,
-    )
-}
 
 @Composable
 internal fun MeaningsNeeded(meanings: MeaningsState, onDownload: () -> Unit) {
@@ -402,87 +343,4 @@ private fun StepMarker(state: PathState) {
             )
         }
     }
-}
-
-@Composable
-private fun ProgressCard(state: HubState) {
-    val colors = paperColors()
-    val knownFraction = if (state.wordsMet == 0) 0f else state.wordsKnown.toFloat() / state.wordsMet
-    Column(
-        modifier =
-            Modifier.fillMaxWidth()
-                .clip(AwnShapes.control)
-                .background(colors.background)
-                .padding(AwnSpacing.medium),
-        verticalArrangement = Arrangement.spacedBy(AwnSpacing.small),
-    ) {
-        Text(
-            text = formatCount(state.wordsKnown),
-            style = AwnTypography.title,
-            color = colors.content,
-        )
-        Text(
-            text =
-                pluralStringResource(R.plurals.course_words_known, state.wordsMet, state.wordsMet),
-            style = AwnTypography.body,
-            color = colors.content,
-        )
-        Box(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .heightIn(min = AwnSpacing.small)
-                    .clip(AwnShapes.wordBlock)
-                    .background(colors.softFill),
-        ) {
-            Box(
-                modifier =
-                    Modifier.fillMaxWidth(knownFraction)
-                        .heightIn(min = AwnSpacing.small)
-                        .background(colors.buttonFill),
-            )
-        }
-        Text(
-            text = stringResource(R.string.course_legend_known, state.wordsKnown),
-            style = AwnTypography.small,
-            color = colors.content,
-        )
-        Text(
-            text = stringResource(R.string.course_legend_met, state.wordsMet - state.wordsKnown),
-            style = AwnTypography.small,
-            color = colors.content,
-        )
-    }
-}
-
-@Composable
-private fun MoreRows(state: HubState, actions: HubActions) {
-    SettingsLinkRow(
-        label = stringResource(R.string.course_quiz),
-        icon = R.drawable.ic_learn_quiz,
-        onClick = actions.onQuiz,
-    )
-    SettingsLinkRow(
-        label = stringResource(R.string.course_revise_ayahs),
-        value = pluralStringResource(R.plurals.course_ayahs_due, state.dueAyahs, state.dueAyahs),
-        icon = R.drawable.ic_learn_quiz,
-        onClick = actions.onReviseAyahs,
-    )
-    SettingsLinkRow(
-        label = stringResource(R.string.course_reading_progress),
-        icon = R.drawable.ic_learn_trend,
-        onClick = actions.onReadingProgress,
-    )
-    AwnChoiceRow(
-        label = stringResource(R.string.course_session_length),
-        options = LearnSettings.NEW_WORD_CHOICES,
-        selected = state.newWordsPerDay,
-        optionLabel = { formatCount(it) },
-        onSelect = actions.onNewWordsPerDay,
-    )
-    LessonLanguageSettingsRow()
-    SettingsLinkRow(
-        label = stringResource(R.string.course_change_choices),
-        onClick = actions.onChangeChoices,
-    )
-    SettingsLinkRow(label = stringResource(R.string.course_sources), onClick = actions.onSources)
 }

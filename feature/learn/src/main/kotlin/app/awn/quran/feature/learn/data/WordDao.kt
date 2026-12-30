@@ -80,6 +80,9 @@ interface WordDao {
     )
     suspend fun countReviewsSince(since: Long): Int
 
-    @Query("SELECT COUNT(*) FROM lesson_done WHERE done_at >= :since")
-    suspend fun countLessonsDoneSince(since: Long): Int
+    // Only grammar lessons are part of the day's session; Reading lessons are offered beside it.
+    @Query(
+        "SELECT COUNT(*) FROM lesson_done WHERE done_at >= :since AND lesson_id LIKE 'grammar-%'",
+    )
+    suspend fun countGrammarLessonsDoneSince(since: Long): Int
 }

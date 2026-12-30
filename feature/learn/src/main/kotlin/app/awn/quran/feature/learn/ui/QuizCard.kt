@@ -2,11 +2,8 @@ package app.awn.quran.feature.learn.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -29,9 +26,9 @@ import app.awn.quran.feature.learn.R
 import app.awn.quran.feature.learn.course.QuizQuestion
 
 /**
- * A quiz screen, one question at a time. A step bar counts the questions, the question is the
- * title, and "I don't know" stays until an answer. After an answer a feedback box shows the
- * explanation and the button goes on: to the next question, or to the next page after the last.
+ * A quiz screen, one question at a time. The question is the title, and "Show me" stays until an
+ * answer. After an answer a feedback box shows the explanation and the button goes on: to the next
+ * question, or to the next page after the last. A wrong answer can be tried once more first.
  */
 @Composable
 internal fun QuizPage(
@@ -41,7 +38,6 @@ internal fun QuizPage(
 ) {
     var position by rememberSaveable { mutableStateOf(0) }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(AwnSpacing.medium)) {
-        QuizStepBar(current = position, total = questions.size)
         key(position) {
             QuizQuestionView(
                 question = questions[position],
@@ -68,19 +64,29 @@ private fun QuizQuestionView(
     onContinue: () -> Unit,
 ) {
     var result by remember { mutableStateOf<Boolean?>(null) }
+    var isSecondTry by remember { mutableStateOf(false) }
     RichText(questionTitle(question), style = AwnTypography.title)
-    QuestionBody(question, result, onAnswer = { result = it })
+    // The second try starts with fresh tiles.
+    key(isSecondTry) { QuestionBody(question, result, onAnswer = { result = it }) }
     if (result == null) {
+        QuietButton(stringResource(R.string.quiz_show_me), onClick = { result = false })
+        return
+    }
+    FeedbackBox(
+        heading = if (result == true) stringResource(R.string.quiz_right) else null,
+        explanation = question.explanation,
+    )
+    if (result == false && !isSecondTry) {
         AwnButton(
-            label = stringResource(R.string.quiz_dont_know),
-            onClick = { result = false },
+            label = stringResource(R.string.quiz_try_again),
+            onClick = {
+                isSecondTry = true
+                result = null
+            },
             modifier = Modifier.fillMaxWidth(),
         )
+        QuietButton(nextLabel(position, total), onClick = onContinue)
     } else {
-        FeedbackBox(
-            heading = if (result == true) stringResource(R.string.quiz_right) else null,
-            explanation = question.explanation,
-        )
         AwnButton(
             label = nextLabel(position, total),
             onClick = onContinue,
@@ -127,26 +133,6 @@ private fun nextLabel(position: Int, total: Int): String =
     } else {
         stringResource(R.string.quiz_continue)
     }
-
-@Composable
-private fun QuizStepBar(current: Int, total: Int) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(AwnSpacing.small),
-    ) {
-        repeat(total) { index ->
-            Box(
-                modifier =
-                    Modifier.weight(1f)
-                        .height(AwnSpacing.tabIndicatorHeight)
-                        .clip(RoundedCornerShape(AwnSpacing.tabIndicatorHeight))
-                        .background(
-                            if (index <= current) Awn.field.buttonFill else Awn.field.softFill,
-                        ),
-            )
-        }
-    }
-}
 
 /** The explanation after an answer, under a heading when the answer was right. */
 @Composable

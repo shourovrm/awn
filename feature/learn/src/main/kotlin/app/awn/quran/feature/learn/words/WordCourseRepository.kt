@@ -289,7 +289,7 @@ class WordCourseRepository(
         return TodayCounts(
             newWordsMet = dao.countWordsMetSince(since),
             reviewsDone = dao.countReviewsSince(since),
-            lessonsDone = dao.countLessonsDoneSince(since),
+            lessonsDone = dao.countGrammarLessonsDoneSince(since),
         )
     }
 

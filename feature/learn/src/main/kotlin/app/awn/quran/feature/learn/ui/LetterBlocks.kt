@@ -35,11 +35,24 @@ import kotlinx.coroutines.launch
 private const val NO_BREAK_SPACE = " "
 private const val DOT = "·"
 
+/** Draws a block of single letters. */
+@Composable
+internal fun LetterBlockView(block: LessonBlock.LetterBlock) {
+    when (block) {
+        is LessonBlock.Letters -> LetterGrid(block.items)
+        is LessonBlock.Groups -> LetterGroups(block)
+        is LessonBlock.Pairs -> LetterPairs(block)
+        is LessonBlock.Reveal -> RevealGrid(block)
+        is LessonBlock.BigLetter -> BigLetterView(block)
+        is LessonBlock.Compare -> ComparedLetters(block)
+    }
+}
+
 /**
  * Groups: a grid of cards, each with the letters drawn with one stroke and a caption under them.
  */
 @Composable
-internal fun LetterGroups(block: LessonBlock.Groups) {
+private fun LetterGroups(block: LessonBlock.Groups) {
     Column(verticalArrangement = Arrangement.spacedBy(AwnSpacing.small)) {
         block.items.chunked(CHOICE_COLUMNS).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(AwnSpacing.small)) {
@@ -78,7 +91,7 @@ private fun LetterCard(letters: List<String>, caption: String, modifier: Modifie
  * sound when it has one.
  */
 @Composable
-internal fun LetterPairs(block: LessonBlock.Pairs) {
+private fun LetterPairs(block: LessonBlock.Pairs) {
     Column(verticalArrangement = Arrangement.spacedBy(AwnSpacing.small)) {
         block.items.chunked(CHOICE_COLUMNS).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(AwnSpacing.small)) {
@@ -128,7 +141,7 @@ private fun LetterPairCard(pair: LessonBlock.LetterPair, modifier: Modifier) {
  * Reveal: the letters in rows of five from the right, each name shown once its letter is tapped.
  */
 @Composable
-internal fun RevealGrid(block: LessonBlock.Reveal) {
+private fun RevealGrid(block: LessonBlock.Reveal) {
     var revealed by remember(block) { mutableStateOf(emptySet<String>()) }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Column(verticalArrangement = Arrangement.spacedBy(AwnSpacing.small)) {

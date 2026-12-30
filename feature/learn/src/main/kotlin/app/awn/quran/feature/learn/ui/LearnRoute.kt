@@ -10,7 +10,10 @@ internal sealed interface LearnRoute {
 
     data object Hub : LearnRoute
 
-    /** The letters and daily time choices of the first screen, opened again from the hub. */
+    /** The figures, the quiz and the course settings, opened from the hub. */
+    data object More : LearnRoute
+
+    /** The question of the first screen, opened again from [More]. */
     data object CourseChoices : LearnRoute
 
     /** [isOwnQuiz] is true for a quiz the user started, which never changes the schedule. */
@@ -88,6 +91,7 @@ private val SIMPLE_ROUTES: Map<String, LearnRoute> =
     mapOf(
         "first_open" to LearnRoute.FirstOpen,
         "hub" to LearnRoute.Hub,
+        "more" to LearnRoute.More,
         "course_choices" to LearnRoute.CourseChoices,
         "quiz_start" to LearnRoute.QuizStart,
         "word_list" to LearnRoute.WordList,

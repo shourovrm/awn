@@ -1,11 +1,12 @@
 ---
 id: letters-02-where-letters-are-made
 title: হরফ কোথায় তৈরি হয়
-order: 2
+part: 2
+order: 1
 translated_from: en
 source_version: 2026-11-08
 translation_reviewed_by: ""
-appears_after: "পড়ার ইউনিট ১, হরফ"
+appears_after: "পড়ার অংশ ১, হরফ"
 reference: "Follows the Noorani Qaida, https://archive.org/details/noorani-qaida_202011"
 licence: Lesson text is project text, CC BY-SA 4.0. Mouth drawing traced from Neutral Sagittal Section.svg by Richard Wright and Dan McCloy, CC0, https://commons.wikimedia.org/wiki/File:Neutral_Sagittal_Section.svg
 examples: [2:6:1, 2:28:7]

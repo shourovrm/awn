@@ -33,18 +33,21 @@ sealed interface LessonBlock {
 
     data class Term(val text: String, val gloss: String)
 
+    /** A block that shows single letters rather than words or text. */
+    sealed interface LetterBlock : LessonBlock
+
     /** A grid of letters, each with its name: the alphabet page of the first letters lesson. */
-    data class Letters(val items: List<LetterName>) : LessonBlock
+    data class Letters(val items: List<LetterName>) : LetterBlock
 
     data class LetterName(val letter: String, val name: String)
 
     /** Letters drawn with the same stroke, each group a card with its caption. */
-    data class Groups(val items: List<LetterGroup>) : LessonBlock
+    data class Groups(val items: List<LetterGroup>) : LetterBlock
 
     data class LetterGroup(val letters: List<String>, val caption: String)
 
     /** Two letters to compare with a caption; a tap plays [LetterPair.clip] when it is set. */
-    data class Pairs(val items: List<LetterPair>) : LessonBlock
+    data class Pairs(val items: List<LetterPair>) : LetterBlock
 
     data class LetterPair(val letters: List<String>, val caption: String, val clip: String?) {
         /** The sounds of the pair, in playing order; empty when it has none. */
@@ -52,8 +55,23 @@ sealed interface LessonBlock {
             get() = clip?.split(CLIP_SEPARATOR).orEmpty()
     }
 
+    /** The one letter a page is about, drawn large; a tap plays its name. */
+    data class BigLetter(val letter: String, val clip: String) : LetterBlock
+
+    /**
+     * Letters under each other, each with its name and what to look for; a tap plays the letter.
+     */
+    data class Compare(val items: List<ComparedLetter>) : LetterBlock
+
+    data class ComparedLetter(
+        val letter: String,
+        val name: String,
+        val detail: String,
+        val clip: String,
+    )
+
     /** A grid of letters whose names show when the letter is tapped. */
-    data class Reveal(val items: List<LetterName>) : LessonBlock
+    data class Reveal(val items: List<LetterName>) : LetterBlock
 
     /** Quran words as tiles that play when tapped; [mark] colours the letters each tile names. */
     data class Words(val mark: WordMark?, val items: List<WordTile>) : LessonBlock
@@ -193,17 +211,36 @@ data class LessonScreenData(
     val readAloud: PracticeItem.ReadAloud? = null,
     val questions: List<QuizQuestion> = emptyList(),
 ) {
-    /** True when a listen question or a pair of this screen names a sound of its own. */
+    /** True when a listen question or a block of this screen names a sound of its own. */
     val hasOwnSound: Boolean
+        get() = questions.any { it is QuizQuestion.Listen } || blocks.any { it.hasSound }
+
+    private val LessonBlock.hasSound: Boolean
         get() =
-            questions.any { it is QuizQuestion.Listen } ||
-                blocks.any { block ->
-                    block is LessonBlock.Pairs && block.items.any { it.clip != null }
-                }
+            when (this) {
+                is LessonBlock.BigLetter,
+                is LessonBlock.Compare -> true
+                is LessonBlock.Pairs -> items.any { it.clip != null }
+                else -> false
+            }
 }
 
-/** One language of a lesson. */
-data class LessonText(val title: String, val screens: List<LessonScreenData>) {
+/** One language of a lesson. [partTitle] names its part when the part has several lessons. */
+data class LessonText(
+    val title: String,
+    val screens: List<LessonScreenData>,
+    val partTitle: String? = null,
+) {
+    /** The letters this lesson introduces, one page each; empty for most lessons. */
+    val taughtLetters: List<String>
+        get() =
+            screens
+                .flatMap { it.blocks }
+                .filterIsInstance<LessonBlock.BigLetter>()
+                .map {
+                    it.letter
+                }
+
     val check: LessonCheck?
         get() = screens.firstOrNull { it.kind == ScreenKind.Check }?.check
 
@@ -249,10 +286,12 @@ data class CheckWithAnswer(
 /**
  * One lesson of the path. [introducedBy] lists the words whose base form brings a grammar lesson
  * up; it is empty for the other courses. [reviewed] is false until a named reviewer has checked it.
+ * [part] is the part of the Qaida a Reading lesson belongs to, and [order] then counts inside it.
  */
 data class CourseLesson(
     val id: String,
     val course: LessonCourse,
+    val part: Int?,
     val order: Int,
     val introducedBy: List<WordKey>,
     val licence: String,
@@ -267,6 +306,10 @@ data class CourseLesson(
     val hasCheck: Boolean
         get() = text(ENGLISH).check != null
 
+    /** The letters the lesson introduces; the same in every language. */
+    val taughtLetters: List<String>
+        get() = text(ENGLISH).taughtLetters
+
     companion object {
         const val ENGLISH = "en"
     }
@@ -279,7 +322,9 @@ data class CourseContent(val lessons: List<CourseLesson>, val references: List<L
     fun lesson(id: String): CourseLesson? = lessons.firstOrNull { it.id == id }
 
     fun inCourse(course: LessonCourse): List<CourseLesson> =
-        lessons.filter { it.course == course }.sortedBy { it.order }
+        lessons
+            .filter { it.course == course }
+            .sortedWith(compareBy<CourseLesson> { it.part ?: 0 }.thenBy { it.order })
 }
 
 /** Reads `assets/learn/lessons.json`, which `tools/build_learn_content.py` writes at build time. */
@@ -288,6 +333,8 @@ data class CourseContent(val lessons: List<CourseLesson>, val references: List<L
 object CourseContentReader {
     const val ASSET_PATH = "learn/lessons.json"
     private const val SUPPORTED_FORMAT = 1
+    private val LETTER_BLOCK_TYPES =
+        setOf("letters", "groups", "pairs", "reveal", "letter", "compare")
 
     fun read(assets: AssetManager): CourseContent =
         parse(assets.open(ASSET_PATH).bufferedReader(Charsets.UTF_8).use { it.readText() })
@@ -310,6 +357,7 @@ object CourseContentReader {
         return CourseLesson(
             id = lesson.getString("id"),
             course = LessonCourse.ofFolder(lesson.getString("course")),
+            part = if (lesson.isNull("part")) null else lesson.getInt("part"),
             order = lesson.getInt("order"),
             introducedBy = lesson.getJSONArray("introducedBy").strings().map(WordKey::parse),
             licence = lesson.getString("licence"),
@@ -325,6 +373,7 @@ object CourseContentReader {
         LessonText(
             title = text.getString("title"),
             screens = text.getJSONArray("screens").objects().map(::parseScreen),
+            partTitle = if (text.isNull("partTitle")) null else text.getString("partTitle"),
         )
 
     private fun parseScreen(screen: JSONObject): LessonScreenData {
@@ -367,27 +416,35 @@ object CourseContentReader {
                     parts = block.getJSONArray("parts").objects().map(::parseTerm),
                     result = parseTerm(block.getJSONObject("result")),
                 )
+            "words" -> parseWords(block)
+            "tip" -> LessonBlock.Tip(block.getString("text"))
+            "mouth" ->
+                LessonBlock.Mouth(
+                    block.getJSONArray("areas").strings().map(MouthArea::ofStored).toSet(),
+                )
+            in LETTER_BLOCK_TYPES -> parseLetterBlock(type, block)
+            else -> error("Unknown lesson block type $type.")
+        }
+
+    private fun parseLetterBlock(type: String, block: JSONObject): LessonBlock =
+        when (type) {
             "letters" ->
                 LessonBlock.Letters(
                     block.getJSONArray("items").objects().map {
                         LessonBlock.LetterName(it.getString("letter"), it.getString("name"))
                     },
                 )
-            "words" -> parseWords(block)
             "groups" -> parseGroups(block)
             "pairs" -> parsePairs(block)
+            "letter" -> LessonBlock.BigLetter(block.getString("letter"), block.getString("clip"))
+            "compare" -> parseCompare(block)
             "reveal" ->
                 LessonBlock.Reveal(
                     block.getJSONArray("items").objects().map {
                         LessonBlock.LetterName(it.getString("letter"), it.getString("name"))
                     },
                 )
-            "tip" -> LessonBlock.Tip(block.getString("text"))
-            "mouth" ->
-                LessonBlock.Mouth(
-                    block.getJSONArray("areas").strings().map(MouthArea::ofStored).toSet(),
-                )
-            else -> error("Unknown lesson block type $type.")
+            else -> error("Unknown letter block type $type.")
         }
 
     private fun parseWords(block: JSONObject): LessonBlock.Words {
@@ -424,6 +481,18 @@ object CourseContentReader {
                     // optString would turn a JSON null into "null", so the absent clip is checked
                     // first.
                     clip = if (it.isNull("clip")) null else it.getString("clip"),
+                )
+            },
+        )
+
+    private fun parseCompare(block: JSONObject) =
+        LessonBlock.Compare(
+            block.getJSONArray("items").objects().map {
+                LessonBlock.ComparedLetter(
+                    letter = it.getString("letter"),
+                    name = it.getString("name"),
+                    detail = it.getString("detail"),
+                    clip = it.getString("clip"),
                 )
             },
         )

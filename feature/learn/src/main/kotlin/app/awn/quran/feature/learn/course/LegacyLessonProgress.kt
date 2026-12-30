@@ -5,9 +5,10 @@ package app.awn.quran.feature.learn.course
  * nobody who finished a lesson sees its subject as new. The older tajweed lessons became the nine
  * older tajweed units (11 to 19), and those became tajweed units 12 to 18.
  *
- * Reading progress is not carried over: the Averroes Reading units 1 to 11 (2026-11-08) teach the
- * letters in a new order with new material, so their earlier Wikibooks and Noorani units (now in
- * content/lessons/archive) count as different lessons.
+ * The one long lesson on the letters became the ten short lessons of Reading part 1 (2026-12-30),
+ * so whoever finished it has finished them. Reading progress from before 2026-11-08 is not carried
+ * over: the Averroes lessons teach the letters in a new order with new material, so the earlier
+ * Wikibooks and Noorani units (now in content/lessons/archive) count as different lessons.
  *
  * A unit counts as done when every older lesson of one of its sets is done: unit 11 covers both
  * makharij and sifat, so a user who read only makharij still has unit 11 to read. A new unit counts
@@ -41,8 +42,23 @@ object LegacyLessonProgress {
     /** A unit of the course now, and the older units it replaces; done when all of them are. */
     private class Replacement(val unit: String, val olderUnits: List<String>)
 
+    private val LETTERS_LESSONS =
+        listOf(
+                "letters-01-01-alif-to-tha",
+                "letters-01-02-jim-to-kha",
+                "letters-01-03-dal-to-zay",
+                "letters-01-04-sin-to-dad",
+                "letters-01-05-ta-to-ghayn",
+                "letters-01-06-fa-to-lam",
+                "letters-01-07-mim-to-waw",
+                "letters-01-08-ha-to-ya",
+                "letters-01-09-heavy-letters-and-close-pairs",
+                "letters-01-10-all-letters-mixed",
+            )
+            .map { Replacement(it, listOf("letters-01-all-letters")) }
+
     // Old units 15 and 16 (nasal sound, echo letters) have no unit of the new course.
-    private val REPLACEMENTS =
+    private val OTHER_REPLACEMENTS =
         listOf(
             Replacement("tajweed-12-makharij-review", listOf("tajweed-11-where-letters-are-made")),
             Replacement(
@@ -91,6 +107,8 @@ object LegacyLessonProgress {
             Replacement("grammar-17-not-and-never", listOf("grammar-12-not-and-never")),
             Replacement("grammar-18-questions", listOf("grammar-15-questions")),
         )
+
+    private val REPLACEMENTS = LETTERS_LESSONS + OTHER_REPLACEMENTS
 
     /** [doneIds] with the older units they cover, and then the new units those replace. */
     fun withCarriedOver(doneIds: Set<String>): Set<String> {

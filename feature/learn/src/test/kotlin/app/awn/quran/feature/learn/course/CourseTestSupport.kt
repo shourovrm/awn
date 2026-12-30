@@ -5,7 +5,7 @@ import app.awn.quran.feature.learn.words.WordCard
 
 /**
  * A course with grammar lesson 1 (no word needed), grammar lesson 2 brought by form 25 (set 3) and
- * letters 2.
+ * letters 2, which is part 1 of Reading.
  */
 fun fixtureContent(): CourseContent {
     fun lesson(
@@ -20,7 +20,8 @@ fun fixtureContent(): CourseContent {
             """{"kind":"check","title":"C","check":{"question":"q","options":["a","b"],"answer":0}},""" +
                 """{"kind":"answer","title":"A","blocks":[{"type":"paragraph","text":"y"}]}"""
         val screens = if (check) "$reading,$checkScreens" else reading
-        return """{"id":"$id","course":"$course","order":$order,"introducedBy":[$introducedBy],
+        val part = if (course == "letters") 1 else null
+        return """{"id":"$id","course":"$course","part":$part,"order":$order,"introducedBy":[$introducedBy],
             "licence":"x","reviewed":false,"languages":{"en":{"title":"$id","screens":[$screens]}}}"""
     }
     val json =

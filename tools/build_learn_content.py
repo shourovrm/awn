@@ -25,7 +25,9 @@ COURSES = ("grammar", "letters", "tajweed")
 REQUIRED_KEYS = ("id", "title", "order", "appears_after", "reference", "licence", "examples")
 TRANSLATION_KEYS = ("translated_from", "source_version", "translation_reviewed_by")
 GRAMMAR_KEYS = ("introduced_by",)
-OPTIONAL_KEYS = ("reviewed_by", "version") + GRAMMAR_KEYS + TRANSLATION_KEYS
+# A course may group its lessons into numbered parts; `order` then counts inside the part.
+PART_KEYS = ("part", "part_title")
+OPTIONAL_KEYS = ("reviewed_by", "version") + GRAMMAR_KEYS + PART_KEYS + TRANSLATION_KEYS
 KEY_PATTERN = re.compile(r"^\d{1,3}:\d{1,3}(:\d{1,3})?$")
 TOKEN_PATTERN = re.compile(r"\{\{([^}]*)\}\}")
 FRAGMENT_PATTERN = re.compile(r"\[\[([^\]]*)\]\]")
@@ -43,6 +45,8 @@ LETTERS_PREFIX = "letters:"
 REVEAL_PREFIX = "reveal:"
 GROUPS_PREFIX = "groups:"
 PAIRS_PREFIX = "pairs:"
+LETTER_PREFIX = "letter:"
+COMPARE_PREFIX = "compare:"
 LETTER_ENTRY_PATTERN = re.compile(r"^\[\[([^\]]+)\]\]\s+(.+)$")
 WORDS_PREFIX = "words:"
 TIP_PREFIX = "tip:"
@@ -120,10 +124,15 @@ def check_front_matter(front, name, is_translation):
         for key in TRANSLATION_KEYS:
             if key not in front:
                 raise LessonError(f"{name}: a translation needs {key}.")
-    try:
-        front["order"] = int(front["order"])
-    except ValueError as error:
-        raise LessonError(f"{name}: order must be a number.") from error
+    for number_key in ("order", "part"):
+        if number_key not in front:
+            continue
+        try:
+            front[number_key] = int(front[number_key])
+        except ValueError as error:
+            raise LessonError(f"{name}: {number_key} must be a number.") from error
+    if "part_title" in front and "part" not in front:
+        raise LessonError(f"{name}: part_title needs a part number.")
     for key_name in ("examples", "introduced_by"):
         for key in front.get(key_name, []):
             if not KEY_PATTERN.match(key):
@@ -325,6 +334,35 @@ def parse_pairs(paragraph, where, used_keys):
     return {"type": "pairs", "items": items}
 
 
+def parse_letter(text, where, used_keys):
+    """Reads `letter: [[ب]] | clip id`: the one letter a page is about, drawn large, and its sound."""
+    parts = [part.strip() for part in text[len(LETTER_PREFIX) :].split("|")]
+    if len(parts) != 2:
+        raise LessonError(f"{where}: a letter line looks like 'letter: [[ب]] | qaida-01/002', not {text!r}.")
+    letter = parse_single_fragment(parts[0], where, used_keys).strip("[]")
+    return {"type": "letter", "letter": letter, "clip": parse_clip(parts[1], where)}
+
+
+def parse_compare_line(line, where, used_keys):
+    """Reads `- [[ب]] | bā | One dot below | clip id`: a letter, its name, what to look for and its sound."""
+    parts = split_bar_line(line, where)
+    if len(parts) != 4:
+        raise LessonError(f"{where}: a compare line looks like '- [[ب]] | bā | One dot below | qaida-01/002', not {line!r}.")
+    return {
+        "letter": parse_single_fragment(parts[0], where, used_keys).strip("[]"),
+        "name": check_caption(parts[1], where),
+        "detail": check_caption(parts[2], where),
+        "clip": parse_clip(parts[3], where),
+    }
+
+
+def parse_compare(paragraph, where, used_keys):
+    items = [parse_compare_line(line, where, used_keys) for line in paragraph[1:]]
+    if len(items) < 2:
+        raise LessonError(f"{where}: a compare block needs at least two letters.")
+    return {"type": "compare", "items": items}
+
+
 def parse_blocks(lines, where, used_keys):
     """Turns the lines of a screen into blocks: paragraph, bullets, table, ayah, letters, words, tip or mouth."""
     blocks = []
@@ -345,6 +383,10 @@ def parse_blocks(lines, where, used_keys):
             blocks.append(parse_groups(paragraph, where, used_keys))
         elif first.startswith(PAIRS_PREFIX):
             blocks.append(parse_pairs(paragraph, where, used_keys))
+        elif first.startswith(LETTER_PREFIX):
+            blocks.append(parse_letter(text, where, used_keys))
+        elif first.startswith(COMPARE_PREFIX):
+            blocks.append(parse_compare(paragraph, where, used_keys))
         elif first.startswith("|"):
             blocks.append(parse_table(paragraph, where, used_keys))
         elif first.startswith("- "):
@@ -832,10 +874,11 @@ def clips_of_screen(screen):
     clips += [
         item["clip"]
         for block in screen.get("blocks", [])
-        if block["type"] == "pairs"
+        if block["type"] in ("pairs", "compare")
         for item in block["items"]
         if item["clip"]
     ]
+    clips += [block["clip"] for block in screen.get("blocks", []) if block["type"] == "letter"]
     clips += [question["clip"] for question in screen.get("questions", []) if question["type"] == "listen"]
     clip = screen.get("check", {}).get("clip") or screen.get("read_aloud", {}).get("clip")
     return clips + ([clip] if clip else [])
@@ -884,6 +927,11 @@ def build(lesson_directory, quran_database, clips_folder=None):
                 raise LessonError(f"{lesson_id}: introduced_by differs between {language} and English.")
             if translation["front"]["examples"] != source["front"]["examples"]:
                 raise LessonError(f"{lesson_id}: examples differ between {language} and English.")
+            for key in ("part", "order"):
+                if translation["front"].get(key) != source["front"].get(key):
+                    raise LessonError(f"{lesson_id}: {key} differs between {language} and English.")
+            if ("part_title" in translation["front"]) != ("part_title" in source["front"]):
+                raise LessonError(f"{lesson_id}: only one of {language} and English has a part_title.")
         link = reference_link(source["front"]["reference"])
         if link:
             references[link["url"]] = link
@@ -891,6 +939,7 @@ def build(lesson_directory, quran_database, clips_folder=None):
             {
                 "id": lesson_id,
                 "course": source["course"],
+                "part": source["front"].get("part"),
                 "order": source["front"]["order"],
                 "introducedBy": source["front"].get("introduced_by", []),
                 "examples": source["front"]["examples"],
@@ -898,12 +947,16 @@ def build(lesson_directory, quran_database, clips_folder=None):
                 "licence": source["front"]["licence"],
                 "reviewed": bool(source["front"].get("reviewed_by")),
                 "languages": {
-                    language: {"title": version["front"]["title"], "screens": version["screens"]}
+                    language: {
+                        "title": version["front"]["title"],
+                        "partTitle": version["front"].get("part_title"),
+                        "screens": version["screens"],
+                    }
                     for language, version in sorted(versions.items())
                 },
             }
         )
-    lessons.sort(key=lambda lesson: (COURSES.index(lesson["course"]), lesson["order"]))
+    lessons.sort(key=lambda lesson: (COURSES.index(lesson["course"]), lesson["part"] or 0, lesson["order"]))
     return {
         "formatVersion": FORMAT_VERSION,
         "lessons": lessons,

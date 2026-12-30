@@ -1,7 +1,8 @@
 ---
 id: letters-06-vowels-letter-by-letter
 title: Short vowels letter by letter
-order: 6
+part: 6
+order: 1
 appears_after: "After the three short vowels; Averroes Qaida book pages 17 to 21"
 reference: "Follows Averroes Qaida (book pages 17 to 21) and Wikibooks, Arabic/The Alphabet, https://en.wikibooks.org/wiki/Arabic/The_Alphabet"
 licence: CC BY-SA 4.0 (source). Lesson text is project text.

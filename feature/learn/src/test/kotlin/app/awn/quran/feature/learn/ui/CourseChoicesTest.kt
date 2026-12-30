@@ -16,9 +16,8 @@ import org.robolectric.annotation.Config
 /**
  * The user (2026-10-22): "In learning, one cannot change his learning style even if he wanted; so
  * if someone pressed he does not know the arabic letters, he can't go back; this option is
- * available to change style in hifz." The first-open choices (Arabic letters, time each day) can
- * now be changed from the hub: the same screen opens with the current choices ticked, and Back
- * returns to the hub.
+ * available to change style in hifz." The first question can be answered again: the same screen
+ * opens with the current answer ticked, and Back returns to the page it was opened from.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -26,45 +25,50 @@ class CourseChoicesTest {
 
     @get:Rule val composeRule = createComposeRule()
 
-    private var saved: FirstChoices? = null
+    private var savedIncludeLetters: Boolean? = null
 
-    private fun showChoices(current: FirstChoices) {
+    private fun showChoices(includeLetters: Boolean) {
         composeRule.setContent {
-            AwnTheme { FirstOpenScreen(initial = current, onContinue = { saved = it }) }
+            AwnTheme {
+                FirstOpenScreen(
+                    includeLetters = includeLetters,
+                    onContinue = { savedIncludeLetters = it },
+                )
+            }
         }
         composeRule.waitForIdle()
     }
 
     @Test
     fun theScreenOpensWithTheCurrentChoicesTicked() {
-        showChoices(FirstChoices(includeLetters = true, newWordsPerDay = 15))
+        showChoices(includeLetters = true)
 
         composeRule.onNodeWithText("Not yet").assertIsSelected()
-        composeRule.onNodeWithText("I can read them").assertIsNotSelected()
+        composeRule.onNodeWithText("Yes").assertIsNotSelected()
     }
 
     @Test
     fun someoneWhoChoseLetterLessonsCanSwitchToWords() {
-        showChoices(FirstChoices(includeLetters = true, newWordsPerDay = 15))
+        showChoices(includeLetters = true)
 
-        composeRule.onNodeWithText("I can read them").performClick()
-        composeRule.onNodeWithText("Continue").performClick()
+        composeRule.onNodeWithText("Yes").performClick()
+        composeRule.onNodeWithText("Start").performClick()
 
-        assertEquals(FirstChoices(includeLetters = false, newWordsPerDay = 15), saved)
+        assertEquals(false, savedIncludeLetters)
     }
 
     @Test
     fun someoneWhoChoseWordsCanSwitchToLetterLessons() {
-        showChoices(FirstChoices(includeLetters = false, newWordsPerDay = 10))
+        showChoices(includeLetters = false)
 
         composeRule.onNodeWithText("Not yet").performClick()
-        composeRule.onNodeWithText("Continue").performClick()
+        composeRule.onNodeWithText("Start").performClick()
 
-        assertEquals(FirstChoices(includeLetters = true, newWordsPerDay = 10), saved)
+        assertEquals(true, savedIncludeLetters)
     }
 
     @Test
-    fun backFromTheChoicesReturnsToTheHub() {
-        assertEquals(LearnRoute.Hub, learnBackFrom(LearnRoute.CourseChoices))
+    fun backFromTheChoicesReturnsToTheMorePage() {
+        assertEquals(LearnRoute.More, learnBackFrom(LearnRoute.CourseChoices))
     }
 }
