@@ -2,6 +2,7 @@ package app.awn.quran.player
 
 import app.awn.quran.core.data.AyahRef
 import app.awn.quran.core.data.WordTiming
+import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -92,7 +93,14 @@ class PlaybackController(
             }
         val schedule = PlaySchedule(ayahs, cumulative = mutableOptions.value.cumulative)
         beginSession(Session(reciterId, schedule, words = null))
-        startCurrentTurn()
+        val startedGeneration = generation
+        try {
+            resolver.prepare(reciterId)
+        } catch (error: IOException) {
+            if (startedGeneration == generation) fail("Playback failed: ${error.message}")
+            return
+        }
+        if (startedGeneration == generation) startCurrentTurn()
     }
 
     suspend fun playWord(reciterId: String, ayah: AyahRef, position: Int) =
@@ -114,7 +122,7 @@ class PlaybackController(
             PlaybackState.Paused(
                 active.reciterId,
                 currentAyah(active),
-                engine.positionMs(),
+                ayahPositionMs(),
                 currentFile?.turn?.step,
             )
     }
@@ -187,7 +195,7 @@ class PlaybackController(
     /** Restarts the ayah when it has played past [RESTART_AFTER_MS], else plays the one before. */
     fun previous() {
         val active = rangeSession() ?: return
-        val playedMs = engine.positionMs()
+        val playedMs = ayahPositionMs()
         restartSession {
             active.position =
                 if (playedMs <= RESTART_AFTER_MS) {
@@ -226,7 +234,7 @@ class PlaybackController(
                 PlaybackState.Paused(
                     active.reciterId,
                     currentAyah(active),
-                    engine.positionMs(),
+                    ayahPositionMs(),
                     currentFile?.turn?.step,
                 )
         } else if (playWhenReady && current is PlaybackState.Paused) {
@@ -322,7 +330,7 @@ class PlaybackController(
         audio: ResolvedAudio,
         timeline: WordTimeline,
     ): PlayWindow? {
-        val words = active.words ?: return PlayWindow(0L, null)
+        val words = active.words ?: return PlayWindow(audio.windowStartMs, audio.windowEndMs)
         val first = timeline.timingOf(words.first)
         val last = timeline.timingOf(words.last)
         return if (first == null || last == null) {
@@ -408,8 +416,8 @@ class PlaybackController(
         if (factor == 0.0 || finished.kind != TurnKind.Ayah) return 0L
         if (active.words != null || wholeSurah()) return 0L
         val file = currentFile ?: return 0L
-        val fileMs = file.audio.durationMs ?: engine.durationMs() ?: engine.positionMs()
-        val playedMs = fileMs / mutableOptions.value.speed
+        val measuredFileMs = engine.durationMs() ?: engine.positionMs()
+        val playedMs = file.audio.playedLengthMs(measuredFileMs) / mutableOptions.value.speed
         return (playedMs * factor).toLong()
     }
 
@@ -489,19 +497,27 @@ class PlaybackController(
         return resolveTurn(active, followingTurn)?.source
     }
 
+    /** How far into the ayah playback is; an ayah inside a surah file starts later than 0 there. */
+    private fun ayahPositionMs(): Long {
+        val ayahStartMs = currentFile?.audio?.windowStartMs ?: 0L
+        return (engine.positionMs() - ayahStartMs).coerceAtLeast(0L)
+    }
+
     private fun publishPlaying() {
         val active = session ?: return
         val file = currentFile ?: return
-        val positionMs = engine.positionMs()
+        val filePositionMs = engine.positionMs()
+        val fileEndMs = file.audio.durationMs ?: engine.durationMs()
         val waiting = silenceEndsAtMs != null
         val lightsWord = file.turn.kind == TurnKind.Ayah && !waiting
         mutableState.value =
             PlaybackState.Playing(
                 reciterId = active.reciterId,
                 ayah = currentAyah(active),
-                wordPosition = if (lightsWord) file.timeline.wordPositionAt(positionMs) else null,
-                positionMs = positionMs,
-                durationMs = file.audio.durationMs ?: engine.durationMs(),
+                wordPosition =
+                    if (lightsWord) file.timeline.wordPositionAt(filePositionMs) else null,
+                positionMs = ayahPositionMs(),
+                durationMs = fileEndMs?.minus(file.audio.windowStartMs),
                 step = file.turn.step,
             )
     }

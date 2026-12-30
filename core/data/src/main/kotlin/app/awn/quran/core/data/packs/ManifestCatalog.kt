@@ -47,10 +47,11 @@ data class PackRecord(
 data class ReciterRecord(
     val id: String,
     val name: String,
-    val surahUrlPattern: String,
+    val surahUrlPattern: String?,
     val ayahUrlPattern: String?,
     val wordByWord: Boolean,
     val timingPack: PackRecord?,
+    val basmalahInAyahOne: Boolean,
 )
 
 /**
@@ -123,10 +124,11 @@ class ManifestCatalog(
         return ReciterRecord(
             id = json.getString("id"),
             name = json.getString("name"),
-            surahUrlPattern = json.getString("surah_url_pattern"),
+            surahUrlPattern = json.stringOrNull("surah_url_pattern"),
             ayahUrlPattern = json.stringOrNull("ayah_url_pattern"),
             wordByWord = json.getBoolean("word_by_word"),
             timingPack = timingPack,
+            basmalahInAyahOne = json.optBoolean("basmalah_in_ayah_one"),
         )
     }
 

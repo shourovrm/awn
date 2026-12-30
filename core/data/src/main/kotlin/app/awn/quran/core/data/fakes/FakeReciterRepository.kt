@@ -11,8 +11,13 @@ class FakeReciterRepository(
     val audio: MutableMap<Pair<String, AyahRef>, AyahAudio> = mutableMapOf(),
 ) : ReciterRepository {
 
+    /** What [installAyahTimes] does; a test can make it fail or add the audio it stands for. */
+    var onInstallAyahTimes: (reciterId: String) -> Unit = {}
+
     override suspend fun reciters(): List<Reciter> = reciterList.toList()
 
     override suspend fun ayahAudio(reciterId: String, ayah: AyahRef): AyahAudio? =
         audio[reciterId to ayah]
+
+    override suspend fun installAyahTimes(reciterId: String) = onInstallAyahTimes(reciterId)
 }

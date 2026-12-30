@@ -72,9 +72,15 @@ class CoreData(
             "scripts.json has no '$QURAN_TEXT_PACK_ID' entry."
         }
 
-    val reciters: ReciterRepository = PackReciterRepository(catalog, storage, databases)
-
     val packs: PackRepository = FilePackRepository(catalog, storage, databases)
+
+    val reciters: ReciterRepository =
+        PackReciterRepository(
+            catalog,
+            storage,
+            databases,
+            installPack = { entry -> packs.install(entry, onProgress = {}) },
+        )
 
     /** Searches the Arabic text and the installed translations; reads them on the first query. */
     val search: SearchRepository =

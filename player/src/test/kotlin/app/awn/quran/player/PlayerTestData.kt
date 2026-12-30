@@ -64,3 +64,58 @@ fun fakeReciters(): FakeReciterRepository {
         )
     return repository
 }
+
+/** A reciter with one mp3 per surah whose timing pack places each ayah inside it. */
+val windowedReciter =
+    Reciter(
+        id = "windowed",
+        name = "Windowed",
+        surahUrlPattern = "https://download.quranicaudio.com/quran/windowed/{SSS}.mp3",
+        ayahUrlPattern = null,
+        wordByWord = true,
+        timingPack = "windowed",
+        basmalahInAyahOne = true,
+    )
+
+const val WINDOWED_SURAH_ONE_URL = "https://download.quranicaudio.com/quran/windowed/001.mp3"
+
+/**
+ * Ayah [number] of a surah of [lastAyah] ayahs in the surah file of [windowedReciter]: it starts at
+ * `number * 4000` ms and ends 4000 ms later (null for the last ayah), its bytes are `number *
+ * 32000` to `(number + 1) * 32000`, and its clip starts 100 ms before the ayah. Two words lie in
+ * the first second of the ayah.
+ */
+fun windowedAyahAudio(ayah: AyahRef, lastAyah: Int): AyahAudio {
+    val number = ayah.ayah
+    val startMs = number * 4_000
+    val isLast = number == lastAyah
+    val surahUrl = AudioUrls.surahUrl(checkNotNull(windowedReciter.surahUrlPattern), ayah.surah)
+    return AyahAudio(
+        ayah = ayah,
+        url = surahUrl,
+        durationMs = if (isLast) null else startMs + 4_000,
+        words =
+            listOf(
+                WordTiming(1, startMs + 100, startMs + 500),
+                WordTiming(2, startMs + 600, startMs + 1_000),
+            ),
+        startMs = startMs,
+        isInWholeSurahFile = true,
+        startByte = number * 32_000L,
+        endByte = if (isLast) null else (number + 1) * 32_000L,
+        startByteMs = startMs - 100,
+    )
+}
+
+/** [fakeReciters] plus [windowedReciter] with audio for every ayah of the two fixture surahs. */
+fun fakeWindowedReciters(): FakeReciterRepository {
+    val repository = fakeReciters()
+    repository.reciterList += windowedReciter
+    for ((surah, lastAyah) in listOf(1 to 3, 2 to 4)) {
+        for (number in 1..lastAyah) {
+            val ayah = AyahRef(surah, number)
+            repository.audio[windowedReciter.id to ayah] = windowedAyahAudio(ayah, lastAyah)
+        }
+    }
+    return repository
+}

@@ -180,8 +180,8 @@ class DownloadingAudioPlayer(
         val startsASurah = ayahs.any {
             it.ayah == 1 && it.surah != 1 && it.surah != SURAH_WITHOUT_BASMALAH
         }
-        if (!startsASurah || basmalah in ayahs || !downloads.hasAyahFiles(reciterId)) return ayahs
-        return listOf(basmalah) + ayahs
+        if (!startsASurah || basmalah in ayahs) return ayahs
+        return if (downloads.hasSeparateBasmalah(reciterId)) listOf(basmalah) + ayahs else ayahs
     }
 
     companion object {

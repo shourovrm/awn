@@ -8,13 +8,15 @@ import app.awn.quran.core.data.WordTiming
 
 /**
  * One audio file to play. [localKey] names the downloaded copy (see [LocalAudioStore]); when that
- * copy exists the engine reads it instead of [url].
+ * copy exists the engine reads it instead of [url]. [byteRange] is the part of the file at [url] to
+ * play, or null for all of it; the downloaded copy holds that part only.
  */
 data class AudioSource(
     val url: String,
     val localKey: String,
     val title: String,
     val artist: String,
+    val byteRange: ByteRange? = null,
 )
 
 /**
@@ -63,23 +65,37 @@ interface PlaybackEngine {
     }
 }
 
-/** An ayah's file, its length if known and its word timings (empty if none). */
+/**
+ * An ayah's file, its length if known and its word timings (empty if none). All times are in
+ * milliseconds from the start of what the engine plays, which for an ayah in a surah file is the
+ * start of its [AudioSource.byteRange].
+ */
 data class ResolvedAudio(
     val source: AudioSource,
+    /** The file's length, or where the ayah ends in it when the file holds more than the ayah. */
     val durationMs: Long?,
     val words: List<WordTiming>,
     /** True when [source] is the file of the whole surah, not of one ayah. */
     val coversWholeSurah: Boolean,
+    /** Where the ayah begins in the file; 0 for a file that holds just the ayah. */
+    val windowStartMs: Long = 0L,
+    /** Where the ayah ends in the file; null when it plays to the end of the file. */
+    val windowEndMs: Long? = null,
 )
 
 fun interface AudioResolver {
+
+    /**
+     * Fetches what [resolve] needs to find the reciter's ayahs; throws `IOException` if it fails.
+     */
+    suspend fun prepare(reciterId: String) = Unit
 
     /** Returns the audio to play for [ayah], or null when the reciter or the file is unknown. */
     suspend fun resolve(reciterId: String, ayah: AyahRef): ResolvedAudio?
 
     /**
      * Returns the reciter's Basmalah to play before [before], the first ayah of a surah, or null
-     * when the reciter has none to play on its own (a surah file already starts with it).
+     * when the reciter has none to play on its own because the audio of the ayah holds it.
      */
     suspend fun resolveBasmalah(reciterId: String, before: AyahRef): ResolvedAudio? = null
 }
@@ -87,7 +103,8 @@ fun interface AudioResolver {
 /**
  * Chooses the file for an ayah. The URL in the timing pack comes first because the word timings
  * were made against that exact file. Without it, the reciter's own ayah pattern is used, and for a
- * reciter with no ayah files the surah file.
+ * reciter with neither ayah files nor a timing pack the surah file. A reciter whose timing pack is
+ * needed but missing has no audio here: the surah file would play from its start, not the ayah.
  */
 class ReciterAudioResolver(
     private val reciters: ReciterRepository,
@@ -97,13 +114,18 @@ class ReciterAudioResolver(
 
     private var chapterNames: Map<Int, String>? = null
 
+    override suspend fun prepare(reciterId: String) = reciters.installAyahTimes(reciterId)
+
     override suspend fun resolve(reciterId: String, ayah: AyahRef): ResolvedAudio? {
         val reciter = reciters.reciters().firstOrNull { it.id == reciterId } ?: return null
         val timedAudio = reciters.ayahAudio(reciterId, ayah)
         val ayahUrlPattern = reciter.ayahUrlPattern
+        val surahUrlPattern = reciter.surahUrlPattern
         val ayahKey = store.ayahKey(reciterId, ayah)
         val title = titleOf(ayah)
         return when {
+            timedAudio != null && timedAudio.isInWholeSurahFile ->
+                clipOfSurahFile(timedAudio, source(reciter, timedAudio.url, ayahKey, title))
             timedAudio != null ->
                 ResolvedAudio(
                     source = source(reciter, timedAudio.url, ayahKey, title),
@@ -119,12 +141,12 @@ class ReciterAudioResolver(
                     words = emptyList(),
                     coversWholeSurah = false,
                 )
-            else ->
+            surahUrlPattern != null && reciter.timingPack == null ->
                 ResolvedAudio(
                     source =
                         source(
                             reciter,
-                            AudioUrls.surahUrl(reciter.surahUrlPattern, ayah.surah),
+                            AudioUrls.surahUrl(surahUrlPattern, ayah.surah),
                             store.surahKey(reciterId, ayah.surah),
                             title,
                         ),
@@ -132,11 +154,14 @@ class ReciterAudioResolver(
                     words = emptyList(),
                     coversWholeSurah = true,
                 )
+            else -> null
         }
     }
 
-    @Suppress("ReturnCount") // Guard clauses: no reciter audio, or a surah file.
+    @Suppress("ReturnCount") // Guard clauses: the Basmalah is in ayah 1, or no audio of its own.
     override suspend fun resolveBasmalah(reciterId: String, before: AyahRef): ResolvedAudio? {
+        val reciter = reciters.reciters().firstOrNull { it.id == reciterId }
+        if (reciter == null || reciter.basmalahInAyahOne) return null
         val fatihahOpening = AyahRef(1, 1)
         val opening = resolve(reciterId, fatihahOpening) ?: return null
         if (opening.coversWholeSurah) return null

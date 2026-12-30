@@ -268,3 +268,6 @@
 2026-12-30 | Listen mode is a layer over the reader with a plain background, not a tab | user approved the mocks (player.md)
 2026-12-30 | Translator refuses a lesson question whose Bangla answers read the same | he and she are one word in Bangla (learn.md)
 2026-12-30 | Course list is Read Arabic, Tajweed, Quran words, Grammar for everyone | user: the right sequence to learn (learn.md)
+2026-12-30 | 49 reciters: 43 with a file per ayah, 6 with whole-surah files and ayah times | user: add all; licences accepted (packs.md)
+2026-12-30 | A whole-surah reciter's timing pack is fetched before its first ayah plays | without it the surah played from its start (player.md)
+2026-12-30 | Ayah 1 of a whole-surah reciter holds the reciter's own Basmalah; the app adds none | the timing sources disagree on its start (packs.md)

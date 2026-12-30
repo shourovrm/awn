@@ -57,24 +57,30 @@ class ExoPlaybackEngine(
         player.addListener(PlayerEvents())
     }
 
-    /**
-     * True from the moment the player moved on to the prepared file by itself until the controller
-     * asks for that file: [start] then keeps it playing instead of loading it a second time.
-     */
+    /** True from the moment the player moved on to the prepared file by itself until [start]. */
     private var movedOnToPreparedFile = false
 
+    /**
+     * True once the end of what [start] began was reported. An ayah that stops a moment before the
+     * end of its file could otherwise end twice: at its stop and at the end of the file.
+     */
+    private var endIsReported = false
+
     override fun start(source: AudioSource, startMs: Long, stopAtMs: Long?) {
-        if (continuesPreparedFile(source, startMs, stopAtMs)) {
-            movedOnToPreparedFile = false
-            // Files already played stay in the list only until the controller has caught up.
-            if (player.currentMediaItemIndex > 0)
-                player.removeMediaItems(0, player.currentMediaItemIndex)
-            player.playWhenReady = true
-            return
+        endIsReported = false
+        val playingIndex = player.currentMediaItemIndex
+        val preparedIndex = if (movedOnToPreparedFile) playingIndex else playingIndex + 1
+        if (!holdsFile(preparedIndex, source)) {
+            player.setMediaItem(mediaItemFor(source), startMs)
+            player.prepare()
+        } else if (!movedOnToPreparedFile || startMs != 0L) {
+            player.seekTo(preparedIndex, startMs)
         }
         movedOnToPreparedFile = false
-        player.setMediaItem(mediaItemFor(source), startMs)
-        player.prepare()
+        // Files already played stay in the list only until the controller has caught up.
+        if (player.currentMediaItemIndex > 0) {
+            player.removeMediaItems(0, player.currentMediaItemIndex)
+        }
         player.playWhenReady = true
         if (stopAtMs != null) scheduleStop(stopAtMs)
     }
@@ -89,22 +95,23 @@ class ExoPlaybackEngine(
         if (source != null && player.mediaItemCount > 0) player.addMediaItem(mediaItemFor(source))
     }
 
-    @Suppress("ReturnCount") // Guard clauses, one per reason the file cannot be continued.
-    private fun continuesPreparedFile(
-        source: AudioSource,
-        startMs: Long,
-        stopAtMs: Long?,
-    ): Boolean {
-        if (!movedOnToPreparedFile || startMs != 0L || stopAtMs != null) return false
-        val playing = player.currentMediaItem ?: return false
-        return playing.mediaId == source.localKey &&
-            playing.localConfiguration?.uri?.toString() == source.url
+    private fun holdsFile(index: Int, source: AudioSource): Boolean {
+        if (index >= player.mediaItemCount) return false
+        val item = player.getMediaItemAt(index)
+        return item.mediaId == source.localKey &&
+            item.localConfiguration?.uri?.toString() == mediaUriOf(source)
+    }
+
+    private fun reportEnd() {
+        if (endIsReported) return
+        endIsReported = true
+        listener?.onEnded()
     }
 
     private fun mediaItemFor(source: AudioSource): MediaItem =
         MediaItem.Builder()
             .setMediaId(source.localKey)
-            .setUri(source.url)
+            .setUri(mediaUriOf(source))
             .setCustomCacheKey(source.localKey)
             .setMediaMetadata(
                 MediaMetadata.Builder().setTitle(source.title).setArtist(source.artist).build(),
@@ -138,7 +145,7 @@ class ExoPlaybackEngine(
         player
             .createMessage { _, _ ->
                 player.pause()
-                listener?.onEnded()
+                reportEnd()
             }
             .setLooper(Looper.getMainLooper())
             .setPosition(stopAtMs)
@@ -149,7 +156,7 @@ class ExoPlaybackEngine(
     private inner class PlayerEvents : Player.Listener {
 
         override fun onPlaybackStateChanged(playbackState: Int) {
-            if (playbackState == Player.STATE_ENDED) listener?.onEnded()
+            if (playbackState == Player.STATE_ENDED) reportEnd()
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -159,7 +166,7 @@ class ExoPlaybackEngine(
                     reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT
             if (!movedOnByItself) return
             movedOnToPreparedFile = true
-            listener?.onEnded()
+            reportEnd()
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {

@@ -46,8 +46,11 @@ interface AudioDownloads {
         onProgress: (DownloadProgress) -> Unit = {},
     )
 
-    /** True when [reciterId] has one file per ayah; false when it has only whole-surah files. */
-    suspend fun hasAyahFiles(reciterId: String): Boolean = true
+    /**
+     * True when the Basmalah before a surah is played from a file of its own, that of ayah 1:1.
+     * False when the reciter's audio of ayah 1 already starts with it.
+     */
+    suspend fun hasSeparateBasmalah(reciterId: String): Boolean = true
 
     /** Returns the bytes of downloaded audio held for [reciterId]. */
     suspend fun bytesUsed(reciterId: String): Long

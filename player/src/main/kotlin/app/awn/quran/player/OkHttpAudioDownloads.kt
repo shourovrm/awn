@@ -62,7 +62,8 @@ class OkHttpAudioDownloads(
 
     private data class SurahKey(val reciterId: String, val surah: Int)
 
-    private class Target(val url: String, val file: File)
+    /** [byteRange] is set when only that part of the file at [url] is stored, as [file]. */
+    private class Target(val url: String, val file: File, val byteRange: ByteRange? = null)
 
     /** What is on disk for one surah of one reciter, plus bytes written during this run. */
     private class Progress(val totalFiles: Int, var filesPresent: Int, var bytes: Long) {
@@ -230,10 +231,11 @@ class OkHttpAudioDownloads(
             val distinctAyahs = ayahs.distinct()
             if (distinctAyahs.isEmpty()) return@withContext 0L
             try {
-                if (usesAyahFiles(reciterId)) {
-                    estimateAyahFiles(reciterId, distinctAyahs)
-                } else {
-                    estimateSurahFiles(reciterId, distinctAyahs)
+                resolver.prepare(reciterId)
+                when {
+                    usesClips(reciterId) -> estimateClips(reciterId, distinctAyahs)
+                    usesAyahFiles(reciterId) -> estimateAyahFiles(reciterId, distinctAyahs)
+                    else -> estimateSurahFiles(reciterId, distinctAyahs)
                 }
             } catch (@Suppress("SwallowedException") offline: IOException) {
                 null
@@ -267,8 +269,9 @@ class OkHttpAudioDownloads(
         for (key in keys) publish(key, scanDisk(key))
     }
 
-    private suspend fun targetsFor(reciterId: String, ayahs: List<AyahRef>): List<Target> =
-        ayahs
+    private suspend fun targetsFor(reciterId: String, ayahs: List<AyahRef>): List<Target> {
+        resolver.prepare(reciterId)
+        return ayahs
             .map { ayah ->
                 val audio =
                     resolver.resolve(reciterId, ayah)
@@ -277,9 +280,10 @@ class OkHttpAudioDownloads(
                     checkNotNull(store.fileForKey(audio.source.localKey)) {
                         "Bad file key ${audio.source.localKey}"
                     }
-                Target(audio.source.url, file)
+                Target(audio.source.url, file, audio.source.byteRange)
             }
             .distinctBy { it.file.path }
+    }
 
     private suspend fun download(
         reciterId: String,
@@ -396,13 +400,13 @@ class OkHttpAudioDownloads(
 
     private suspend fun fetchWithFallback(target: Target, fileProgress: FileProgress) {
         try {
-            fetch(target.url, target.file, fileProgress)
+            fetch(target.url, target.file, fileProgress, target.byteRange)
         } catch (primaryFailure: IOException) {
             val fallbackUrl =
                 if (isServerProblem(primaryFailure)) AudioUrls.fallbackUrl(target.url) else null
             if (fallbackUrl == null) throw primaryFailure
             try {
-                fetch(fallbackUrl, target.file, fileProgress)
+                fetch(fallbackUrl, target.file, fileProgress, target.byteRange)
             } catch (fallbackFailure: IOException) {
                 fallbackFailure.addSuppressed(primaryFailure)
                 throw fallbackFailure
@@ -422,25 +426,34 @@ class OkHttpAudioDownloads(
     }
 
     /**
-     * Downloads [url] into [target]. A matching `.part` file is continued; a server that ignores
-     * the range request, or answers for a different start, makes it start over once.
+     * Downloads [url] into [target], or only [byteRange] of it when that is set. A matching `.part`
+     * file is continued; a server that ignores the range request, or answers for a different start,
+     * makes it start over once.
      */
     private suspend fun fetch(
         url: String,
         target: File,
         fileProgress: FileProgress,
+        byteRange: ByteRange? = null,
         mayRestart: Boolean = true,
     ) {
         target.parentFile?.mkdirs()
         val partFile = File(target.path + ".part")
         val resumeFrom = if (partFile.isFile) partFile.length() else 0L
+        if (byteRange?.length == resumeFrom) {
+            // An earlier try stored the whole clip and stopped before the rename; asking for the
+            // rest would be a range that starts after its end.
+            fileProgress.started(resumeFrom, resumeFrom)
+            promote(partFile, target)
+            return
+        }
 
         val request = Request.Builder().url(url).header("Accept-Encoding", "identity")
-        if (resumeFrom > 0L) request.header("Range", "bytes=$resumeFrom-")
+        rangeHeaderFor(byteRange, resumeFrom)?.let { request.header("Range", it) }
 
         val restartReason =
             client.newCall(request.build()).execute().use { response ->
-                when (val plan = planFor(response, url, resumeFrom)) {
+                when (val plan = planFor(response, url, resumeFrom, byteRange)) {
                     Plan.AlreadyComplete -> {
                         val expectedTotal = headLength(url)
                         fileProgress.started(expectedTotal, resumeFrom)
@@ -463,24 +476,45 @@ class OkHttpAudioDownloads(
         if (restartReason == null) return
         partFile.delete()
         if (!mayRestart) throw IOException("Cannot resume $url: $restartReason")
-        fetch(url, target, fileProgress, mayRestart = false)
+        fetch(url, target, fileProgress, byteRange, mayRestart = false)
     }
 
     @Suppress("ReturnCount") // One early answer per kind of response.
-    private fun planFor(response: Response, url: String, resumeFrom: Long): Plan {
+    private fun planFor(
+        response: Response,
+        url: String,
+        resumeFrom: Long,
+        byteRange: ByteRange?,
+    ): Plan {
         val range = parseContentRange(response.header("Content-Range"))
+        // Where in the whole file the bytes we hold end, which is where the response must begin.
+        val responseStart = (byteRange?.firstByte ?: 0L) + resumeFrom
         if (response.code == HTTP_RANGE_NOT_SATISFIABLE) {
-            val partIsWhole = resumeFrom > 0L && range.total == resumeFrom
+            val partIsWhole = resumeFrom > 0L && range.total == responseStart
             return if (partIsWhole) Plan.AlreadyComplete else Plan.Restart("range rejected")
         }
         // A missing file will not appear on a retry, so the worker must not keep trying for it.
         if (response.code == HTTP_NOT_FOUND) throw FileNotFoundException("No audio file at $url")
         if (!response.isSuccessful) throw IOException("HTTP ${response.code} for $url")
+        if (byteRange != null) requirePartialContent(response, url)
 
         val contentLength = response.body.contentLength().takeIf { it >= 0L }
         if (response.code != HTTP_PARTIAL_CONTENT) return Plan.Copy(false, contentLength)
-        if (range.start != resumeFrom) return Plan.Restart("range starts at ${range.start}")
-        return Plan.Copy(true, range.total ?: contentLength?.plus(resumeFrom))
+        if (range.start != responseStart) return Plan.Restart("range starts at ${range.start}")
+        // The total in Content-Range is the whole surah file's, not the clip's.
+        val expectedTotal =
+            if (byteRange != null) contentLength?.plus(resumeFrom)
+            else range.total ?: contentLength?.plus(resumeFrom)
+        return Plan.Copy(true, expectedTotal)
+    }
+
+    /** A 200 would send the whole surah file into a file that must hold one ayah. */
+    private fun requirePartialContent(response: Response, url: String) {
+        if (response.code == HTTP_PARTIAL_CONTENT) return
+        throw IOException(
+            "Expected 206 Partial Content for ${response.request.header("Range")} of $url " +
+                "but got HTTP ${response.code}",
+        )
     }
 
     private suspend fun copyBody(
@@ -547,12 +581,21 @@ class OkHttpAudioDownloads(
 
     // region Names and sizes
 
-    /** True when [reciterId] has one file per ayah, false when it has one file per surah. */
-    override suspend fun hasAyahFiles(reciterId: String): Boolean = usesAyahFiles(reciterId)
+    override suspend fun hasSeparateBasmalah(reciterId: String): Boolean {
+        val reciter = reciters.reciters().firstOrNull { it.id == reciterId } ?: return false
+        return reciter.ayahUrlPattern != null && !reciter.basmalahInAyahOne
+    }
 
+    /** True when one stored file holds one ayah: its own audio file, or a clip of a surah file. */
     private suspend fun usesAyahFiles(reciterId: String): Boolean {
         val reciter = reciters.reciters().firstOrNull { it.id == reciterId } ?: return true
-        return reciter.ayahUrlPattern != null
+        return reciter.ayahUrlPattern != null || usesClips(reciterId)
+    }
+
+    /** True when [reciterId] has only surah files, of which each ayah's own bytes are fetched. */
+    private suspend fun usesClips(reciterId: String): Boolean {
+        val reciter = reciters.reciters().firstOrNull { it.id == reciterId } ?: return false
+        return reciter.ayahUrlPattern == null && reciter.timingPack != null
     }
 
     private fun fileNameFor(ayahFiles: Boolean, ayah: AyahRef): String =
@@ -594,6 +637,27 @@ class OkHttpAudioDownloads(
             resolver.resolve(reciterId, ayah)?.source?.url?.let { headLength(it) }
         }
         return if (lengths.isEmpty()) null else (lengths.average() * count).toLong()
+    }
+
+    /**
+     * The size of the clips of [ayahs]: the bytes between the first and last byte of each, and for
+     * the last ayah of a surah (which has no last byte) the mean of a few surah files' sizes less
+     * where the ayah starts. Ayahs with no byte data are left out.
+     */
+    private suspend fun estimateClips(reciterId: String, ayahs: List<AyahRef>): Long? {
+        val clips = ayahs.mapNotNull { reciters.ayahAudio(reciterId, it) }
+        if (clips.isEmpty()) return null
+        val (closed, openEnded) = clips.partition { it.endByte != null }
+        val closedBytes = closed.sumOf { checkNotNull(it.endByte) - checkNotNull(it.startByte) }
+        return closedBytes + estimateOpenEndedClips(openEnded)
+    }
+
+    /** Measures a few surah files and scales their mean clip size to all of [openEnded]. */
+    private fun estimateOpenEndedClips(openEnded: List<AyahAudio>): Long {
+        val sample = spread(openEnded, ESTIMATE_SURAH_SAMPLE)
+        if (sample.isEmpty()) return 0L
+        val clipSizes = sample.map { headLength(it.url) - checkNotNull(it.startByte) }
+        return (clipSizes.average() * openEnded.size).toLong()
     }
 
     private suspend fun estimateSurahFiles(reciterId: String, ayahs: List<AyahRef>): Long? {
