@@ -4,14 +4,14 @@ title: মাদ্দ ও লীন
 part: 10
 order: 1
 translated_from: en
-source_version: 2026-11-08
+source_version: 2026-12-30
 translation_reviewed_by: ""
 appears_after: "পড়ার অংশ ৯, সুকুন ও কলকলা; আভেরোস কায়দা বইয়ের ৩০ থেকে ৩৩ পৃষ্ঠা"
 reference: "Follows Averroes Qaida (book pages 30 to 33) and Wikibooks, Arabic/The Alphabet, https://en.wikibooks.org/wiki/Arabic/The_Alphabet"
 licence: CC BY-SA 4.0 (source). Lesson text is project text.
 examples: [4:14:8, 5:39:2, 2:30:2, 2:75:6, 20:61:13, 8:1:11, 7:65:2, 83:14:3, 2:182:2, 2:23:16, 4:97:8, 12:94:8, 2:114:15, 2:114:16, 4:128:14, 11:40:12, 2:73:4]
 reviewed_by: ""
-version: 2026-11-08
+version: 2026-12-30
 ---
 
 ## Screen 1: মাদ্দের তিনটি হরফ
@@ -74,7 +74,7 @@ explain: আপনি বা-আ শুনেছেন, যা দুই মা�
 ### Pick
 question: [[قَالَ]] কীভাবে পড়বেন?
 - ক্বালা
-- ক্বালা
+- ক্বূলা
 - ক্বালি
 - কা-লা
 answer: 1

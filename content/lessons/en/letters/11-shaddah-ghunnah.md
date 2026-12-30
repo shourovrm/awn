@@ -8,7 +8,7 @@ reference: "Follows Averroes Qaida (book pages 34 to 36) and Wikibooks, Arabic/T
 licence: CC BY-SA 4.0 (source). Lesson text is project text.
 examples: [2:26:38, 113:2:2, 1:2:3, 8:42:29, 2:121:5, 4:55:7, 13:3:3, 2:285:9, 34:20:2, 6:21:9, 74:19:3, 57:1:1, 2:173:2, 2:30:3, 20:130:19, 3:50:11, 2:212:1, 2:176:4, 12:18:8, 20:56:5, 87:10:1, 19:83:8, 6:125:18, 33:28:12, 86:2:3, 86:2:4, 17:11:3, 20:7:5, 20:7:6, 21:87:3, 21:87:4, 43:39:4, 43:39:5, 77:20:2, 2:25:6, 3:154:20, 2:228:17, 2:187:8, 2:28:7, 78:1:1, 5:11:9, 2:89:17, 53:1:1, 6:115:1, 80:8:1, 80:8:2, 83:16:1, 83:16:2, 78:21:1, 78:21:2]
 reviewed_by: ""
-version: 2026-11-08
+version: 2026-12-30
 ---
 
 ## Screen 1: The shaddah mark
@@ -331,7 +331,7 @@ explain: [[تَبَّتْ]] is read tabbat.
 question: How is [[إِيَّاكَ]] read?
 clip: qaida-13/020
 - iyāka
-- iyyaka
+- iyyāki
 - iyyāka
 answer: 3
 explain: [[إِيَّاكَ]] is read iyyāka.

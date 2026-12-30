@@ -8,7 +8,7 @@ reference: "Follows Averroes Qaida (book pages 27 to 29) and Wikibooks, Arabic/T
 licence: CC BY-SA 4.0 (source). Lesson text is project text.
 examples: [2:28:1, 4:56:5, 5:91:18, 9:109:9, 20:64:7, 2:77:5, 104:3:1, 10:104:11, 9:33:3, 4:166:3, 7:58:3, 90:6:2, 76:6:2, 1:5:2, 7:27:7, 2:232:21, 22:72:6, 24:43:37, 1:7:4, 2:246:1, 2:246:2, 73:10:5, 20:27:1, 2:3:3, 43:59:4, 6:124:17, 6:103:5, 56:75:2]
 reviewed_by: ""
-version: 2026-11-08
+version: 2026-12-30
 ---
 
 ## Screen 1: The sukun mark
@@ -144,7 +144,7 @@ explain: Fatha on lām, then mīm with sukun: lam.
 ### Pick
 question: How is [[يَعْلَمُ]] read?
 - yaʿlamu
-- yaʿalamu
+- yaʿlimu
 - yuʿlimu
 - yaʿlam
 answer: 1

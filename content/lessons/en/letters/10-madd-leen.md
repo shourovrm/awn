@@ -8,7 +8,7 @@ reference: "Follows Averroes Qaida (book pages 30 to 33) and Wikibooks, Arabic/T
 licence: CC BY-SA 4.0 (source). Lesson text is project text.
 examples: [4:14:8, 5:39:2, 2:30:2, 2:75:6, 20:61:13, 8:1:11, 7:65:2, 83:14:3, 2:182:2, 2:23:16, 4:97:8, 12:94:8, 2:114:15, 2:114:16, 4:128:14, 11:40:12, 2:73:4]
 reviewed_by: ""
-version: 2026-11-08
+version: 2026-12-30
 ---
 
 ## Screen 1: Three madd letters
@@ -71,7 +71,7 @@ explain: That was bā, stretched to two counts.
 ### Pick
 question: How is [[قَالَ]] read?
 - qāla
-- qala
+- qūla
 - qāli
 - kāla
 answer: 1
