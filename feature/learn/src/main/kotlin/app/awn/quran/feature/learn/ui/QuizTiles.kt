@@ -96,7 +96,7 @@ internal fun TileLabel(markup: String, color: Color, arabicSize: TextUnit) {
     } else if (isWordKey(markup)) {
         QuranWordText(
             key = LessonMarkup.wordKeys(markup).single(),
-            style = AwnTypography.quran.copy(fontSize = AwnTypography.title.fontSize),
+            style = AwnTypography.quran.copy(fontSize = AwnTypography.quizLetterSize),
             color = color,
         )
     } else {

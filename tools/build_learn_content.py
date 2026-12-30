@@ -899,6 +899,17 @@ def keys_of_screen(screen):
     return sorted(keys)
 
 
+def check_part_titles(lessons):
+    """Every lesson of a part names the part the same way."""
+    titles = {}
+    for lesson in lessons:
+        for language, text in lesson["languages"].items():
+            part = (lesson["course"], lesson["part"], language)
+            expected = titles.setdefault(part, text["partTitle"])
+            if lesson["part"] is not None and text["partTitle"] != expected:
+                raise LessonError(f"{lesson['id']}: the {language} part_title must be '{expected}', as in its part.")
+
+
 def build(lesson_directory, quran_database, clips_folder=None):
     database = sqlite3.connect(quran_database)
     files = sorted(Path(lesson_directory).glob("*/*/*.md"))
@@ -957,6 +968,7 @@ def build(lesson_directory, quran_database, clips_folder=None):
             }
         )
     lessons.sort(key=lambda lesson: (COURSES.index(lesson["course"]), lesson["part"] or 0, lesson["order"]))
+    check_part_titles(lessons)
     return {
         "formatVersion": FORMAT_VERSION,
         "lessons": lessons,

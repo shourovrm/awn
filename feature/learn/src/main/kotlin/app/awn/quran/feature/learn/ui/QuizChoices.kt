@@ -142,6 +142,7 @@ internal fun PlaySoundButton(onClick: () -> Unit) {
             painter = painterResource(R.drawable.ic_learn_play),
             contentDescription = stringResource(R.string.quiz_play_sound),
             tint = Awn.field.onButton,
+            modifier = Modifier.size(AwnSpacing.extraLarge),
         )
     }
 }

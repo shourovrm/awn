@@ -409,6 +409,14 @@ class PartTest(unittest.TestCase):
         self.assertEqual(["letters-02-second", "letters-01-first"], [lesson["id"] for lesson in lessons])
         self.assertEqual("The letters", lessons[1]["languages"]["en"]["partTitle"])
 
+    def test_two_titles_for_one_part_are_refused(self):
+        fixture = LessonFixture(self)
+        fixture.write("en", "letters", "01-first.md", self.IN_PART_TWO)
+        second = self.IN_PART_TWO.replace("letters-01-first", "letters-02-second").replace("order: 1", "order: 2")
+        fixture.write("en", "letters", "02-second.md", second.replace("The letters", "Letters"))
+        with self.assertRaises(build_learn_content.LessonError):
+            fixture.build()
+
     def test_a_part_title_without_a_part_is_refused(self):
         fixture = LessonFixture(self)
         fixture.write("en", "letters", "01-first.md", self.IN_PART_TWO.replace("part: 2\n", ""))

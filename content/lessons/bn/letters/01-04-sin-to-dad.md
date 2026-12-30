@@ -2,7 +2,7 @@
 id: letters-01-04-sin-to-dad
 title: সীন থেকে দ্বাদ
 part: 1
-part_title: হরফগুলো
+part_title: হরফ
 order: 4
 translated_from: en
 source_version: 2026-12-30

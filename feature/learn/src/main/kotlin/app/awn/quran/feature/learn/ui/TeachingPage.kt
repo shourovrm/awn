@@ -59,7 +59,7 @@ private fun LetterPage(
         BigLetterView(letter)
         Text(text = screen.title, style = AwnTypography.title, color = Awn.field.content)
         screen.blocks.filterIsInstance<LessonBlock.Paragraph>().forEach {
-            RichText(it.text, style = AwnTypography.lead, textAlign = TextAlign.Center)
+            RichText(it.text, textAlign = TextAlign.Center)
         }
     }
 }

@@ -350,7 +350,7 @@
   <string name="unit_checks_left_title">এখনও শেষ হয়নি</string>
   <string name="unit_checks_left">যেসব প্রশ্নের উত্তর বাকি: %1$s</string>
   <string name="unit_back_to_check">%1$d নম্বর প্রশ্নে ফিরে যান</string>
-  <string name="unit_next_in">%s-এ এরপর</string>
+  <string name="unit_next_in">এরপর, %s</string>
   <string name="unit_numbered_title">%1$d · %2$s</string>
   <string name="unit_next">পরের পাঠ</string>
   <string name="unit_practice_again">আবার অনুশীলন</string>

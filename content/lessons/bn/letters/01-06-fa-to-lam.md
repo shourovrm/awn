@@ -2,7 +2,7 @@
 id: letters-01-06-fa-to-lam
 title: ফা থেকে লাম
 part: 1
-part_title: হরফগুলো
+part_title: হরফ
 order: 6
 translated_from: en
 source_version: 2026-12-30

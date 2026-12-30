@@ -34,7 +34,7 @@ KEY_LINE = re.compile(r"^([a-z_]+):(.*)$")
 HEADING = re.compile(r"^(#{2,3}) ([A-Za-z]+)(?: (\d+))?(?::|$)")
 
 FIXED_TERMS = """
-হরফ (letter), নুকতা (dot), হরকত (vowel mark, harakah), ফাতহা, কাসরা, দাম্মা (never যবর, যের, পেশ),
+কুরআন (Quran), হরফ (letter), নুকতা (dot), হরকত (vowel mark, harakah), ফাতহা, কাসরা, দাম্মা (never যবর, যের, পেশ),
 সুকুন, তানবীন, তাশদীদ (shaddah), মাদ্দ (madd), লীন (leen), গুন্নাহ, কলকলা, মাখরাজ, হামযা,
 মোটা (heavy letter or sound), চিকন (light letter or sound), হ্রস্ব স্বর (short vowel),
 দীর্ঘ স্বর (long vowel), শব্দ (word), আয়াত (ayah), সূরা (surah), আভেরোস কায়দা (Averroes Qaida),

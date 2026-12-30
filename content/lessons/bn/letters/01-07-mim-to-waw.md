@@ -2,7 +2,7 @@
 id: letters-01-07-mim-to-waw
 title: মীম থেকে ওয়াও
 part: 1
-part_title: হরফগুলো
+part_title: হরফ
 order: 7
 translated_from: en
 source_version: 2026-12-30

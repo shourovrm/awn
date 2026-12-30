@@ -8,6 +8,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.TextUnit
 import app.awn.quran.core.data.WordKey
 import app.awn.quran.core.quranfont.GlyphRun
+import app.awn.quran.core.ui.theme.AwnArabicFamily
 
 /**
  * Lesson text with its Quran words by key: `{{2:3:7}}` stands for a word, `[[هُمْ]]` for a typed
@@ -68,7 +69,13 @@ object LessonMarkup {
             var runEnd = runStart
             while (runEnd < text.length && isArabic(text[runEnd]) == isArabicRun) runEnd++
             val run = text.substring(runStart, runEnd)
-            if (isArabicRun) withStyle(arabicStyle) { append(run) } else append(run)
+            when {
+                !isArabicRun -> append(run)
+                // The learning font drops the dots of a lone ي.
+                run.length == 1 ->
+                    withStyle(arabicStyle.copy(fontFamily = AwnArabicFamily)) { append(run) }
+                else -> withStyle(arabicStyle) { append(run) }
+            }
             runStart = runEnd
         }
     }

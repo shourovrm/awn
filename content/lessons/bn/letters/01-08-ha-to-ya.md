@@ -2,7 +2,7 @@
 id: letters-01-08-ha-to-ya
 title: হা থেকে ইয়া
 part: 1
-part_title: হরফগুলো
+part_title: হরফ
 order: 8
 translated_from: en
 source_version: 2026-12-30
