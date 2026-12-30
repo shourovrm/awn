@@ -23,7 +23,7 @@ Awn shows the Quran as the printed Mushaf, page for page, in the edition you kno
 
 Awn also listens. When you recite to the phone, it follows your words on the page and marks the ones it did not hear, entirely on the device, with nothing sent anywhere. That is the base of the Hifz tab (memorising) and of the practice in Learn.
 
-- **Quran**: Madinah and Indo-Pak editions, translations, word-by-word meanings, six reciters, bookmarks, search by typing or by reciting an ayah, duas from the Quran by topic.
+- **Quran**: Madinah and Indo-Pak editions, translations, word-by-word meanings, six reciters, a listen mode that shows one ayah at a time while it is recited, bookmarks, search by typing or by reciting an ayah, duas from the Quran by topic.
 - **Learn**: four tracks of short lessons, Reading (ten units that follow the Noorani Qaida), Tajweed, Grammar and Quran words, with a ten-minute lesson a day and spaced revision of what you have read.
 - **Hifz**: memorising by a method you choose (Sabaq, Sabqi and Manzil; three by three; the ayah chain; a fixed number of ayahs a day; or plain tracking), today's lesson and revision, a journal, and a map of the 604 pages showing what you know.
 
