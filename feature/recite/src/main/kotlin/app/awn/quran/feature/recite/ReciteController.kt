@@ -26,6 +26,7 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -67,6 +68,7 @@ class ReciteController(
     private val scope: CoroutineScope,
     trackerFactory: TrackerFactory = DefaultTrackerFactory,
     recognitionDispatcher: CoroutineDispatcher = RecitationSession.newRecognitionDispatcher(),
+    loadingDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val pageScript: ScriptId = ScriptId.V2,
     gradeSink: suspend (AyahRef, AyahGrade) -> Unit = { _, _ -> },
     private val revisionQueue: RevisionQueue = RevisionQueue { emptyList() },
@@ -94,6 +96,7 @@ class ReciteController(
             inputFactory = inputFactory,
             scope = scope,
             recognitionDispatcher = recognitionDispatcher,
+            loadingDispatcher = loadingDispatcher,
             nextAyahs = ::ayahsOnPageAfter,
             gradeSink = gradeSink,
         )

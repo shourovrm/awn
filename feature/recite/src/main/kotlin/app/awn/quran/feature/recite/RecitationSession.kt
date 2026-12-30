@@ -114,6 +114,7 @@ class RecitationSession(
     private val inputFactory: () -> TrackerInput,
     private val scope: CoroutineScope,
     private val recognitionDispatcher: CoroutineDispatcher = newRecognitionDispatcher(),
+    private val loadingDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val nextAyahs: suspend (after: AyahRef) -> List<AyahRef> = { emptyList() },
     private val gradeSink: suspend (AyahRef, AyahGrade) -> Unit = { _, _ -> },
     initialStrictness: Float = DEFAULT_STRICTNESS,
@@ -240,7 +241,7 @@ class RecitationSession(
         failures.clear()
         // Reading the reference phonemes can parse a large file the first time, so it must not
         // run on the caller's thread, which is the UI thread in the app.
-        val loaded = failures.reading { withContext(Dispatchers.Default) { readAyahs(ayahs) } }
+        val loaded = failures.reading { withContext(loadingDispatcher) { readAyahs(ayahs) } }
         if (loaded == null) {
             endLoadWithError()
             return

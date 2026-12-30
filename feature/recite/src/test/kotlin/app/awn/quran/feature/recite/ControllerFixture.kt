@@ -75,7 +75,10 @@ class ControllerFixture(
     val tracker: FakeTracker
         get() = checkNotNull(fakeTrackers).created.last()
 
-    private val settingsScope = CoroutineScope(Dispatchers.IO)
+    // The settings store, the loads and the controller all run on the test's own thread. On a
+    // background thread they raced the test over the fakes, which hold plain lists.
+    private val dispatcher = UnconfinedTestDispatcher(TestCoroutineScheduler())
+    private val settingsScope = CoroutineScope(dispatcher)
 
     val settings =
         ReciteSettings(
@@ -129,7 +132,6 @@ class ControllerFixture(
 
     init {
         synchronized(created) { created += this }
-        val dispatcher = UnconfinedTestDispatcher(TestCoroutineScheduler())
         text =
             FakeQuranTextRepository(
                 wordsByAyah =
@@ -162,6 +164,8 @@ class ControllerFixture(
                 scope = CoroutineScope(dispatcher + controllerJob + escaped.handler),
                 trackerFactory = trackerFactory ?: fakeTrackers ?: DefaultTrackerFactory,
                 recognitionDispatcher = recognitionThread ?: dispatcher,
+                // A load that waits for finishPreparing() blocks its thread, so not the test's.
+                loadingDispatcher = if (prepareImmediately) dispatcher else Dispatchers.Default,
                 gradeSink = { ayah, grade ->
                     if (failGrades) throw SQLiteException("The progress database is locked.")
                     graded += ayah to grade
