@@ -8,6 +8,7 @@
   <string name="audio_recite">তিলাওয়াত করুন</string>
   <string name="audio_previous">আগের আয়াত</string>
   <string name="audio_next">পরের আয়াত</string>
+  <string name="audio_listen_mode">শোনার মোড</string>
   <string name="audio_options">চালানোর বিকল্প</string>
   <string name="audio_cancel">বাতিল</string>
   <string name="audio_downloading">ডাউনলোড হচ্ছে</string>

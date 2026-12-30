@@ -114,6 +114,13 @@ internal fun topBarActions(
                 }
             },
         onToggleMyWords = viewModel::toggleMyWords.takeIf { hasMyWords },
+        onListenMode =
+            slots.onOpenListenMode?.let { openListenMode ->
+                {
+                    viewModel.closePopup()
+                    openListenMode(viewModel.state.value.currentPage)
+                }
+            },
     )
 }
 

@@ -49,6 +49,8 @@ internal class TopBarActions(
     val onWordsOnPage: (() -> Unit)? = null,
     /** Turns "Show my words" on or off; null hides the row. */
     val onToggleMyWords: (() -> Unit)? = null,
+    /** Opens listen mode; null hides the row. */
+    val onListenMode: (() -> Unit)? = null,
 )
 
 /** Two lines, so a large font size wraps the title instead of cutting it off. */

@@ -65,6 +65,8 @@ internal class AudioBarActions(
     val onStream: () -> Unit,
     /** Starts reciting; null when the screen has no recite mode, which hides the microphone. */
     val onRecite: (() -> Unit)? = null,
+    /** Opens listen mode; null hides its button. */
+    val onListenMode: (() -> Unit)? = null,
 )
 
 /**
@@ -74,7 +76,8 @@ internal class AudioBarActions(
  * sleep timer.
  *
  * [page] is the page on screen; Play starts at its first ayah. [onRecite] gets the ayah to recite
- * from; when it is null there is no Recite button.
+ * from; when it is null there is no Recite button. [onListenMode] fills the screen with the ayah
+ * being recited; when it is null the playing bar has no button for it.
  */
 @Composable
 fun AudioBar(
@@ -82,6 +85,7 @@ fun AudioBar(
     page: Int,
     modifier: Modifier = Modifier,
     onRecite: ((AyahRef) -> Unit)? = null,
+    onListenMode: (() -> Unit)? = null,
 ) {
     val viewModel: AudioBarViewModel = viewModel(factory = feature.viewModelFactory)
     LaunchedEffect(Unit) { viewModel.warmUp() }
@@ -96,7 +100,7 @@ fun AudioBar(
     val canRecite = onRecite != null
     // One instance for the life of the view model, so a state change does not rebuild every button.
     val actions =
-        remember(viewModel, canRecite) {
+        remember(viewModel, canRecite, onListenMode) {
             AudioBarActions(
                 onPlay = viewModel::play,
                 onPause = viewModel::pause,
@@ -120,13 +124,13 @@ fun AudioBar(
                     } else {
                         null
                     },
+                onListenMode = onListenMode,
             )
         }
     AudioBarContent(state, startChoices, actions, modifier)
 
     optionsStart?.let { start ->
-        val reciterName by viewModel.reciterName.collectAsStateWithLifecycle()
-        PlayOptionsSheet(feature, start, page, reciterName, onDismiss = { optionsStart = null })
+        PlayOptionsSheet(feature, start, page, onDismiss = { optionsStart = null })
     }
 }
 
@@ -372,6 +376,13 @@ private fun RowScope.ActiveBar(state: AudioBarState.Active, actions: AudioBarAct
         stringResource(R.string.audio_next),
         actions.onNext,
     )
+    actions.onListenMode?.let { onListenMode ->
+        IconAction(
+            R.drawable.ic_listen_full_screen,
+            stringResource(R.string.audio_listen_mode),
+            onListenMode,
+        )
+    }
     IconAction(
         R.drawable.ic_listen_close,
         stringResource(R.string.audio_stop),
@@ -412,16 +423,17 @@ private fun RowScope.DownloadingBar(state: AudioBarState.Downloading, actions: A
     }
 }
 
-/** The play options in a bottom sheet over the page. */
+/** The play options in a bottom sheet over the page; the range they offer begins at [start]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PlayOptionsSheet(
+fun PlayOptionsSheet(
     feature: AudioFeature,
     start: AyahRef,
     page: Int,
-    reciterName: String,
     onDismiss: () -> Unit,
 ) {
+    val viewModel: AudioBarViewModel = viewModel(factory = feature.viewModelFactory)
+    val reciterName by viewModel.reciterName.collectAsStateWithLifecycle()
     var isChoosingReciter by rememberSaveable { mutableStateOf(false) }
     val field = Awn.field
     ModalBottomSheet(

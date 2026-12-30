@@ -9,8 +9,9 @@ import androidx.compose.ui.platform.LocalView
 fun KeepScreenOn(enabled: Boolean) {
     val view = LocalView.current
     DisposableEffect(view, enabled) {
+        val before = view.keepScreenOn
         view.keepScreenOn = enabled
-        // Back to the default on leaving, so no other screen inherits the flag.
-        onDispose { view.keepScreenOn = false }
+        // Back to what it was, so a screen drawn over another one does not change that one's flag.
+        onDispose { view.keepScreenOn = before }
     }
 }

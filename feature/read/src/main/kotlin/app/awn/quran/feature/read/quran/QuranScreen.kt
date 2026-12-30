@@ -98,6 +98,7 @@ import app.awn.quran.feature.read.page.PageBarInsets
 import app.awn.quran.feature.read.page.PageLoad
 import app.awn.quran.feature.read.page.SelectionBounds
 import app.awn.quran.feature.read.settings.PageView
+import app.awn.quran.feature.read.settings.ScreenOrientation
 import app.awn.quran.tracker.WordProblem
 import app.awn.quran.tracker.WordState
 import kotlin.math.roundToInt
@@ -174,6 +175,10 @@ data class QuranScreenSlots(
     val onToggleBusy: (openFullBar: () -> Unit) -> Unit = {},
     /** Optional. Shows the words of a page in the Learn tab; null hides "Words on this page". */
     val onOpenPageWords: ((page: Int) -> Unit)? = null,
+    /** Optional. Covers the screen with listen mode; null hides its row in the More sheet. */
+    val onOpenListenMode: ((page: Int) -> Unit)? = null,
+    /** Optional. How the phone is held in listen mode; null follows the reader's own setting. */
+    val listenOrientation: ScreenOrientation? = null,
 ) {
     companion object {
         /** Slots that draw nothing and do nothing, for hosts that wire the parts later. */
@@ -229,7 +234,7 @@ fun QuranScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.setScreenActive(false) }
     BackHandler { if (!viewModel.onBack()) slots.onBackWhenIdle() }
     QuranOrientation(
-        quranOrientation = state.settings.quranOrientation,
+        quranOrientation = slots.listenOrientation ?: state.settings.quranOrientation,
         appOrientation = state.settings.appOrientation,
     )
 

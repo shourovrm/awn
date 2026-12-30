@@ -86,6 +86,16 @@ object AwnTypography {
                 lineHeight = 2.2.em,
             )
 
+    /** The one ayah on the screen in listen mode; the user's text size scales it. */
+    val listenAyah: TextStyle
+        get() =
+            TextStyle(
+                fontFamily = HafsFont.family,
+                fontWeight = FontWeight.Normal,
+                fontSize = 36.sp,
+                lineHeight = 1.9.em,
+            )
+
     /**
      * A line of Quran text on the Quran tab (the continue card and the day's snippet): the lead
      * size, with the tall line height that Arabic marks above and below the letters need.

@@ -77,6 +77,12 @@ data class ReadSettings(
     val showMyWords: Boolean = false,
     /** The screen stays lit while the Quran screen is open. */
     val keepScreenOn: Boolean = true,
+    /** Listen mode shows a translation under the Arabic, when one is on the phone. */
+    val showListenTranslation: Boolean = true,
+    /** The translation picked in listen mode; null follows the line-by-line view. */
+    val listenTranslation: TranslationId? = null,
+    /** Listen mode colours the word being recited. */
+    val colourRecitedWord: Boolean = true,
 ) {
     /** The factor that multiplies the Arabic font size. */
     val arabicScale: Float
@@ -110,6 +116,13 @@ data class ReadSettings(
             if (showTransliteration) add(TextLayer.Transliteration)
             if (showWordByWord) add(TextLayer.WordByWord)
         }
+
+    /** The translation listen mode shows, out of the [installed] ones; null for Arabic only. */
+    fun listenTranslationAmong(installed: List<TranslationId>): TranslationId? {
+        if (!showListenTranslation) return null
+        val wanted = listOfNotNull(listenTranslation) + translations
+        return wanted.firstOrNull { it in installed } ?: installed.firstOrNull()
+    }
 
     /** The size step of [layer]. */
     fun stepOf(layer: TextLayer): Int =

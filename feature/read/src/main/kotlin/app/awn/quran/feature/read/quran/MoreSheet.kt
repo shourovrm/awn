@@ -87,7 +87,7 @@ internal fun MoreSheet(state: QuranUiState, colours: ColourMode, actions: TopBar
 }
 
 @Composable
-private fun SheetDivider() {
+internal fun SheetDivider() {
     HorizontalDivider(thickness = 1.dp, color = Awn.field.hairline)
 }
 
@@ -122,7 +122,7 @@ private fun TextSizeRows(state: QuranUiState, actions: TopBarActions) {
 }
 
 @Composable
-private fun TextSizeRow(
+internal fun TextSizeRow(
     label: String,
     step: Int,
     lastStep: Int,
@@ -235,6 +235,9 @@ private fun LayerRow(label: String, isShown: Boolean, onToggle: () -> Unit) {
 
 @Composable
 private fun SheetLinks(actions: TopBarActions) {
+    actions.onListenMode?.let {
+        SheetLink(R.string.listen_mode, R.drawable.ic_read_listen_mode, it)
+    }
     SheetLink(R.string.menu_go_to_page, R.drawable.ic_read_go_to_page, actions.onGoToPage)
     SheetLink(R.string.menu_search, R.drawable.ic_read_search, actions.onSearch)
     actions.onWordsOnPage?.let {
@@ -245,7 +248,7 @@ private fun SheetLinks(actions: TopBarActions) {
 }
 
 @Composable
-private fun SheetLink(@StringRes label: Int, @DrawableRes icon: Int, onClick: () -> Unit) {
+internal fun SheetLink(@StringRes label: Int, @DrawableRes icon: Int, onClick: () -> Unit) {
     Row(
         modifier =
             Modifier.fillMaxWidth()

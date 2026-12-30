@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="listen_mode">শোনার মোড</string>
+  <string name="listen_mode_detail">অডিওসহ একবারে একটি আয়াত</string>
+  <string name="listen_mode_close">বন্ধ করুন</string>
+  <string name="listen_mode_show_controls">নিয়ন্ত্রণ দেখান</string>
+  <string name="listen_mode_position">%2$d-এর মধ্যে %1$d</string>
+  <string name="listen_mode_go_to_ayah">আয়াতে যান</string>
+  <string name="listen_mode_previous">আগের আয়াত</string>
+  <string name="listen_mode_next">পরের আয়াত</string>
+  <string name="listen_mode_play">চালান</string>
+  <string name="listen_mode_pause">থামান</string>
+  <string name="listen_mode_translation">অনুবাদ</string>
+  <string name="listen_mode_get_translation">অনুবাদ নামান</string>
+  <string name="listen_mode_colour_word">যে শব্দ পড়া হচ্ছে তা রঙিন করুন</string>
+  <string name="listen_mode_play_options">ক্বারি, পুনরাবৃত্তি ও টাইমার</string>
+</resources>

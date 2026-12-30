@@ -109,6 +109,10 @@ object AwnSpacing {
     val quizChoiceTileHeight: Dp = 140.dp
     val quizLetterTileHeight: Dp = 96.dp
     val quizDashGap: Dp = 6.dp
+
+    // Listen mode: the longest line of an ayah, and the mark of each part of a long ayah.
+    val listenLineWidth: Dp = 720.dp
+    val partMarkWidth: Dp = 20.dp
 }
 
 object AwnShapes {

@@ -2,18 +2,14 @@ package app.awn.quran
 
 import android.content.res.Resources
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
@@ -47,9 +43,7 @@ import app.awn.quran.services.AwnServices
 import app.awn.quran.tabs.AwnTab
 import app.awn.quran.tabs.TabSlots
 import app.awn.quran.tabs.defaultTabSlots
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 @Composable
@@ -189,18 +183,10 @@ internal fun QuranRoute(
     val isAudioActive = rememberIsAudioActive(services)
     val busyState = rememberBusyState(services)
     val toggleBusy = rememberBusyToggle(services, busyState)
-    // The audio bar maps a page to its ayahs in the print the reader shows.
-    LaunchedEffect(services) {
-        services.readDependencies.settingsStore.settings
-            .map { it.script }
-            .distinctUntilChanged()
-            .collect(services.audio::useScript)
-    }
+    val listenMode = rememberListenModeCover()
     val slots =
         QuranScreenSlots(
-            audioBar = { page ->
-                AudioBar(services.audio, page, onRecite = services.recite::reciteFrom)
-            },
+            audioBar = { page -> QuranAudioBar(services, page, listenMode) },
             onPlayFrom = services.audio.controller::playFrom,
             reciteBar = { onExit -> ReciteBarOrDownload(services, onExit) },
             onReciteFrom = services.recite::reciteFrom,
@@ -231,12 +217,32 @@ internal fun QuranRoute(
             isAudioActive = isAudioActive,
             busyState = { busyState },
             onToggleBusy = toggleBusy,
+            // Listen mode speaks the words that recite mode hides.
+            onOpenListenMode = if (isReciting) null else listenMode::open,
+            listenOrientation = listenMode.orientation,
         )
     AwnTheme(field = ReadField) {
-        Box(Modifier.fillMaxSize()) {
+        ListenModeRoute(
+            services = services,
+            cover = listenMode,
+            pageColours = pageColours,
+            onOpenTranslations = {
+                navController.navigate(packListRoute(PackListKind.Translations))
+            },
+        ) {
             QuranScreen(dependencies = services.readDependencies, slots = slots, target = target)
         }
     }
+}
+
+@Composable
+private fun QuranAudioBar(services: AwnServices, page: Int, listenMode: ListenModeCover) {
+    AudioBar(
+        services.audio,
+        page,
+        onRecite = services.recite::reciteFrom,
+        onListenMode = { listenMode.open(page) },
+    )
 }
 
 /** Where the Quran screen opens: an ayah, a page, or null for the last place read. */

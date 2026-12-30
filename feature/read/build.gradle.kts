@@ -18,6 +18,7 @@ dependencies {
     // WordState, the colour state of a word, is defined by the tracker.
     api(project(":tracker"))
 
+    implementation(libs.androidx.coreKtx)
     implementation(libs.androidx.datastorePreferences)
     implementation(libs.androidx.activityCompose)
     implementation(libs.androidx.lifecycleViewmodelCompose)

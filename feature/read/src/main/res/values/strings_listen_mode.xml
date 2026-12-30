@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="listen_mode">Listen mode</string>
+  <string name="listen_mode_detail">One ayah at a time, with audio</string>
+  <string name="listen_mode_close">Close</string>
+  <string name="listen_mode_show_controls">Show controls</string>
+  <string name="listen_mode_reference" translatable="false">%1$s %2$d:%3$d</string>
+  <string name="listen_mode_position">%1$d of %2$d</string>
+  <string name="listen_mode_go_to_ayah">Go to ayah</string>
+  <string name="listen_mode_previous">Previous ayah</string>
+  <string name="listen_mode_next">Next ayah</string>
+  <string name="listen_mode_play">Play</string>
+  <string name="listen_mode_pause">Pause</string>
+  <string name="listen_mode_translation">Translation</string>
+  <string name="listen_mode_get_translation">Get a translation</string>
+  <string name="listen_mode_colour_word">Colour the word being recited</string>
+  <string name="listen_mode_play_options">Reciter, repeat and timer</string>
+</resources>

@@ -69,6 +69,9 @@ class DataStoreReadSettingsStore(private val dataStore: DataStore<Preferences>) 
             preferences[SHOW_PAGE_INFO_KEY] = updated.showPageInfo
             preferences[SHOW_MY_WORDS_KEY] = updated.showMyWords
             preferences[KEEP_SCREEN_ON_KEY] = updated.keepScreenOn
+            preferences[SHOW_LISTEN_TRANSLATION_KEY] = updated.showListenTranslation
+            preferences[LISTEN_TRANSLATION_KEY] = updated.listenTranslation?.id.orEmpty()
+            preferences[COLOUR_RECITED_WORD_KEY] = updated.colourRecitedWord
         }
     }
 
@@ -78,36 +81,52 @@ class DataStoreReadSettingsStore(private val dataStore: DataStore<Preferences>) 
         val storedViewName = preferences[PAGE_VIEW_KEY]
         val steps = sizeStepsOf(preferences, defaults)
         return ReadSettings(
-            script = script ?: defaults.script,
-            pageView = pageViewOf(storedViewName) ?: defaults.pageView,
-            showArabic = preferences[SHOW_ARABIC_KEY] ?: defaults.showArabic,
-            translations = translationsOf(preferences, defaults),
-            tafsir = preferences[TAFSIR_KEY]?.takeIf { it.isNotBlank() }?.let(::TranslationId),
-            showTransliteration = preferences[TRANSLITERATION_KEY] ?: defaults.showTransliteration,
-            showWordByWord =
-                wordByWordLayerOf(storedViewName)
-                    ?: preferences[WORD_BY_WORD_KEY]
-                    ?: defaults.showWordByWord,
-            // Before the language was chosen the one flag above was the only word-by-word setting,
-            // so an absent key (follow the app language) keeps those installations as they were.
-            wordByWordLanguage = preferences[WORD_BY_WORD_LANGUAGE_KEY]?.takeIf { it.isNotBlank() },
-            arabicSizeStep = steps.arabic,
-            translationSizeStep = steps.translation,
-            transliterationSizeStep = steps.transliteration,
-            wordByWordSizeStep = steps.wordByWord,
-            mushafSizeStep = steps.mushaf,
-            quranOrientation =
-                orientationOf(preferences[QURAN_ORIENTATION_KEY]) ?: defaults.quranOrientation,
-            appOrientation =
-                orientationOf(preferences[APP_ORIENTATION_KEY]) ?: defaults.appOrientation,
-            highlightBookmarks =
-                preferences[HIGHLIGHT_BOOKMARKS_KEY] ?: defaults.highlightBookmarks,
-            volumeKeysTurnPages = preferences[VOLUME_KEYS_KEY] ?: defaults.volumeKeysTurnPages,
-            showPageInfo = preferences[SHOW_PAGE_INFO_KEY] ?: defaults.showPageInfo,
-            showMyWords = preferences[SHOW_MY_WORDS_KEY] ?: defaults.showMyWords,
-            keepScreenOn = preferences[KEEP_SCREEN_ON_KEY] ?: defaults.keepScreenOn,
-        )
+                script = script ?: defaults.script,
+                pageView = pageViewOf(storedViewName) ?: defaults.pageView,
+                showArabic = preferences[SHOW_ARABIC_KEY] ?: defaults.showArabic,
+                translations = translationsOf(preferences, defaults),
+                tafsir = preferences[TAFSIR_KEY]?.takeIf { it.isNotBlank() }?.let(::TranslationId),
+                showTransliteration =
+                    preferences[TRANSLITERATION_KEY] ?: defaults.showTransliteration,
+                showWordByWord =
+                    wordByWordLayerOf(storedViewName)
+                        ?: preferences[WORD_BY_WORD_KEY]
+                        ?: defaults.showWordByWord,
+                // Before the language was chosen the one flag above was the only word-by-word
+                // setting,
+                // so an absent key (follow the app language) keeps those installations as they
+                // were.
+                wordByWordLanguage =
+                    preferences[WORD_BY_WORD_LANGUAGE_KEY]?.takeIf { it.isNotBlank() },
+                arabicSizeStep = steps.arabic,
+                translationSizeStep = steps.translation,
+                transliterationSizeStep = steps.transliteration,
+                wordByWordSizeStep = steps.wordByWord,
+                mushafSizeStep = steps.mushaf,
+                quranOrientation =
+                    orientationOf(preferences[QURAN_ORIENTATION_KEY]) ?: defaults.quranOrientation,
+                appOrientation =
+                    orientationOf(preferences[APP_ORIENTATION_KEY]) ?: defaults.appOrientation,
+                highlightBookmarks =
+                    preferences[HIGHLIGHT_BOOKMARKS_KEY] ?: defaults.highlightBookmarks,
+                volumeKeysTurnPages = preferences[VOLUME_KEYS_KEY] ?: defaults.volumeKeysTurnPages,
+                showPageInfo = preferences[SHOW_PAGE_INFO_KEY] ?: defaults.showPageInfo,
+                showMyWords = preferences[SHOW_MY_WORDS_KEY] ?: defaults.showMyWords,
+                keepScreenOn = preferences[KEEP_SCREEN_ON_KEY] ?: defaults.keepScreenOn,
+            )
+            .withListenMode(preferences)
     }
+
+    private fun ReadSettings.withListenMode(preferences: Preferences): ReadSettings =
+        copy(
+            showListenTranslation =
+                preferences[SHOW_LISTEN_TRANSLATION_KEY] ?: showListenTranslation,
+            listenTranslation =
+                preferences[LISTEN_TRANSLATION_KEY]
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let(::TranslationId),
+            colourRecitedWord = preferences[COLOUR_RECITED_WORD_KEY] ?: colourRecitedWord,
+        )
 
     private fun translationsOf(
         preferences: Preferences,
@@ -217,5 +236,8 @@ class DataStoreReadSettingsStore(private val dataStore: DataStore<Preferences>) 
         val SHOW_PAGE_INFO_KEY = booleanPreferencesKey("show_page_info")
         val SHOW_MY_WORDS_KEY = booleanPreferencesKey("show_my_words")
         val KEEP_SCREEN_ON_KEY = booleanPreferencesKey("keep_screen_on")
+        val SHOW_LISTEN_TRANSLATION_KEY = booleanPreferencesKey("show_listen_translation")
+        val LISTEN_TRANSLATION_KEY = stringPreferencesKey("listen_translation")
+        val COLOUR_RECITED_WORD_KEY = booleanPreferencesKey("colour_recited_word")
     }
 }
