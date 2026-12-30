@@ -11,6 +11,6 @@
   <string name="listen_mode_pause">থামান</string>
   <string name="listen_mode_translation">অনুবাদ</string>
   <string name="listen_mode_get_translation">অনুবাদ নামান</string>
-  <string name="listen_mode_colour_word">যে শব্দ পড়া হচ্ছে তা রঙিন করুন</string>
+  <string name="listen_mode_colour_word">যে শব্দ পড়া হচ্ছে তা চিহ্নিত করুন</string>
   <string name="listen_mode_play_options">ক্বারি, পুনরাবৃত্তি ও টাইমার</string>
 </resources>

@@ -12,7 +12,9 @@ private const val MIN_LAST_PART_WORDS = 3
 /** The small signs over a word where a reciter may stop. */
 private const val STOP_SIGNS = "\u06D6\u06D7\u06D8\u06DA\u06DB"
 
-private val SENTENCE = Regex("[^.?!।;]+[.?!।;]*[”’\"')\\]]*")
+/** Ends only before a space, so the stops inside "i.e.," do not cut a sentence. */
+private val SENTENCE =
+    Regex("\\S.*?(?:[.?!।;]+[”’\"')\\]]*(?=\\s|$)|$)", RegexOption.DOT_MATCHES_ALL)
 
 /** The word indices of each part of an ayah: a short ayah is one part, a long one ends at stops. */
 internal fun ayahParts(words: List<String>): List<IntRange> {

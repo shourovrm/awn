@@ -12,6 +12,6 @@
   <string name="listen_mode_pause">Pause</string>
   <string name="listen_mode_translation">Translation</string>
   <string name="listen_mode_get_translation">Get a translation</string>
-  <string name="listen_mode_colour_word">Colour the word being recited</string>
+  <string name="listen_mode_colour_word">Mark the word being recited</string>
   <string name="listen_mode_play_options">Reciter, repeat and timer</string>
 </resources>

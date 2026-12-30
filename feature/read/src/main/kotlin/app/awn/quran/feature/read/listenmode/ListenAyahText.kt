@@ -57,7 +57,7 @@ internal fun ListenAyahText(
                     shown,
                     state.part,
                     recitedWord,
-                    SpanStyle(color = field.buttonFill, background = field.playingWordFill),
+                    SpanStyle(background = field.playingWordFill),
                 ),
             style =
                 AwnTypography.listenAyah.copy(

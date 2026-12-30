@@ -66,6 +66,12 @@ class AyahPartsTest {
     }
 
     @Test
+    fun theStopsInsideAnAbbreviationDoNotCutASentence() {
+        val shown = translationParts("Let him [i.e., the debtor] write. End", listOf(0.8f, 1f))
+        assertEquals(listOf("Let him [i.e., the debtor] write.", "End"), shown)
+    }
+
+    @Test
     fun anAyahInOnePartKeepsItsWholeTranslation() {
         assertEquals(listOf("One. Two."), translationParts("One. Two.", listOf(1f)))
     }
