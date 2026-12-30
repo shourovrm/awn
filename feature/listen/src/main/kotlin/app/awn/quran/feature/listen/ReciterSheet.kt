@@ -12,6 +12,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -59,6 +60,8 @@ fun ReciterSheet(
     val field = Awn.field
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        // A half-open sheet takes one Back to shrink and a second one to close.
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = field.barBackground,
         contentColor = field.onBar,
     ) {
