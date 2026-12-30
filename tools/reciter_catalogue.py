@@ -33,7 +33,7 @@ AYAH_URL = "{base}{folder}/{surah:03d}{ayah:03d}.mp3"
 AYAH_COUNTS_SAMPLE_SURAHS = (1, 108, 112)  # 7 + 3 + 4 ayahs: a cheap sample for the ayah-file size estimate
 AYAH_COUNTS = {1: 7, 108: 3, 112: 4}
 
-# id, display name, style, QuranicAudio id and path, EveryAyah folder, Quran.com recitation id (word segments) or None.
+# id, display name, style, QuranicAudio id and path (None when it has no full set), EveryAyah folder, Quran.com recitation id (word segments) or None.
 # "complete" paths of QuranicAudio are the full-Quran sets; partial sets (hidayah) are not listed.
 RECITERS = [
     # The five of the first release keep their entries in build_manifests.py; they are repeated here
@@ -49,7 +49,26 @@ RECITERS = [
     dict(id="basfar", name="Abdullah Basfar", style="murattal", quranicaudio_id=2,
          quranicaudio_path="abdullaah_basfar/", everyayah_folder="Abdullah_Basfar_192kbps", quran_com_recitation_id=None,
          alternative_everyayah_folders=[{"folder": "Abdullah_Basfar_64kbps", "base_url": "https://everyayah.com/data"}]),
-    # Raad Mohammad al-Kurdi (quranicaudio_id 168) was removed: whole-surah audio only, so an ayah would play from the surah start; re-add when ayah start times exist.
+    # Whole-surah files only. Ayah start times come from Quran for Android's published timing databases
+    # (zip at gapless_timing_url, holding <id>.db); they state no licence, and the user accepted their use
+    # for Raad al-Kurdi on 2026-10-27 and for the others on 2026-12-30.
+    dict(id="raad_al_kurdi", name="Raad Mohammad al-Kurdi", style="murattal", quranicaudio_id=168,
+         quranicaudio_path="raad_mohammad_al_kurdi/mp3/", everyayah_folder=None, quran_com_recitation_id=None,
+         gapless_timing_url="https://files.quran.app/hafs/databases/audio/raad_al_kurdi.zip"),
+    dict(id="bandar_baleela", name="Bandar Baleela", style="murattal", quranicaudio_id=160,
+         quranicaudio_path="bandar_baleela/complete/", everyayah_folder=None, quran_com_recitation_id=None,
+         gapless_timing_url="https://files.quran.app/hafs/databases/audio/bandar_baleela.zip"),
+    dict(id="idrees_abkar", name="Idris Abkar", style="murattal", quranicaudio_id=116,
+         quranicaudio_path="idrees_abkar/mp3/", everyayah_folder=None, quran_com_recitation_id=None,
+         gapless_timing_url="https://files.quran.app/hafs/databases/audio/idrees_abkar.zip",
+         # QuranicAudio's file ends after ayah 27.
+         replaced_surah_urls={57: "https://cdn.mp3quran.net/audio/idrees-abkar/r1/057.mp3"}),
+    dict(id="badr_al_turki", name="Badr al-Turki", style="murattal", quranicaudio_id=167,
+         quranicaudio_path="badr_al_turki/mp3/", everyayah_folder=None, quran_com_recitation_id=None,
+         gapless_timing_url="https://files.quran.app/hafs/databases/audio/badr_al_turki.zip"),
+    dict(id="abdulrahman_alshahat", name="Abdulrahman al-Shahat", style="murattal", quranicaudio_id=162,
+         quranicaudio_path="abdulrahman_al_shahat/", everyayah_folder=None, quran_com_recitation_id=None,
+         gapless_timing_url="https://files.quran.app/hafs/databases/audio/abdulrahman_alshahat.zip"),
     # New in the second catalogue.
     dict(id="sudais", name="Abdur-Rahman as-Sudais", style="murattal", quranicaudio_id=7,
          quranicaudio_path="abdurrahmaan_as-sudays/", everyayah_folder="Abdurrahmaan_As-Sudais_192kbps", quran_com_recitation_id=3),
@@ -94,7 +113,10 @@ RECITERS = [
     dict(id="juhani", name="Abdullah Awad al-Juhani", style="murattal", quranicaudio_id=1,
          quranicaudio_path="abdullaah_3awwaad_al-juhaynee/", everyayah_folder="Abdullaah_3awwaad_Al-Juhaynee_128kbps", quran_com_recitation_id=None),
     dict(id="mustafa_ismail", name="Mustafa Ismail", style="murattal", quranicaudio_id=88,
-         quranicaudio_path="mostafa_ismaeel/", everyayah_folder="Mustafa_Ismail_48kbps", quran_com_recitation_id=None),
+         quranicaudio_path="mostafa_ismaeel/", everyayah_folder=None, quran_com_recitation_id=None,
+         gapless_timing_url="https://files.quran.app/hafs/databases/audio/mostafa_ismaeel.zip",
+         # QuranicAudio's file ends in ayah 54.
+         replaced_surah_urls={74: "https://cdn.mp3quran.net/audio/mustafa-ismail/r1/074.mp3"}),
     dict(id="matroud", name="Abdullah Matroud", style="murattal", quranicaudio_id=124,
          quranicaudio_path="abdullah_matroud/", everyayah_folder="Abdullah_Matroud_128kbps", quran_com_recitation_id=None),
     dict(id="ali_jaber", name="Ali Jaber", style="murattal", quranicaudio_id=158,
@@ -107,9 +129,51 @@ RECITERS = [
          quranicaudio_path="sahl_yaaseen/", everyayah_folder="Sahl_Yassin_128kbps", quran_com_recitation_id=None),
     dict(id="bukhatir", name="Salah Bukhatir", style="murattal", quranicaudio_id=18,
          quranicaudio_path="salaah_bukhaatir/", everyayah_folder="Salaah_AbdulRahman_Bukhatir_128kbps", quran_com_recitation_id=None),
+    # Added 2026-12-30. The last four have no surah files on QuranicAudio, only ayah files.
+    dict(id="alaqimy", name="Akram al-Alaqimy", style="murattal", quranicaudio_id=127,
+         quranicaudio_path="akram_al_alaqmi/", everyayah_folder="Akram_AlAlaqimy_128kbps", quran_com_recitation_id=None),
+    dict(id="suesy", name="Ali Hajjaj al-Suesy", style="murattal", quranicaudio_id=128,
+         quranicaudio_path="ali_hajjaj_alsouasi/", everyayah_folder="Ali_Hajjaj_AlSuesy_128kbps", quran_com_recitation_id=None),
+    dict(id="tunaiji", name="Khalifa al-Tunaiji", style="murattal", quranicaudio_id=161,
+         quranicaudio_path="khalifah_taniji/", everyayah_folder="khalefa_al_tunaiji_64kbps", quran_com_recitation_id=None),
+    dict(id="banna", name="Mahmoud Ali al-Banna", style="murattal", quranicaudio_id=129,
+         quranicaudio_path="mahmood_ali_albana/", everyayah_folder="mahmoud_ali_al_banna_32kbps", quran_com_recitation_id=None,
+         basmalah_in_ayah_one=True),
+    dict(id="abdulkareem", name="Muhammad Abdulkareem", style="murattal", quranicaudio_id=70,
+         quranicaudio_path="muhammad_abdulkareem/", everyayah_folder="Muhammad_AbdulKareem_128kbps", quran_com_recitation_id=None,
+         basmalah_in_ayah_one=True),
+    dict(id="neana", name="Ahmed Neana", style="murattal", quranicaudio_id=126,
+         quranicaudio_path="ahmad_nauina/", everyayah_folder="Ahmed_Neana_128kbps", quran_com_recitation_id=None),
+    dict(id="alili", name="Aziz Alili", style="murattal", quranicaudio_id=44,
+         quranicaudio_path="aziz_alili/", everyayah_folder="aziz_alili_128kbps", quran_com_recitation_id=None),
+    dict(id="salamah", name="Yaser Salamah", style="murattal", quranicaudio_id=None,
+         quranicaudio_path=None, everyayah_folder="Yaser_Salamah_128kbps", quran_com_recitation_id=None),
+    dict(id="mansoori", name="Karim Mansoori", style="murattal", quranicaudio_id=None,
+         quranicaudio_path=None, everyayah_folder="Karim_Mansoori_40kbps", quran_com_recitation_id=None),
+    dict(id="parhizgar", name="Shahriar Parhizgar", style="murattal", quranicaudio_id=None,
+         quranicaudio_path=None, everyayah_folder="Parhizgar_48kbps", quran_com_recitation_id=None,
+         basmalah_in_ayah_one=True),
+    dict(id="sowaid", name="Ayman Sowaid", style="muallim", quranicaudio_id=None,
+         quranicaudio_path=None, everyayah_folder="Ayman_Sowaid_64kbps", quran_com_recitation_id=None),
 ]
 
 PROBE_FILE = os.path.join(quran_com.DATA_ROOT, "reciter_probe.json")
+
+
+def is_gapless(reciter):
+    """True for a reciter whose audio is one file per surah and whose timing pack holds ayah start offsets into it."""
+    return "gapless_timing_url" in reciter
+
+
+def surah_file_url(reciter, surah):
+    """The whole-surah file of a reciter; a few files on QuranicAudio are cut off and come from another host."""
+    replaced_urls = reciter.get("replaced_surah_urls", {})
+    return replaced_urls.get(surah) or SURAH_URL.format(path=reciter["quranicaudio_path"], surah=surah)
+
+
+def has_basmalah_in_ayah_one(reciter):
+    """True when the audio of a surah's first ayah starts with the Basmalah, so the app must not add one."""
+    return is_gapless(reciter) or reciter.get("basmalah_in_ayah_one", False)
 
 
 def head_length(url):
@@ -128,17 +192,21 @@ def head_length(url):
     return "error: retries exhausted", 0
 
 
-def probe_reciter(reciter):
+def probe_surah_files(reciter):
     surah_urls = [SURAH_URL.format(path=reciter["quranicaudio_path"], surah=s) for s in range(1, 115)]
     surah_results = [head_length(url) for url in surah_urls]
     failed_surahs = [s for s, (status, _) in enumerate(surah_results, 1) if status != 200]
-    result = {
+    return surah_results, {
         "surah_files_ok": 114 - len(failed_surahs), "failed_surahs": failed_surahs,
         "surah_bytes_total": sum(size for status, size in surah_results if status == 200),
     }
+
+
+def probe_reciter(reciter):
+    surah_results, result = probe_surah_files(reciter) if reciter["quranicaudio_path"] else ([], {})
     if reciter["everyayah_folder"]:
         sample = [(s, a) for s in AYAH_COUNTS_SAMPLE_SURAHS for a in range(1, AYAH_COUNTS[s] + 1)]
-        surah_sample_bytes = sum(surah_results[s - 1][1] for s in AYAH_COUNTS_SAMPLE_SURAHS)
+        surah_sample_bytes = sum(surah_results[s - 1][1] for s in AYAH_COUNTS_SAMPLE_SURAHS) if surah_results else 0
         result["ayah_sample_count"] = len(sample)
         result["ayah_sample_ok"] = 0
         for base in AYAH_BASES:
@@ -150,7 +218,7 @@ def probe_reciter(reciter):
                 result["ayah_base"] = base
             if ok_count == len(sample):
                 ayah_sample_bytes = sum(size for status, size in ayah_results.values())
-                if surah_sample_bytes and not failed_surahs:
+                if surah_sample_bytes and not result["failed_surahs"]:
                     ratio = ayah_sample_bytes / surah_sample_bytes
                     result["ayah_to_surah_size_ratio"] = round(ratio, 3)
                     result["ayah_bytes_total_estimate"] = int(result["surah_bytes_total"] * ratio)

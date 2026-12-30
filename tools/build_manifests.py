@@ -20,6 +20,8 @@ the first catalogue ignores:
   style, riwaya      (reciters) "murattal", "mujawwad" or "muallim"; always "hafs"
   audio_bytes        (reciters) summed Content-Length of the 114 QuranicAudio surah files, measured by HEAD
   ayah_audio_bytes   (reciters) estimate for the EveryAyah ayah files; `estimated` is true when it is present
+  basmalah_in_ayah_one
+                     (reciters) true when the audio of ayah 1 starts with the Basmalah, so the app adds none
   ayah_base_url      (reciters) the host folder that serves the ayah files, when it is not the default mirror
 
 Font scripts that have one file per page are packed into awn-data/fonts/<script>.zip (data_paths.fonts())
@@ -374,6 +376,17 @@ def timing_audio_folder(path):
     return url.rsplit("/", 1)[0]
 
 
+def timing_credit(reciter, info):
+    if reciter_catalogue.is_gapless(reciter):
+        return ("Ayah start times from Quran for Android's published timing database (files.quran.app), "
+                "which states no licence and was accepted by the maintainer; "
+                "whole-surah audio from QuranicAudio (quranicaudio.com)"
+                + "".join(f", surah {surah} from mp3quran.net" for surah in reciter.get("replaced_surah_urls", {})))
+    if info["granularity"] == "word":
+        return f"Segment timings from {QURAN_COM_ATTRIBUTION}, recitation {info['quran_com_recitation_id']}"
+    return "Ayah file list; audio from EveryAyah (everyayah.com)"
+
+
 def reciter_entry(reciter, probes):
     probe = probes.get(reciter["id"], {})
     ayah_base = probe.get("ayah_base", reciter_catalogue.AYAH_BASES[0])
@@ -381,15 +394,19 @@ def reciter_entry(reciter, probes):
         "id": reciter["id"], "name": reciter["name"],
         "quranicaudio_id": reciter["quranicaudio_id"],
         "quranicaudio_path": reciter["quranicaudio_path"],
-        "surah_url_pattern": SURAH_URL_PATTERN.replace("{quranicaudio_path}", reciter["quranicaudio_path"]),
+        "surah_url_pattern": (SURAH_URL_PATTERN.replace("{quranicaudio_path}", reciter["quranicaudio_path"])
+                              if reciter["quranicaudio_path"] else None),
         "everyayah_folder": reciter["everyayah_folder"],
         "ayah_url_pattern": (f"{ayah_base}{reciter['everyayah_folder']}/{{SSS}}{{AAA}}.mp3"
                              if reciter["everyayah_folder"] else None),
         "fallback_domain_suffix": {"from": ".quranicaudio.com", "to": ".quranicaudio.org"},
         "word_by_word": reciter["quran_com_recitation_id"] is not None,
-        "timing_pack": reciter["id"] if reciter["quran_com_recitation_id"] is not None or reciter["id"] == "basfar" else None,
+        "timing_pack": reciter["id"] if reciter["quran_com_recitation_id"] is not None or reciter["id"] == "basfar"
+                       or reciter_catalogue.is_gapless(reciter) else None,
         "style": reciter["style"], "riwaya": "hafs",
     }
+    if reciter_catalogue.has_basmalah_in_ayah_one(reciter):
+        entry["basmalah_in_ayah_one"] = True
     if "alternative_everyayah_folders" in reciter:
         entry["alternative_everyayah_folders"] = reciter["alternative_everyayah_folders"]
     if probe.get("surah_files_ok") == 114:
@@ -407,15 +424,15 @@ def reciter_entry(reciter, probes):
                                            else int(info["quran_com_recitation_id"])),
             timing_granularity=info["granularity"],
             timing_audio_folder=timing_audio_folder(path),
-            credit=(f"Segment timings from {QURAN_COM_ATTRIBUTION}, recitation {info['quran_com_recitation_id']}"
-                    if info["granularity"] == "word" else "Ayah file list; audio from EveryAyah (everyayah.com)"),
-            source_url=QURAN_COM_URL))
+            credit=timing_credit(reciter, info),
+            source_url=reciter.get("gapless_timing_url", QURAN_COM_URL)))
     else:
         credit = ("Audio from QuranicAudio (quranicaudio.com) and EveryAyah (everyayah.com); "
-                  "no word timings, surah and ayah playback only" if reciter["everyayah_folder"]
-                  else "Audio from QuranicAudio (quranicaudio.com); no timings exist, surah playback only")
+                  "no word timings, surah and ayah playback only" if reciter["quranicaudio_path"]
+                  else "Audio from EveryAyah (everyayah.com); no word timings, ayah playback only")
         entry.update({"format_version": FORMAT_VERSION, "file": None, "sha256": None, "bytes": None,
-                      "credit": credit, "source_url": "https://quranicaudio.com"})
+                      "credit": credit,
+                      "source_url": "https://quranicaudio.com" if reciter["quranicaudio_path"] else "https://everyayah.com"})
     return entry
 
 
