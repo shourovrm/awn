@@ -12,6 +12,7 @@ import app.awn.quran.feature.learn.course.CoursePlanner
 import app.awn.quran.feature.learn.data.LearnDatabase
 import app.awn.quran.feature.learn.progress.LearnProgress
 import app.awn.quran.feature.learn.progress.LearnSettings
+import app.awn.quran.feature.learn.progress.StudyReset
 import app.awn.quran.feature.learn.progress.UnitProgressStore
 import app.awn.quran.feature.learn.session.TodayQueue
 import app.awn.quran.feature.learn.words.CourseSnapshot
@@ -39,6 +40,7 @@ class LearnServices private constructor(context: Context) {
     private val database = LearnDatabase.open(context)
     val settings = LearnSettings(context.learnDataStore)
     val progress = LearnProgress(database, settings)
+    val studyReset = StudyReset(database, settings)
     val snippets = SnippetRepository(context.assets)
     val courseRepository = WordCourseRepository(database, frequency = { courseAssets().forms })
     val unitProgress = UnitProgressStore(database.unitProgressDao()) { System.currentTimeMillis() }

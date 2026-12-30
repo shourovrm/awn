@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="start_again_title">Start again</string>
+  <string name="start_again_more_detail">All your study, or one part of it</string>
+  <string name="start_again_intro">Choose what to start from the beginning.</string>
+  <string name="start_again_everything">Everything</string>
+  <string name="start_again_words_and_grammar">Words and grammar</string>
+  <string name="start_again_hifz">Hifz</string>
+  <string name="start_again_all">All my study</string>
+  <string name="start_again_all_detail">The four above, together</string>
+  <string name="start_again_not_started">Not started</string>
+  <plurals name="start_again_lessons_done">
+    <item quantity="one">%1$d of %2$d lesson done</item>
+    <item quantity="other">%1$d of %2$d lessons done</item>
+  </plurals>
+  <plurals name="start_again_word_count">
+    <item quantity="one">%d word</item>
+    <item quantity="other">%d words</item>
+  </plurals>
+  <plurals name="start_again_rule_count">
+    <item quantity="one">%d rule</item>
+    <item quantity="other">%d rules</item>
+  </plurals>
+  <plurals name="start_again_pages_memorised">
+    <item quantity="one">%d page memorised</item>
+    <item quantity="other">%d pages memorised</item>
+  </plurals>
+  <plurals name="start_again_ayahs_in_revision">
+    <item quantity="one">%d ayah in revision</item>
+    <item quantity="other">%d ayahs in revision</item>
+  </plurals>
+  <string name="start_again_two_figures">%1$s, %2$s</string>
+  <string name="start_again_question">Start %1$s again?</string>
+  <string name="start_again_all_question">Start all your study again?</string>
+  <string name="start_again_reading_message">Awn forgets the Read Arabic lessons you have done and your place in them. Your other study, bookmarks, downloads and settings stay.</string>
+  <string name="start_again_words_message">Awn forgets the %1$s and %2$s you have learned, and when to revise them. Your other study, bookmarks, downloads and settings stay.</string>
+  <string name="start_again_tajweed_message">Awn forgets the Tajweed lessons you have done and your place in them. Your other study, bookmarks, downloads and settings stay.</string>
+  <string name="start_again_hifz_message">Awn forgets the pages you have memorised, your revision and your mistakes. Your other study, reading history, bookmarks, downloads and settings stay.</string>
+  <string name="start_again_all_message">Awn forgets everything you have learned and memorised, and when to revise it. Your reading history, bookmarks, downloads and settings stay.</string>
+  <string name="start_again_keep">Keep my progress</string>
+  <string name="start_again_done">Started again</string>
+  <string name="start_again_undo">Undo</string>
+</resources>

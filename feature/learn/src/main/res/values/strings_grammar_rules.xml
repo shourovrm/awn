@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="grammar_rules_intro">Each rule comes with the words that need it. You can read any of them here.</string>
+  <string name="grammar_rule_done">Done</string>
+  <string name="grammar_rule_after_set">After set %d</string>
+  <string name="grammar_rule_practise">Practise this rule</string>
+  <string name="grammar_rules_with_word">Rules with this word</string>
+</resources>

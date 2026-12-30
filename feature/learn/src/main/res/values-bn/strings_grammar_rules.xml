@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="grammar_rules_intro">প্রতিটি নিয়ম আসে যে শব্দগুলোতে সেটি লাগে, তাদের সাথে। যেকোনো নিয়ম এখানে পড়তে পারেন।</string>
+  <string name="grammar_rule_done">শেষ</string>
+  <string name="grammar_rule_after_set">সেট %d-এর পরে</string>
+  <string name="grammar_rule_practise">এই নিয়মটি অনুশীলন করুন</string>
+  <string name="grammar_rules_with_word">এই শব্দের নিয়মগুলো</string>
+</resources>

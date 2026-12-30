@@ -27,6 +27,7 @@ import app.awn.quran.feature.learn.LearnServices
 import app.awn.quran.feature.learn.course.CourseChoices
 import app.awn.quran.feature.learn.course.LearnTracks
 import app.awn.quran.feature.learn.course.LearningArabic
+import app.awn.quran.feature.learn.course.LessonCourse
 import app.awn.quran.feature.learn.course.RepositoryWordInfoSource
 import app.awn.quran.feature.learn.course.RepositoryWordMeanings
 import app.awn.quran.feature.learn.course.StudyGoal
@@ -357,19 +358,15 @@ private fun WordPageRoute(
         onBack = { context.onRouteChange(learnBackFrom(route) ?: LearnRoute.WordList) },
         modifier = modifier,
     ) { rank ->
+        val page = LearnRoute.WordPage(rank, route.from)
         WordPageOfRank(
             rank,
             context,
             onOpenRoot = { root ->
-                context.onRouteChange(
-                    LearnRoute.RootPage(root, LearnRoute.WordPage(rank, route.from)),
-                )
+                context.onRouteChange(LearnRoute.RootPage(root, page))
             },
-            onOpenAyahs = {
-                context.onRouteChange(
-                    LearnRoute.WordAyahs(rank, LearnRoute.WordPage(rank, route.from)),
-                )
-            },
+            onOpenAyahs = { context.onRouteChange(LearnRoute.WordAyahs(rank, page)) },
+            onOpenRule = { id -> context.onRouteChange(LearnRoute.GrammarRule(id, page)) },
         )
     }
 }
@@ -380,6 +377,7 @@ private fun WordPageOfRank(
     context: CourseScreenContext,
     onOpenRoot: (WordRoot) -> Unit,
     onOpenAyahs: () -> Unit,
+    onOpenRule: (String) -> Unit,
 ) {
     val lookups = context.runtime.lookups
     val snapshot = context.snapshot
@@ -395,6 +393,17 @@ private fun WordPageOfRank(
         produceState<WordRoot?>(null, rank) {
             value = context.runtime.roots.rootOf(lookups.frequency.representative(rank))
         }
+    val languageCode = context.dependencies.languageCode
+    val rules =
+        remember(rank, lookups, languageCode) {
+            rulesShowingWord(
+                    rank,
+                    context.runtime.assets.content.inCourse(LessonCourse.Grammar),
+                    languageCode,
+                    lookups.frequency,
+                )
+                .map { RuleLink(it.id, it.text(languageCode).title) }
+        }
     details?.let { shown ->
         WordPageBody(
             details = shown,
@@ -403,6 +412,8 @@ private fun WordPageOfRank(
             onOpenAyahs = onOpenAyahs,
             root = root,
             onOpenRoot = { root?.let(onOpenRoot) },
+            rules = rules,
+            onOpenRule = onOpenRule,
         )
     }
 }

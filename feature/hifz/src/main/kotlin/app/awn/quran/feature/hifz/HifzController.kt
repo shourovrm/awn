@@ -2,6 +2,7 @@ package app.awn.quran.feature.hifz
 
 import app.awn.quran.core.data.AyahRef
 import app.awn.quran.core.data.ScriptId
+import app.awn.quran.feature.hifz.data.HifzBackup
 import app.awn.quran.feature.hifz.data.HifzRepository
 import app.awn.quran.feature.hifz.method.AyahFirmness
 import app.awn.quran.feature.hifz.method.HifzMethodId
@@ -258,6 +259,18 @@ class HifzController(
         if (mutablePractice.value?.mode == PracticeMode.ExtraPractice) return
         scope.launch { repository.recordMistakes(mistakes) }
     }
+
+    /**
+     * Forgets what the user learned and starts the plan again from the first ayah of its print. A
+     * practice in progress is left unsaved, so it cannot write old results back.
+     */
+    suspend fun startAgain(): HifzBackup {
+        cancelPractice()
+        return repository.clearStudy(pageTable().allAyahs.first())
+    }
+
+    /** Puts back what [startAgain] removed. */
+    suspend fun restoreStudy(backup: HifzBackup) = repository.restoreStudy(backup)
 
     fun today(): LocalDate = repository.today()
 

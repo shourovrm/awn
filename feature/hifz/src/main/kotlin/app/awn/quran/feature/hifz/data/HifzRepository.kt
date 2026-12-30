@@ -25,6 +25,14 @@ import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
+/** What [HifzRepository.clearStudy] removed or changed. */
+data class HifzBackup(
+    val plan: PlanEntity?,
+    val pages: List<PageProgressEntity>,
+    val sessions: List<SessionWithResults>,
+    val mistakes: List<MistakeEntity>,
+)
+
 /**
  * Reads and writes the hifz database in the terms of the method code. Every write that touches
  * several rows is one transaction, so a crash never leaves a lesson half recorded. The day of every
@@ -304,6 +312,43 @@ class HifzRepository(
 
     private suspend fun finishedOn(day: LocalDate, kind: PartKind): List<FinishedPart> =
         dao.sessionsOn(day.toEpochDay()).map { it.toFinishedPart() }.filter { it.kind == kind }
+
+    /**
+     * Forgets what the user learned: the pages, the saved parts and the mistakes. The plan keeps
+     * its method and settings; its next new lesson is at [firstAyah] again and it starts today.
+     */
+    suspend fun clearStudy(firstAyah: AyahRef): HifzBackup =
+        database.withTransaction {
+            val backup =
+                HifzBackup(dao.findPlan(), dao.allPages(), dao.allSessions(), dao.mistakesSince(0))
+            dao.deleteAllPages()
+            dao.deleteAllSessions()
+            dao.deleteAllSessionAyahs()
+            dao.deleteAllSessionPages()
+            dao.deleteAllMistakes()
+            backup.plan?.let {
+                dao.upsertPlan(
+                    it.copy(
+                        cursorSurah = firstAyah.surah,
+                        cursorAyah = firstAyah.ayah,
+                        startedOn = today().toEpochDay(),
+                    ),
+                )
+            }
+            backup
+        }
+
+    /** Puts back what [clearStudy] removed and the plan as it was. */
+    suspend fun restoreStudy(backup: HifzBackup) {
+        database.withTransaction {
+            backup.plan?.let { dao.upsertPlan(it) }
+            dao.upsertPages(backup.pages)
+            backup.sessions.forEach { dao.insertSession(it.session) }
+            dao.insertSessionAyahs(backup.sessions.flatMap { it.ayahs })
+            dao.insertSessionPages(backup.sessions.flatMap { it.pages })
+            dao.insertMistakes(backup.mistakes)
+        }
+    }
 
     suspend fun recordMistakes(mistakes: List<MistakeRecord>) {
         if (mistakes.isEmpty()) return

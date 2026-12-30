@@ -21,7 +21,7 @@ class HubChoicesEntryTest {
 
     @get:Rule val composeRule = createComposeRule()
 
-    private fun showMorePage(onChangeChoices: () -> Unit = {}) {
+    private fun showMorePage(onChangeChoices: () -> Unit = {}, onStartAgain: () -> Unit = {}) {
         val actions =
             HubActions(
                 onStart = {},
@@ -36,6 +36,7 @@ class HubChoicesEntryTest {
                 onDownloadMeanings = {},
                 onLesson = {},
                 onChangeChoices = onChangeChoices,
+                onStartAgain = onStartAgain,
             )
         val state =
             HubState(
@@ -60,6 +61,16 @@ class HubChoicesEntryTest {
         showMorePage()
 
         composeRule.onNodeWithText("Lesson language").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun theMorePageOffersToStartAgain() {
+        var opened = 0
+        showMorePage(onStartAgain = { opened += 1 })
+
+        composeRule.onNodeWithText("Start again").performScrollTo().performClick()
+
+        assertEquals(1, opened)
     }
 
     @Test
