@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,17 +38,24 @@ import app.awn.quran.feature.learn.course.LessonReference
 private const val SHORT_QUIZ_QUESTIONS = 10
 private const val LONG_QUIZ_QUESTIONS = 20
 
+/** How well the user says they read the Quran in Arabic. */
+internal enum class ReadingLevel {
+    NotYet,
+    Slowly,
+    Yes,
+}
+
 /**
  * The one question before the course starts: whether the user reads the Quran in Arabic.
- * [includeLetters] is the answer ticked when the screen opens.
+ * [initialLevel] is the answer ticked when the screen opens.
  */
 @Composable
 internal fun FirstOpenScreen(
-    onContinue: (includeLetters: Boolean) -> Unit,
+    onContinue: (ReadingLevel) -> Unit,
     modifier: Modifier = Modifier,
-    includeLetters: Boolean = true,
+    initialLevel: ReadingLevel = ReadingLevel.NotYet,
 ) {
-    var startsWithLetters by remember { mutableStateOf(includeLetters) }
+    var level by rememberSaveable { mutableStateOf(initialLevel) }
     Column(modifier = modifier.fillMaxSize()) {
         Column(
             modifier =
@@ -64,20 +72,26 @@ internal fun FirstOpenScreen(
             RadioChoiceRow(
                 title = stringResource(R.string.first_letters_no),
                 detail = stringResource(R.string.first_letters_no_detail),
-                isSelected = startsWithLetters,
-                onClick = { startsWithLetters = true },
+                isSelected = level == ReadingLevel.NotYet,
+                onClick = { level = ReadingLevel.NotYet },
+            )
+            RadioChoiceRow(
+                title = stringResource(R.string.first_letters_slowly),
+                detail = stringResource(R.string.first_letters_slowly_detail),
+                isSelected = level == ReadingLevel.Slowly,
+                onClick = { level = ReadingLevel.Slowly },
             )
             RadioChoiceRow(
                 title = stringResource(R.string.first_letters_yes),
                 detail = stringResource(R.string.first_letters_yes_detail),
-                isSelected = !startsWithLetters,
-                onClick = { startsWithLetters = false },
+                isSelected = level == ReadingLevel.Yes,
+                onClick = { level = ReadingLevel.Yes },
             )
             MutedLine(stringResource(R.string.first_change_later))
         }
         AwnButton(
             label = stringResource(R.string.course_start),
-            onClick = { onContinue(startsWithLetters) },
+            onClick = { onContinue(level) },
             modifier = Modifier.fillMaxWidth().padding(AwnSpacing.screenMargin),
         )
     }

@@ -6,6 +6,7 @@ import app.awn.quran.feature.learn.course.CoursePath
 import app.awn.quran.feature.learn.course.LearnTrack
 import app.awn.quran.feature.learn.course.LearnTracks
 import app.awn.quran.feature.learn.course.PathInput
+import app.awn.quran.feature.learn.course.StudyGoal
 import app.awn.quran.feature.learn.course.TrackInput
 import app.awn.quran.feature.learn.course.TrackSummary
 import app.awn.quran.feature.learn.course.knownLetters
@@ -52,7 +53,7 @@ internal suspend fun buildHubState(
             ),
         )
     val input = trackInput(lookups, snapshot, choices)
-    val tracks = tracksInOrder(choices.includeLetters).map { LearnTracks.summary(it, input) }
+    val tracks = tracksInOrder(choices).map { LearnTracks.summary(it, input) }
     return HubState(
         queue = queue,
         minutes = minutes,
@@ -65,24 +66,41 @@ internal suspend fun buildHubState(
         dueAyahs = dueAyahs,
         meanings = meanings,
         tracks = tracks,
-        nextLesson = if (choices.includeLetters) nextReadingLesson(tracks, lookups) else null,
+        nextLesson = nextLesson(tracks, lookups, choices),
         letters = knownLetters(lookups.content, snapshot.doneLessonIds),
         newWordKeys = queue.newWords.take(SHOWN_NEW_WORDS).map(lookups.frequency::representative),
     )
 }
 
-/** Someone learning to read sees Reading first; someone who reads sees the words first. */
-private fun tracksInOrder(includeLetters: Boolean): List<LearnTrack> =
-    if (includeLetters) {
-        listOf(LearnTrack.Reading, LearnTrack.Words, LearnTrack.Grammar, LearnTrack.Tajweed)
-    } else {
-        listOf(LearnTrack.Words, LearnTrack.Grammar, LearnTrack.Tajweed, LearnTrack.Reading)
+/** Someone learning to read sees Reading first; someone who reads sees what they chose first. */
+private fun tracksInOrder(choices: CourseChoices): List<LearnTrack> =
+    when {
+        choices.includeLetters ->
+            listOf(LearnTrack.Reading, LearnTrack.Words, LearnTrack.Grammar, LearnTrack.Tajweed)
+        choices.goal == StudyGoal.Tajweed ->
+            listOf(LearnTrack.Tajweed, LearnTrack.Words, LearnTrack.Reading, LearnTrack.Grammar)
+        else ->
+            listOf(LearnTrack.Words, LearnTrack.Tajweed, LearnTrack.Reading, LearnTrack.Grammar)
     }
 
-private fun nextReadingLesson(tracks: List<TrackSummary>, lookups: CourseLookups): NextLesson? {
-    val unit = tracks.first { it.track == LearnTrack.Reading }.next ?: return null
+/** The track whose next lesson opens the home page; null when today's words do. */
+private fun homeLessonTrack(choices: CourseChoices): LearnTrack? =
+    when {
+        choices.includeLetters -> LearnTrack.Reading
+        choices.goal == StudyGoal.Tajweed -> LearnTrack.Tajweed
+        else -> null
+    }
+
+private fun nextLesson(
+    tracks: List<TrackSummary>,
+    lookups: CourseLookups,
+    choices: CourseChoices,
+): NextLesson? {
+    val summary = homeLessonTrack(choices)?.let { track -> tracks.first { it.track == track } }
+    val unit = summary?.next ?: return null
     val lesson = checkNotNull(lookups.content.lesson(unit.id))
-    return NextLesson(unit, minutesOf(lesson.text(lookups.languageCode)))
+    val minutes = minutesOf(lesson.text(lookups.languageCode))
+    return NextLesson(summary.track, unit, summary.unitCount, minutes)
 }
 
 internal fun trackInput(

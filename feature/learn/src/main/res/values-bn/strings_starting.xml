@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Reading check -->
+  <string name="check_title">ছোট একটি যাচাই</string>
+  <string name="check_letters_question">এই হরফগুলো চেনেন?</string>
+  <string name="check_word_question">এটি জোরে পড়ুন</string>
+  <string name="check_listen">তারপর শুনুন। আপনিও কি এভাবেই পড়েছেন?</string>
+  <string name="check_yes">হ্যাঁ</string>
+  <string name="check_same">হ্যাঁ, একই রকম</string>
+  <string name="check_not_yet">এখনো না</string>
+  <string name="check_result_title">%1$s দিয়ে শুরু করুন</string>
+  <string name="check_result_first">প্রথম হরফগুলো দিয়ে শুরু করুন।</string>
+  <string name="check_result_known">অংশ ১ থেকে %1$d পর্যন্ত জানা বলে ধরা হবে।</string>
+  <string name="check_from_first_letter">প্রথম হরফ থেকে শুরু</string>
+
+  <!-- Goal question -->
+  <string name="goal_title">আগে কী চান?</string>
+  <string name="goal_meaning">অর্থ বোঝা</string>
+  <string name="goal_meaning_detail">কুরআনে বেশি আসা শব্দ, সঙ্গে সেগুলো বোঝার ব্যাকরণ।</string>
+  <string name="goal_tajweed">আরও ভালো তিলাওয়াত</string>
+  <string name="goal_tajweed_detail">তাজবীদের নিয়ম, একটি একটি করে।</string>
+  <string name="goal_other_stays">অন্যটি আপনার শেখা পাতায় থাকবে।</string>
+
+  <!-- Home page -->
+  <plurals name="home_words_met">
+    <item quantity="one">%dটি শব্দ দেখা</item>
+    <item quantity="other">%dটি শব্দ দেখা</item>
+  </plurals>
+  <plurals name="home_rules_met">
+    <item quantity="one">%dটি নিয়ম</item>
+    <item quantity="other">%dটি নিয়ম</item>
+  </plurals>
+  <string name="home_words_and_rules">%1$s, %2$s</string>
+  <string name="home_grammar_met">যে নিয়মগুলো দেখেছেন, আবার দেখুন</string>
+  <string name="home_grammar_new">কোনো নিয়ম দেখে নিন</string>
+  <plurals name="home_revise_more">
+    <item quantity="one">%dটি ঝালাই</item>
+    <item quantity="other">%dটি ঝালাই</item>
+  </plurals>
+  <string name="home_one_rule">একটি ছোট নিয়ম</string>
+  <string name="home_rule_and_minutes">আর একটি ছোট নিয়ম। %1$s</string>
+</resources>

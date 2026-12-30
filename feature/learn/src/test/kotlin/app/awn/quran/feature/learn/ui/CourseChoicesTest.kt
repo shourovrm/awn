@@ -25,14 +25,14 @@ class CourseChoicesTest {
 
     @get:Rule val composeRule = createComposeRule()
 
-    private var savedIncludeLetters: Boolean? = null
+    private var savedLevel: ReadingLevel? = null
 
-    private fun showChoices(includeLetters: Boolean) {
+    private fun showChoices(initialLevel: ReadingLevel) {
         composeRule.setContent {
             AwnTheme {
                 FirstOpenScreen(
-                    includeLetters = includeLetters,
-                    onContinue = { savedIncludeLetters = it },
+                    initialLevel = initialLevel,
+                    onContinue = { savedLevel = it },
                 )
             }
         }
@@ -41,30 +41,41 @@ class CourseChoicesTest {
 
     @Test
     fun theScreenOpensWithTheCurrentChoicesTicked() {
-        showChoices(includeLetters = true)
+        showChoices(ReadingLevel.NotYet)
 
         composeRule.onNodeWithText("Not yet").assertIsSelected()
+        composeRule.onNodeWithText("Slowly").assertIsNotSelected()
         composeRule.onNodeWithText("Yes").assertIsNotSelected()
     }
 
     @Test
     fun someoneWhoChoseLetterLessonsCanSwitchToWords() {
-        showChoices(includeLetters = true)
+        showChoices(ReadingLevel.NotYet)
 
         composeRule.onNodeWithText("Yes").performClick()
         composeRule.onNodeWithText("Start").performClick()
 
-        assertEquals(false, savedIncludeLetters)
+        assertEquals(ReadingLevel.Yes, savedLevel)
     }
 
     @Test
     fun someoneWhoChoseWordsCanSwitchToLetterLessons() {
-        showChoices(includeLetters = false)
+        showChoices(ReadingLevel.Yes)
 
         composeRule.onNodeWithText("Not yet").performClick()
         composeRule.onNodeWithText("Start").performClick()
 
-        assertEquals(true, savedIncludeLetters)
+        assertEquals(ReadingLevel.NotYet, savedLevel)
+    }
+
+    @Test
+    fun aSlowReaderCanAskForTheCheck() {
+        showChoices(ReadingLevel.NotYet)
+
+        composeRule.onNodeWithText("Slowly").performClick()
+        composeRule.onNodeWithText("Start").performClick()
+
+        assertEquals(ReadingLevel.Slowly, savedLevel)
     }
 
     @Test

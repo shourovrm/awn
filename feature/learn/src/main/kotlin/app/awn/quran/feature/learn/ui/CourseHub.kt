@@ -73,7 +73,10 @@ internal data class HubState(
     val sayings: SayingDeck? = null,
     /** The unit the user left in the middle most recently; null when there is none. */
     val continueUnit: ContinueUnit? = null,
-    /** The next Reading lesson; null when the user reads already or has finished Reading. */
+    /**
+     * The next Reading or Tajweed lesson; null when today's words come first, or that track is
+     * finished.
+     */
     val nextLesson: NextLesson? = null,
     val letters: KnownLetters = KnownLetters(emptyList(), emptySet()),
     /** The first new words of today, shown under the plan. */
@@ -110,7 +113,8 @@ internal class HubActions(
 
 /**
  * The Learn tab. It opens with the one thing to do next: the next lesson for someone learning to
- * read, today's words for everyone else. The course, the day's saying and the rest come below it.
+ * read or who chose tajweed first, today's words for everyone else. The course, the day's saying
+ * and the rest come below it.
  */
 @Composable
 internal fun CourseHub(
@@ -130,7 +134,7 @@ internal fun CourseHub(
             verticalArrangement = Arrangement.spacedBy(AwnSpacing.small),
         ) {
             if (state.nextLesson != null) {
-                ReaderInTraining(state, state.nextLesson, actions)
+                LessonFirst(state, state.nextLesson, actions)
             } else {
                 TodayBlock(state, actions)
             }
@@ -154,52 +158,73 @@ internal fun CourseHub(
     }
 }
 
-/** The next Reading lesson, the letters known so far, and today's words once there are any. */
+/** The next lesson, the letters known so far while reading, and today's words if there are any. */
 @Composable
-private fun ReaderInTraining(state: HubState, lesson: NextLesson, actions: HubActions) {
+private fun LessonFirst(state: HubState, lesson: NextLesson, actions: HubActions) {
     NextLessonBlock(
         lesson = lesson,
         isStarted = state.continueUnit?.lessonId == lesson.unit.id,
         onStart = { actions.onStartLesson(lesson.unit.id) },
     )
-    if (state.letters.known.size < state.letters.all.size) {
-        GroupHeading(knownLettersTitle(state.letters))
-        KnownLettersGrid(state.letters)
+    val letters = state.letters
+    if (lesson.track == LearnTrack.Reading && letters.known.size < letters.all.size) {
+        GroupHeading(knownLettersTitle(letters))
+        KnownLettersGrid(letters)
     }
-    if (!state.queue.isEmpty) {
-        SettingsLinkRow(
-            label = stringResource(R.string.home_words_today),
-            value = planSummary(state.queue),
-            icon = R.drawable.ic_learn_list,
-            onClick = actions.onStart,
-        )
+    if (state.queue.isEmpty) return
+    if (state.meanings != MeaningsState.Ready) {
+        MeaningsCard(state.meanings, actions.onDownloadMeanings)
+        return
     }
+    SettingsLinkRow(
+        label = stringResource(R.string.home_words_today),
+        value = planSummary(state.queue),
+        icon = R.drawable.ic_learn_list,
+        onClick = actions.onStart,
+    )
 }
 
-/** A track on the hub: its name, and the next lesson or what to finish before it. */
+/** A track on the hub: its name, and what is next in it or what it holds. */
 @Composable
 private fun TrackRow(summary: TrackSummary, state: HubState, actions: HubActions) {
+    val value =
+        when (summary.track) {
+            LearnTrack.Words -> wordsDetail(summary, state)
+            LearnTrack.Grammar -> grammarDetail(summary)
+            LearnTrack.Reading,
+            LearnTrack.Tajweed -> trackDetail(summary)
+        }
     val isWords = summary.track == LearnTrack.Words
     SettingsLinkRow(
         label = trackName(summary.track),
-        value = if (isWords) wordsDetail(summary, state) else trackDetail(summary),
+        value = value,
         icon = if (isWords) R.drawable.ic_learn_list else R.drawable.ic_learn_lessons,
         onClick = { actions.onTrack(summary.track) },
     )
 }
 
+/** "20 words met, 2 rules", or the Reading part to finish before the words. */
 @Composable
-private fun wordsDetail(summary: TrackSummary, state: HubState): String =
+private fun wordsDetail(summary: TrackSummary, state: HubState): String {
     if (summary.opensAfterReadingPart != null && state.wordsMet == 0) {
-        stringResource(R.string.track_opens_after, summary.opensAfterReadingPart)
-    } else {
-        pluralStringResource(
-            R.plurals.course_word_list_detail,
-            state.wordsMet,
-            state.wordsMet,
-            state.wordsKnown,
-        )
+        return stringResource(R.string.track_opens_after, summary.opensAfterReadingPart)
     }
+    val words = pluralStringResource(R.plurals.home_words_met, state.wordsMet, state.wordsMet)
+    val rulesMet = state.tracks.firstOrNull { it.track == LearnTrack.Grammar }?.doneCount ?: 0
+    return if (rulesMet == 0) {
+        words
+    } else {
+        val rules = pluralStringResource(R.plurals.home_rules_met, rulesMet, rulesMet)
+        stringResource(R.string.home_words_and_rules, words, rules)
+    }
+}
+
+/** The grammar rules are a place to look things up, not a lesson to do next. */
+@Composable
+private fun grammarDetail(summary: TrackSummary): String =
+    stringResource(
+        if (summary.doneCount > 0) R.string.home_grammar_met else R.string.home_grammar_new,
+    )
 
 @Composable
 internal fun trackDetail(summary: TrackSummary): String {
@@ -246,22 +271,29 @@ internal fun MeaningsNeeded(meanings: MeaningsState, onDownload: () -> Unit) {
     }
 }
 
+/** Today's work on one line: the words and then the grammar rule. */
 @Composable
 internal fun planSummary(queue: TodayQueue): String {
+    val rule = queue.lessonId?.let { stringResource(R.string.course_today_lesson) }
+    return listOfNotNull(wordsSummary(queue), rule).joinToString(", ")
+}
+
+/** "10 new words, 14 to revise"; null when no words are planned. */
+@Composable
+internal fun wordsSummary(queue: TodayQueue): String? {
     val parts = mutableListOf<String>()
-    if (queue.reviewCount > 0) {
-        parts +=
-            pluralStringResource(
-                R.plurals.course_today_reviews,
-                queue.reviewCount,
-                queue.reviewCount,
-            )
-    }
-    if (queue.newWordCount > 0)
+    if (queue.newWordCount > 0) {
         parts +=
             pluralStringResource(R.plurals.course_today_new, queue.newWordCount, queue.newWordCount)
-    if (queue.lessonIds.isNotEmpty()) parts += stringResource(R.string.course_today_lesson)
-    return parts.joinToString(", ")
+    }
+    if (queue.reviewCount > 0) {
+        // After the new words the noun is not said twice.
+        val reviews =
+            if (queue.newWordCount > 0) R.plurals.home_revise_more
+            else R.plurals.course_today_reviews
+        parts += pluralStringResource(reviews, queue.reviewCount, queue.reviewCount)
+    }
+    return parts.joinToString(", ").ifEmpty { null }
 }
 
 /** A count as a large figure with its name under it. */
